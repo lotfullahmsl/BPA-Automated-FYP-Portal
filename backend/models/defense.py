@@ -13,14 +13,22 @@ from datetime import datetime
 
 class ProposalDefense(db.Model):
     """
-    Proposal Defense model - Schedule defense for approved proposals
+    Defense model - Supports multiple defense sessions
     
-    User Flow: After proposal approval, schedule defense presentation
+    Phase 3: Proposal Defense (after proposal approval)
+    Phase 8: Initial, Midterm, Final Defenses (during project development)
+    
+    Defense Types:
+    - proposal: Proposal defense (Phase 3)
+    - initial: Initial defense (Jan 2026) - 30% weight
+    - midterm: Midterm defense (Mar 2026) - 30% weight
+    - final: Final defense (May 2026) - 40% weight
     """
     __tablename__ = 'proposal_defenses'
     
     defense_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    proposal_id = db.Column(db.Integer, db.ForeignKey('proposals.proposal_id'), nullable=False, unique=True)
+    proposal_id = db.Column(db.Integer, db.ForeignKey('proposals.proposal_id'), nullable=False)
+    defense_type = db.Column(db.String(50), default='proposal')  # proposal, initial, midterm, final
     defense_date = db.Column(db.DateTime, nullable=False)
     defense_time = db.Column(db.Time, nullable=False)
     location = db.Column(db.String(200), nullable=False)  # Room D-205
@@ -28,18 +36,20 @@ class ProposalDefense(db.Model):
     status = db.Column(db.String(50), default='scheduled')  # scheduled, completed, cancelled, rescheduled
     result = db.Column(db.String(50))  # pass, fail, conditional_pass
     average_score = db.Column(db.Float)
+    weight_percentage = db.Column(db.Float)  # For Phase 8: 30%, 30%, 40%
     scheduled_by = db.Column(db.Integer, db.ForeignKey('users.user_id'))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, onupdate=datetime.utcnow)
     
     # Relationships
-    proposal = db.relationship('Proposal', backref='defense')
+    proposal = db.relationship('Proposal', backref='defenses')
     
     def to_dict(self):
         """Convert to dictionary"""
         return {
             'defense_id': self.defense_id,
             'proposal_id': self.proposal_id,
+            'defense_type': self.defense_type,
             'defense_date': self.defense_date.isoformat() if self.defense_date else None,
             'defense_time': self.defense_time.isoformat() if self.defense_time else None,
             'location': self.location,
@@ -47,6 +57,7 @@ class ProposalDefense(db.Model):
             'status': self.status,
             'result': self.result,
             'average_score': self.average_score,
+            'weight_percentage': self.weight_percentage,
             'scheduled_by': self.scheduled_by,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None

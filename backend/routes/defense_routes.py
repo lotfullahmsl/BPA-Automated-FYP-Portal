@@ -18,9 +18,15 @@ bp = Blueprint('defenses', __name__)
 @bp.route('/schedule', methods=['POST'])
 def schedule_defense():
     """
-    Schedule proposal defense (Coordinator only)
+    Schedule defense (Coordinator only)
     
-    User Flow: Dr. Tamim schedules defense for Oct 25, 2025, 10:00 AM, Room D-205
+    Supports multiple defense types:
+    - proposal: Proposal defense (Phase 3)
+    - initial: Initial defense (30% weight)
+    - midterm: Midterm defense (30% weight)
+    - final: Final defense (40% weight)
+    
+    User Flow: Dr. Tamim schedules defense
     """
     try:
         # Manual token verification
@@ -51,18 +57,28 @@ def schedule_defense():
             if field not in data:
                 return jsonify({'success': False, 'error': f'{field} is required'}), 400
         
-        # Validate proposal is approved
+        # Get defense type (default: proposal)
+        defense_type = data.get('defense_type', 'proposal')
+        valid_types = ['proposal', 'initial', 'midterm', 'final']
+        if defense_type not in valid_types:
+            return jsonify({'success': False, 'error': f'Invalid defense_type. Must be one of: {", ".join(valid_types)}'}), 400
+        
+        # Validate proposal exists
         proposal = Proposal.query.get(data['proposal_id'])
         if not proposal:
             return jsonify({'success': False, 'error': 'Proposal not found'}), 404
         
-        if proposal.status != 'approved':
-            return jsonify({'success': False, 'error': 'Can only schedule defense for approved proposals'}), 400
+        # Validation based on defense type
+        if defense_type == 'proposal' and proposal.status != 'approved':
+            return jsonify({'success': False, 'error': 'Can only schedule proposal defense for approved proposals'}), 400
         
-        # Check if defense already scheduled
-        existing = ProposalDefense.query.filter_by(proposal_id=data['proposal_id']).first()
+        # Check if defense of this type already scheduled
+        existing = ProposalDefense.query.filter_by(
+            proposal_id=data['proposal_id'],
+            defense_type=defense_type
+        ).first()
         if existing:
-            return jsonify({'success': False, 'error': 'Defense already scheduled for this proposal'}), 400
+            return jsonify({'success': False, 'error': f'{defense_type.title()} defense already scheduled'}), 400
         
         # Parse date and time
         try:
@@ -71,13 +87,23 @@ def schedule_defense():
         except:
             return jsonify({'success': False, 'error': 'Invalid date/time format'}), 400
         
+        # Set weight based on defense type
+        weight_map = {
+            'proposal': None,  # Not used in final grade
+            'initial': 30.0,
+            'midterm': 30.0,
+            'final': 40.0
+        }
+        
         # Create defense
         defense = ProposalDefense(
             proposal_id=data['proposal_id'],
+            defense_type=defense_type,
             defense_date=defense_date,
             defense_time=defense_time_obj,
             location=data['location'],
             duration_minutes=data.get('duration_minutes', 60),
+            weight_percentage=weight_map[defense_type],
             scheduled_by=user_id
         )
         
@@ -86,7 +112,7 @@ def schedule_defense():
         
         return jsonify({
             'success': True,
-            'message': 'Defense scheduled successfully',
+            'message': f'{defense_type.title()} defense scheduled successfully',
             'defense': defense.to_dict()
         }), 201
     
@@ -469,6 +495,121 @@ def get_proposal_defense(proposal_id):
         return jsonify({
             'success': True,
             'defense': defense_dict
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+
+@bp.route('/group/<int:group_id>', methods=['GET'])
+def get_group_defenses(group_id):
+    """
+    Get all defenses for a group
+    
+    User Flow: View all defense sessions (proposal, initial, midterm, final)
+    """
+    try:
+        # Get proposal for this group
+        from models.proposal import Proposal
+        proposal = Proposal.query.filter_by(group_id=group_id).first()
+        
+        if not proposal:
+            return jsonify({'success': False, 'error': 'No proposal found for this group'}), 404
+        
+        # Get all defenses
+        defenses = ProposalDefense.query.filter_by(proposal_id=proposal.proposal_id).order_by(ProposalDefense.defense_date).all()
+        
+        defense_list = []
+        for defense in defenses:
+            defense_dict = defense.to_dict()
+            
+            # Get panel members
+            panel_members = DefensePanel.query.filter_by(defense_id=defense.defense_id).all()
+            defense_dict['panel_count'] = len(panel_members)
+            
+            # Get evaluations
+            evaluations = DefenseEvaluation.query.filter_by(defense_id=defense.defense_id).all()
+            defense_dict['evaluations_count'] = len(evaluations)
+            defense_dict['evaluations_completed'] = len([e for e in evaluations if e.evaluated_at])
+            
+            defense_list.append(defense_dict)
+        
+        return jsonify({
+            'success': True,
+            'defenses': defense_list,
+            'count': len(defenses)
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/group/<int:group_id>/summary', methods=['GET'])
+def get_defense_summary(group_id):
+    """
+    Get defense summary with weighted scores
+    
+    User Flow: Calculate overall defense performance
+    Initial (30%) + Midterm (30%) + Final (40%) = Weighted Average
+    """
+    try:
+        # Get proposal for this group
+        from models.proposal import Proposal
+        proposal = Proposal.query.filter_by(group_id=group_id).first()
+        
+        if not proposal:
+            return jsonify({'success': False, 'error': 'No proposal found for this group'}), 404
+        
+        # Get all defenses
+        defenses = ProposalDefense.query.filter_by(proposal_id=proposal.proposal_id).all()
+        
+        summary = {
+            'proposal_defense': None,
+            'initial_defense': None,
+            'midterm_defense': None,
+            'final_defense': None,
+            'weighted_average': None
+        }
+        
+        weighted_sum = 0
+        total_weight = 0
+        
+        for defense in defenses:
+            defense_info = {
+                'defense_id': defense.defense_id,
+                'date': defense.defense_date.isoformat() if defense.defense_date else None,
+                'status': defense.status,
+                'result': defense.result,
+                'score': defense.average_score,
+                'weight': defense.weight_percentage
+            }
+            
+            if defense.defense_type == 'proposal':
+                summary['proposal_defense'] = defense_info
+            elif defense.defense_type == 'initial':
+                summary['initial_defense'] = defense_info
+                if defense.average_score and defense.weight_percentage:
+                    weighted_sum += defense.average_score * (defense.weight_percentage / 100)
+                    total_weight += defense.weight_percentage
+            elif defense.defense_type == 'midterm':
+                summary['midterm_defense'] = defense_info
+                if defense.average_score and defense.weight_percentage:
+                    weighted_sum += defense.average_score * (defense.weight_percentage / 100)
+                    total_weight += defense.weight_percentage
+            elif defense.defense_type == 'final':
+                summary['final_defense'] = defense_info
+                if defense.average_score and defense.weight_percentage:
+                    weighted_sum += defense.average_score * (defense.weight_percentage / 100)
+                    total_weight += defense.weight_percentage
+        
+        # Calculate weighted average if all defenses complete
+        if total_weight == 100:  # All three defenses (30% + 30% + 40%)
+            summary['weighted_average'] = round(weighted_sum, 2)
+        
+        return jsonify({
+            'success': True,
+            'summary': summary
         }), 200
     
     except Exception as e:
