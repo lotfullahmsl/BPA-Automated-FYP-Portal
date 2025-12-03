@@ -10,6 +10,10 @@ from models.user import db, User, Student, Faculty, Coordinator
 from utils.validators import hash_password
 import sys
 
+# Import Phase 1 models to ensure they're registered
+import models.proposal
+import models.document
+
 
 def init_database():
     """Initialize database with tables and sample data"""
@@ -22,31 +26,96 @@ def init_database():
         print()
         
         try:
-            # Drop all tables (WARNING: This will delete all data!)
-            print("⚠️  WARNING: This will drop all existing tables!")
-            response = input("Continue? (yes/no): ")
-            if response.lower() != 'yes':
-                print("❌ Database initialization cancelled")
+            # Check which tables exist
+            from sqlalchemy import inspect
+            inspector = inspect(db.engine)
+            existing_tables = inspector.get_table_names()
+            
+            print("📊 Checking existing tables...")
+            if existing_tables:
+                print(f"✅ Found {len(existing_tables)} existing tables:")
+                for table in existing_tables:
+                    print(f"   - {table}")
+                print()
+                
+                print("⚠️  Options:")
+                print("1. Create only missing tables (recommended)")
+                print("2. Drop all and recreate (WARNING: deletes all data)")
+                print("3. Cancel")
+                choice = input("Enter choice (1/2/3): ").strip()
+                
+                if choice == '3':
+                    print("❌ Database initialization cancelled")
+                    return
+                elif choice == '2':
+                    print()
+                    print("⚠️  WARNING: This will delete ALL data!")
+                    confirm = input("Type 'DELETE' to confirm: ")
+                    if confirm != 'DELETE':
+                        print("❌ Cancelled")
+                        return
+                    print()
+                    print("🗑️  Dropping all tables...")
+                    db.drop_all()
+                    print("✅ Tables dropped")
+                    print()
+                    print("📋 Creating all tables...")
+                    db.create_all()
+                    print("✅ All tables created")
+                elif choice == '1':
+                    print()
+                    print("📋 Creating missing tables only...")
+                    db.create_all()  # SQLAlchemy only creates tables that don't exist
+                    print("✅ Missing tables created")
+                else:
+                    print("❌ Invalid choice")
+                    return
+            else:
+                print("📋 No existing tables found. Creating all tables...")
+                db.create_all()
+                print("✅ All tables created")
+            
+            print()
+            print("📊 Current database tables:")
+            inspector = inspect(db.engine)
+            all_tables = inspector.get_table_names()
+            
+            # Organize by phase
+            phase0_tables = ['users', 'students', 'faculty', 'coordinators']
+            phase1_tables = ['proposals', 'proposal_evaluations', 'proposal_comments', 
+                           'documents', 'document_versions', 'plagiarism_reports']
+            
+            print("   Phase 0: Authentication")
+            for table in phase0_tables:
+                status = "✅" if table in all_tables else "❌"
+                print(f"   {status} {table}")
+            
+            print("   Phase 1: Proposals & Documents")
+            for table in phase1_tables:
+                status = "✅" if table in all_tables else "❌"
+                print(f"   {status} {table}")
+            
+            print()
+            
+            # Create sample data (only if not exists)
+            print("📝 Checking sample data...")
+            
+            # Check if sample data already exists
+            existing_coordinator = User.query.filter_by(email='tamim.khan@bahria.edu.pk').first()
+            if existing_coordinator:
+                print("   ✅ Sample data already exists (skipping)")
+                print()
+                print("=" * 60)
+                print("DATABASE INITIALIZATION COMPLETE!")
+                print("=" * 60)
+                print()
+                print("✅ Phase 0 and Phase 1 tables are ready!")
+                print("✅ Sample data already exists from Phase 0")
+                print()
+                print("=" * 60)
+                print("🚀 You can now start the server: python app.py")
+                print("=" * 60)
                 return
-            
-            print()
-            print("🗑️  Dropping existing tables...")
-            db.drop_all()
-            print("✅ Tables dropped")
-            print()
-            
-            # Create all tables
-            print("📋 Creating tables...")
-            db.create_all()
-            print("✅ Tables created successfully:")
-            print("   - users")
-            print("   - students")
-            print("   - faculty")
-            print("   - coordinators")
-            print()
-            
-            # Create sample data
-            print("📝 Creating sample data...")
             
             # 1. Create Coordinator (Dr. Tamim Ahmad Khan)
             print("   Creating coordinator: Dr. Tamim Ahmad Khan...")

@@ -14,7 +14,7 @@ class Config:
     """Base configuration class"""
     
     # Flask Configuration
-    SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
+    SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'your_secret_key_change_this_in_production_12345')
     
     # Database Configuration
     DB_HOST = os.getenv('DB_HOST', 'localhost')
@@ -31,7 +31,7 @@ class Config:
     SQLALCHEMY_ECHO = False  # Set to True for SQL query debugging
     
     # JWT Configuration
-    JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'dev-secret-key-change-in-production')
+    JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', 'your_secret_key_change_this_in_production_12345')
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=24)  # Token expires in 24 hours
     JWT_TOKEN_LOCATION = ['headers']
     JWT_HEADER_NAME = 'Authorization'

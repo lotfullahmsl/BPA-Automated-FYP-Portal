@@ -27,10 +27,18 @@ def create_app(config_name='development'):
     # Load configuration
     app.config.from_object(config[config_name])
     
+    # Ensure JWT_SECRET_KEY is set properly
+    if not app.config.get('JWT_SECRET_KEY'):
+        app.config['JWT_SECRET_KEY'] = app.config['SECRET_KEY']
+    
     # Initialize extensions
     db.init_app(app)
     jwt = JWTManager(app)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
+    
+    # Initialize email
+    from services.email_service import mail
+    mail.init_app(app)
     
     # Create upload folders if they don't exist
     upload_folder = app.config['UPLOAD_FOLDER']
@@ -43,7 +51,14 @@ def create_app(config_name='development'):
     
     # Register blueprints
     from routes.auth_routes import bp as auth_bp
+    from routes.student_routes import bp as student_bp
+    from routes.proposal_routes import bp as proposal_bp
+    from routes.document_routes import bp as document_bp
+    
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
+    app.register_blueprint(student_bp, url_prefix='/api/students')
+    app.register_blueprint(proposal_bp, url_prefix='/api/proposals')
+    app.register_blueprint(document_bp, url_prefix='/api/documents')
     
     # JWT error handlers
     @jwt.expired_token_loader
@@ -104,7 +119,10 @@ def create_app(config_name='development'):
             'success': True,
             'message': 'FYP Management System API is running',
             'version': '1.0.0',
-            'phase': 'Phase 0: Authentication & User Management'
+            'phases': {
+                'phase_0': 'Authentication & User Management ✅',
+                'phase_1': 'Proposal Submission & Plagiarism ✅'
+            }
         }), 200
     
     # Root endpoint
@@ -122,6 +140,24 @@ def create_app(config_name='development'):
                     'login': 'POST /api/auth/login',
                     'verify': 'GET /api/auth/verify',
                     'change_password': 'POST /api/auth/change-password'
+                },
+                'students': {
+                    'register_fyp': 'POST /api/students/register-fyp',
+                    'invite': 'POST /api/students/groups/invite',
+                    'join': 'POST /api/students/groups/join',
+                    'group_info': 'GET /api/students/groups/:id'
+                },
+                'proposals': {
+                    'create': 'POST /api/proposals',
+                    'get': 'GET /api/proposals/:id',
+                    'get_by_group': 'GET /api/proposals/group/:id',
+                    'list_all': 'GET /api/proposals'
+                },
+                'documents': {
+                    'upload': 'POST /api/documents/upload',
+                    'get': 'GET /api/documents/:id',
+                    'download': 'GET /api/documents/:id/download',
+                    'list_by_group': 'GET /api/documents/group/:id'
                 }
             }
         }), 200
@@ -138,7 +174,8 @@ if __name__ == '__main__':
     print("=" * 60)
     print("FYP MANAGEMENT SYSTEM - BACKEND")
     print("=" * 60)
-    print("Phase 0: Authentication & User Management")
+    print("✅ Phase 0: Authentication & User Management")
+    print("✅ Phase 1: Proposal Submission & Plagiarism")
     print("Server starting on http://localhost:5000")
     print("=" * 60)
     

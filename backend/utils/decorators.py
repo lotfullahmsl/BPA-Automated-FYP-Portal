@@ -21,6 +21,7 @@ def require_role(allowed_roles):
     
     Usage:
         @app.route('/api/coordinator/dashboard')
+        @jwt_required()
         @require_role(['coordinator', 'admin'])
         def coordinator_dashboard():
             pass
@@ -32,7 +33,6 @@ def require_role(allowed_roles):
     """
     def decorator(fn):
         @wraps(fn)
-        @jwt_required()
         def wrapper(*args, **kwargs):
             claims = get_jwt()
             user_role = claims.get('role')

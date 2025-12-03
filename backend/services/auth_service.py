@@ -29,7 +29,7 @@ def generate_token(user_id, role, email):
     }
     
     access_token = create_access_token(
-        identity=user_id,
+        identity=str(user_id),  # Convert to string for JWT compatibility
         additional_claims=additional_claims,
         expires_delta=timedelta(hours=24)
     )
