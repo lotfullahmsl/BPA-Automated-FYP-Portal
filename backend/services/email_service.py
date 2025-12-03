@@ -294,3 +294,89 @@ FYP Management System
     """
     
     return send_email(subject, recipients, body)
+
+
+
+def send_defense_invitation_email(faculty_email, faculty_name, proposal_title, defense_date, defense_time, location):
+    """
+    Send defense invitation to panel member
+    
+    User Flow: Panel member receives defense invitation
+    """
+    subject = f"Defense Panel Invitation - {proposal_title}"
+    
+    body = f"""
+Dear {faculty_name},
+
+You have been invited to serve as a panel member for a proposal defense.
+
+Project Title: {proposal_title}
+Date: {defense_date.strftime('%B %d, %Y')}
+Time: {defense_time.strftime('%I:%M %p')}
+Location: {location}
+
+As a panel member, you will evaluate the students' proposal presentation based on:
+- Presentation Quality (0-25 points)
+- Problem Understanding (0-20 points)
+- Solution Approach (0-25 points)
+- Technical Knowledge (0-15 points)
+- Q&A Performance (0-15 points)
+
+Please log in to the FYP Management System to:
+1. Confirm your attendance
+2. Review the proposal document
+3. Submit your evaluation after the defense
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, faculty_email, body)
+
+
+def send_defense_result_email(student_emails, proposal_title, result, average_score):
+    """
+    Send defense result to students
+    
+    User Flow: Students receive defense result
+    """
+    if result == 'pass':
+        subject = f"✅ Defense Passed - {proposal_title}"
+        status_message = f"Congratulations! You have successfully passed the proposal defense with an average score of {average_score:.2f}/100."
+        next_steps = """
+Next Steps:
+1. Supervisor will be assigned to your group
+2. Begin project development
+3. Submit regular progress reports
+4. Prepare for midterm and final defenses
+        """
+    else:
+        subject = f"❌ Defense Not Passed - {proposal_title}"
+        status_message = f"Unfortunately, your proposal defense did not meet the passing criteria. Average score: {average_score:.2f}/100."
+        next_steps = """
+Next Steps:
+1. Review panel feedback carefully
+2. Address identified issues
+3. Revise your proposal
+4. Request rescheduling of defense
+        """
+    
+    body = f"""
+Dear Students,
+
+Your proposal defense has been evaluated.
+
+Project Title: {proposal_title}
+Result: {result.upper()}
+Average Score: {average_score:.2f}/100
+Pass Criteria: 60/100
+
+{status_message}
+
+{next_steps}
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, student_emails, body)
