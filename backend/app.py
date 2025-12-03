@@ -56,6 +56,10 @@ def create_app(config_name='development'):
     from routes.document_routes import bp as document_bp
     from routes.coordinator_routes import bp as coordinator_bp
     from routes.evaluation_routes import bp as evaluation_bp
+    from routes.supervisor_routes import bp as supervisor_bp
+    from routes.milestone_routes import bp as milestone_bp
+    from routes.progress_routes import bp as progress_bp
+    from routes.meeting_routes import bp as meeting_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(student_bp, url_prefix='/api/students')
@@ -63,6 +67,10 @@ def create_app(config_name='development'):
     app.register_blueprint(document_bp, url_prefix='/api/documents')
     app.register_blueprint(coordinator_bp, url_prefix='/api/coordinator')
     app.register_blueprint(evaluation_bp, url_prefix='/api/evaluations')
+    app.register_blueprint(supervisor_bp, url_prefix='/api/supervisor')
+    app.register_blueprint(milestone_bp, url_prefix='/api/milestones')
+    app.register_blueprint(progress_bp, url_prefix='/api/progress')
+    app.register_blueprint(meeting_bp, url_prefix='/api/meetings')
     
     # JWT error handlers
     @jwt.expired_token_loader
@@ -126,7 +134,8 @@ def create_app(config_name='development'):
             'phases': {
                 'phase_0': 'Authentication & User Management ✅',
                 'phase_1': 'Proposal Submission & Plagiarism ✅',
-                'phase_2': 'Panel Assignment & Evaluation ✅'
+                'phase_2': 'Panel Assignment & Evaluation ✅',
+                'phase_3': 'Supervisor Assignment & Progress Monitoring ✅'
             }
         }), 200
     

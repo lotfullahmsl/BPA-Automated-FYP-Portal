@@ -206,3 +206,91 @@ FYP Management System
     """
     
     return send_email(subject, student_emails, body)
+
+
+
+def send_supervisor_assignment_email(supervisor_email, supervisor_name, proposal_title, group_id):
+    """
+    Send email to supervisor when assigned to a group
+    
+    User Flow: Dr. Amna receives supervisor assignment
+    """
+    subject = f"Supervisor Assignment - Group {group_id}: {proposal_title}"
+    
+    body = f"""
+Dear {supervisor_name},
+
+You have been assigned as the supervisor for an FYP group.
+
+Group ID: {group_id}
+Project Title: {proposal_title}
+
+As the supervisor, your responsibilities include:
+- Regular meetings with the group
+- Monitoring project progress
+- Reviewing milestones and deliverables
+- Providing guidance and feedback
+- Evaluating final project
+
+Please log in to the FYP Management System to:
+1. View group details and proposal
+2. Set up project milestones
+3. Schedule initial meeting with students
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, supervisor_email, body)
+
+
+def send_milestone_reminder_email(student_emails, milestone_title, deadline, group_id):
+    """
+    Send reminder email for upcoming milestone deadline
+    
+    User Flow: Reminder 3 days before deadline
+    """
+    subject = f"⏰ Milestone Deadline Reminder - {milestone_title}"
+    
+    body = f"""
+Dear Students,
+
+This is a reminder that your milestone deadline is approaching.
+
+Group ID: {group_id}
+Milestone: {milestone_title}
+Deadline: {deadline}
+
+Please ensure you complete and submit the milestone before the deadline.
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, student_emails, body)
+
+
+def send_meeting_reminder_email(recipients, meeting_date, location, agenda):
+    """
+    Send meeting reminder email
+    
+    User Flow: Reminder 1 day before meeting
+    """
+    subject = f"📅 Meeting Reminder - {meeting_date}"
+    
+    body = f"""
+Dear Team,
+
+This is a reminder about your upcoming FYP meeting.
+
+Date & Time: {meeting_date}
+Location: {location}
+Agenda: {agenda}
+
+Please be prepared and on time.
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, recipients, body)
