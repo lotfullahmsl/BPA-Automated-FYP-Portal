@@ -132,3 +132,77 @@ FYP Management System
     """
     
     return send_email(subject, coordinator_email, body)
+
+
+def send_panel_assignment_email(faculty_email, faculty_name, proposal_title, group_id, proposal_id):
+    """
+    Send email to faculty member when assigned to evaluation panel
+    
+    User Flow: Dr. Ayesha, Dr. Bilal, Dr. Fatima receive assignment
+    """
+    subject = f"Panel Assignment - Evaluate Proposal: {proposal_title}"
+    
+    body = f"""
+Dear {faculty_name},
+
+You have been assigned as a panel member to evaluate an FYP proposal.
+
+Group ID: {group_id}
+Project Title: {proposal_title}
+Proposal ID: {proposal_id}
+
+Evaluation Criteria (Total: 100 points):
+- Problem Clarity: 0-20 points
+- Objectives Clarity: 0-15 points
+- Methodology Soundness: 0-25 points
+- Innovation/Feasibility: 0-20 points
+- Literature Review: 0-10 points
+- Presentation Quality: 0-10 points
+
+Please log in to the FYP Management System to:
+1. Download and review the proposal document
+2. Submit your evaluation scores
+3. Provide feedback and comments
+
+Deadline: 7 days from assignment
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, faculty_email, body)
+
+
+def send_proposal_result_email(student_emails, proposal_title, result, average_score=None, message=''):
+    """
+    Send email to students with proposal evaluation result
+    
+    User Flow: Ahmed, Sara, Hassan receive approval/rejection
+    """
+    if result == 'approved':
+        subject = f"✅ Proposal Approved - {proposal_title}"
+        status_message = f"Congratulations! Your proposal has been approved with an average score of {average_score:.2f}/100."
+    else:
+        subject = f"❌ Proposal Rejected - {proposal_title}"
+        status_message = "Unfortunately, your proposal has been rejected."
+    
+    body = f"""
+Dear Students,
+
+Your FYP proposal evaluation has been completed.
+
+Project Title: {proposal_title}
+Status: {result.upper()}
+{f'Average Score: {average_score:.2f}/100' if average_score else ''}
+
+{status_message}
+
+{message}
+
+{'Next Steps:\n1. Proceed with project implementation\n2. Regular progress meetings with supervisor\n3. Maintain project documentation' if result == 'approved' else 'Next Steps:\n1. Review panel feedback\n2. Address identified issues\n3. Consider resubmitting an improved proposal'}
+
+Best regards,
+FYP Management System
+    """
+    
+    return send_email(subject, student_emails, body)

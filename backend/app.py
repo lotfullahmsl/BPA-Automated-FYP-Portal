@@ -54,11 +54,15 @@ def create_app(config_name='development'):
     from routes.student_routes import bp as student_bp
     from routes.proposal_routes import bp as proposal_bp
     from routes.document_routes import bp as document_bp
+    from routes.coordinator_routes import bp as coordinator_bp
+    from routes.evaluation_routes import bp as evaluation_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(student_bp, url_prefix='/api/students')
     app.register_blueprint(proposal_bp, url_prefix='/api/proposals')
     app.register_blueprint(document_bp, url_prefix='/api/documents')
+    app.register_blueprint(coordinator_bp, url_prefix='/api/coordinator')
+    app.register_blueprint(evaluation_bp, url_prefix='/api/evaluations')
     
     # JWT error handlers
     @jwt.expired_token_loader
@@ -121,7 +125,8 @@ def create_app(config_name='development'):
             'version': '1.0.0',
             'phases': {
                 'phase_0': 'Authentication & User Management ✅',
-                'phase_1': 'Proposal Submission & Plagiarism ✅'
+                'phase_1': 'Proposal Submission & Plagiarism ✅',
+                'phase_2': 'Panel Assignment & Evaluation ✅'
             }
         }), 200
     
