@@ -57,6 +57,7 @@ def get_all_proposals():
             students = Student.query.filter_by(group_id=proposal.group_id).all()
             proposal_dict['students'] = [
                 {
+                    'student_id': s.student_id,
                     'name': f"{s.user.first_name} {s.user.last_name}",
                     'email': s.user.email,
                     'registration': s.registration_number

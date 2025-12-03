@@ -10,9 +10,12 @@ from models.user import db, User, Student, Faculty, Coordinator
 from utils.validators import hash_password
 import sys
 
-# Import Phase 1 models to ensure they're registered
+# Import Phase 1+ models to ensure they're registered
 import models.proposal
 import models.document
+import models.defense
+import models.supervision
+import models.grade
 
 
 def init_database():
