@@ -136,6 +136,11 @@ const StudentDashboard = () => {
     setShowAccountDropdown(false);
   };
 
+  const handleDefense = () => {
+    navigate('/student/defense');
+    setShowAccountDropdown(false);
+  };
+
   const handleViewSchedule = () => {
     navigate('/student/schedule'); // Or replace with your schedule route
     setShowAccountDropdown(false);
@@ -289,6 +294,12 @@ const StudentDashboard = () => {
                 <button onClick={handleLogbook}>
                   <Book className="nav-icon" />
                   <span className="nav-text">Logbook</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleDefense}>
+                  <Event className="nav-icon" />
+                  <span className="nav-text">Defense Schedule</span>
                 </button>
               </li>
               <li>

@@ -5,6 +5,7 @@ import Register from '../pages/Register.jsx';
 import StudentDashboard from '../pages/Student/StudentDashboard.jsx'; // FIXED: Capital 'S' for Student folder
 import ProposalSubmit from '../pages/Student/ProposalSubmit.jsx'; // FIXED: Capital 'S'
 import ProposalStatus from '../pages/Student/ProposalStatus.jsx'; // FIXED: Added import with capital 'S'
+import StudentDefense from '../pages/Student/StudentDefense.jsx'; // Added import for Defense Schedule
 import LogbookPage from '../pages/Student/LogbookPage.jsx'; // Added import for Logbook
 
 // Placeholder dashboard components
@@ -64,6 +65,13 @@ const AppRoutes = () => {
         path="/student/proposal/status" 
         element={
           isAuthenticated() ? <ProposalStatus /> : <Navigate to="/login" replace />
+        } 
+      />
+      {/* Added route for Defense Schedule */}
+      <Route 
+        path="/student/defense" 
+        element={
+          isAuthenticated() ? <StudentDefense /> : <Navigate to="/login" replace />
         } 
       />
       {/* Added route for Logbook */}
