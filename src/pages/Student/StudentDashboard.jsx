@@ -266,57 +266,65 @@ const StudentDashboard = () => {
 
       <div className="dashboard-wrapper">
         <aside className={`sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
-          <div className="sidebar-brand">
-            <img src={universityLogo} alt="Bahria University" className="sidebar-logo" />
-            <h2>Bahria University</h2>
-          </div>
-          <nav className="sidebar-nav">
-            <ul>
-              <li>
-                <button onClick={handleAddTask}>
-                  <Add className="nav-icon" />
-                  <span className="nav-text">Add Task</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleSubmitDocument}>
-                  <UploadFile className="nav-icon" />
-                  <span className="nav-text">Submit Document</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleProposalStatus}>
-                  <Description className="nav-icon" />
-                  <span className="nav-text">Proposal Status</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleLogbook}>
-                  <Book className="nav-icon" />
-                  <span className="nav-text">Logbook</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleDefense}>
-                  <Event className="nav-icon" />
-                  <span className="nav-text">Defense Schedule</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleViewSchedule}>
-                  <CalendarToday className="nav-icon" />
-                  <span className="nav-text">View Schedule</span>
-                </button>
-              </li>
-              <li className="logout-item">
-                <button onClick={handleLogout}>
-                  <Logout className="nav-icon" />
-                  <span className="nav-text">Logout</span>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </aside>
+  <div className="sidebar-brand">
+    <img src={universityLogo} alt="Bahria University" className="sidebar-logo" />
+    <h2>Bahria University</h2>
+  </div>
+  <nav className="sidebar-nav">
+    <ul>
+      <li>
+        <button onClick={handleAddTask}>
+          <Add className="nav-icon" />
+          <span className="nav-text">Add Task</span>
+        </button>
+      </li>
+      <li>
+        <button onClick={handleSubmitDocument}>
+          <UploadFile className="nav-icon" />
+          <span className="nav-text">Submit Document</span>
+        </button>
+      </li>
+      <li>
+        <button onClick={handleProposalStatus}>
+          <Description className="nav-icon" />
+          <span className="nav-text">Proposal Status</span>
+        </button>
+      </li>
+      <li>
+        <button onClick={handleLogbook}>
+          <Book className="nav-icon" />
+          <span className="nav-text">Logbook</span>
+        </button>
+      </li>
+      <li>
+        <button onClick={handleDefense}>
+          <Event className="nav-icon" />
+          <span className="nav-text">Defense Schedule</span>
+        </button>
+      </li>
+      {/* NEW: Documents link */}
+      <li>
+        <button onClick={() => navigate('/student/documents')}>
+          <Description className="nav-icon" />
+          <span className="nav-text">Documents</span>
+        </button>
+      </li>
+      <li>
+        <button onClick={handleViewSchedule}>
+          <CalendarToday className="nav-icon" />
+          <span className="nav-text">View Schedule</span>
+        </button>
+      </li>
+      <li className="logout-item">
+        <button onClick={handleLogout}>
+          <Logout className="nav-icon" />
+          <span className="nav-text">Logout</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+</aside>
+
         <main className="dashboard-main">
           <motion.div 
             className="dashboard-grid" 
