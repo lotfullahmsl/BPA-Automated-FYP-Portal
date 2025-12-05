@@ -1,0 +1,613 @@
+/* src/pages/Login.css - Updated for White Space Separation and Enhanced Responsiveness */
+
+
+/* Body/Background - Blue */
+
+body {
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--accent-blue) 100%);
+    min-height: 100vh;
+    margin: 0;
+}
+
+
+/* Container - Increased Padding for More White Space Around (Separation from Blue Body) */
+
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 80px 40px;
+    /* Increased for prominent white space at top/bottom/left/right, emphasizing separation from blue body */
+    box-sizing: border-box;
+    position: relative;
+}
+
+
+/* White Div Container - Rounded Card with Internal Gap */
+
+.login-wrapper {
+    display: flex;
+    width: 100%;
+    max-width: 1000px;
+    height: 600px;
+    /* Slightly increased height for better balance with added spaces */
+    border-radius: 24px;
+    /* Slightly larger radius for unique rounded feel */
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    /* Enhanced shadow for depth */
+    background: var(--white);
+    position: relative;
+}
+
+
+/* Add White Space Between Left & Right Panels */
+
+.login-wrapper::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1px;
+    height: 100%;
+    background: var(--gray-light);
+    /* Subtle white-ish divider for space feel */
+    z-index: 1;
+}
+
+
+/* Left Panel - Blue Background, Adjusted Padding for Internal White Space at Top/Bottom/Left */
+
+.left-panel {
+    flex: 0.6;
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 40px 80px 60px;
+    /* Increased top/left/bottom padding for white space separation within white wrapper; bottom extra for footer space */
+    color: var(--white);
+    z-index: 0;
+    /* Behind divider */
+}
+
+.logo-container {
+    display: flex;
+    justify-content: flex-start;
+    /* Align left for unique asymmetry */
+    align-items: center;
+    margin-bottom: 40px;
+    /* Increased for top space feel */
+    z-index: 1;
+}
+
+.university-logo {
+    width: 80px;
+    /* Slightly larger for prominence */
+    height: 80px;
+    border-radius: 12px;
+    /* Unique rounded corners */
+    object-fit: contain;
+    border: 3px solid var(--white);
+    /* Thicker border for separation */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    /* Added shadow for unique lift effect */
+}
+
+.left-content {
+    z-index: 1;
+    text-align: left;
+    /* Changed to left for unique modern alignment */
+    max-width: 80%;
+    /* Constrain for breathing room */
+}
+
+.panel-title {
+    font-size: 2.2rem;
+    /* Slightly larger */
+    font-weight: 700;
+    margin-bottom: 6px;
+    line-height: 1.1;
+    text-align: left;
+}
+
+.panel-subtitle {
+    font-size: 1.7rem;
+    font-weight: 300;
+    margin-bottom: 20px;
+    line-height: 1.1;
+    text-align: left;
+}
+
+.panel-description {
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.6;
+    text-align: left;
+    opacity: 0.95;
+}
+
+.panel-footer {
+    position: absolute;
+    bottom: 30px;
+    /* Increased from bottom for more bottom white space */
+    left: 40px;
+    /* Align left for consistency */
+    font-size: 0.85rem;
+    opacity: 0.7;
+    text-align: left;
+}
+
+.copyright {
+    color: var(--white);
+}
+
+
+/* Right Panel - White Form (Larger Space) */
+
+.right-panel {
+    flex: 1;
+    padding: 60px 50px;
+    /* Increased padding for balance */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 0;
+    /* Behind divider */
+}
+
+.form-header {
+    margin-bottom: 40px;
+}
+
+.form-title {
+    color: var(--gray-dark);
+    font-size: 1.6rem;
+    /* Slightly larger */
+    font-weight: 600;
+    margin: 0;
+    text-align: left;
+}
+
+
+/* Form Groups */
+
+.form-group {
+    margin-bottom: 24px;
+    /* Slightly increased */
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 500;
+    color: var(--gray-dark);
+    font-size: 0.95rem;
+    text-align: left;
+}
+
+.input-wrapper {
+    position: relative;
+}
+
+.input-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray-medium);
+    font-size: 20px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 16px 16px 16px 50px;
+    border: 1px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    font-size: 16px;
+    transition: var(--transition);
+    background: var(--white);
+}
+
+.form-group input.error {
+    border-color: var(--error-red);
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--secondary-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-group input:focus-visible {
+    outline: 2px solid var(--primary-blue);
+    outline-offset: 2px;
+}
+
+.form-group input:disabled {
+    background: var(--off-white);
+    cursor: not-allowed;
+}
+
+
+/* Toggle */
+
+.toggle-password {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--gray-medium);
+    cursor: pointer;
+    font-size: 20px;
+    padding: 4px;
+    border-radius: 50%;
+    transition: var(--transition);
+    z-index: 2;
+}
+
+.toggle-password:hover:not(:disabled) {
+    color: var(--secondary-blue);
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.toggle-password:disabled {
+    color: var(--gray-light);
+    cursor: not-allowed;
+}
+
+
+/* Checkbox */
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    margin-bottom: 28px;
+    /* Increased */
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 400;
+    color: var(--gray-medium);
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.checkbox-label input {
+    width: auto;
+    margin-right: 12px;
+    accent-color: var(--secondary-blue);
+}
+
+.checkbox-label:hover {
+    color: var(--gray-dark);
+}
+
+
+/* Error */
+
+.error-message {
+    background: var(--error-red);
+    color: var(--white);
+    padding: 12px;
+    border-radius: var(--border-radius);
+    margin-bottom: 20px;
+    text-align: left;
+    font-size: 0.9rem;
+}
+
+
+/* Button */
+
+.login-button {
+    width: 100%;
+    padding: 16px;
+    background: var(--secondary-blue);
+    color: var(--white);
+    border: none;
+    border-radius: var(--border-radius);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-bottom: 24px;
+}
+
+.login-button:hover:not(:disabled) {
+    background: var(--primary-blue);
+    transform: translateY(-1px);
+}
+
+.login-button:disabled {
+    background: var(--gray-medium);
+    cursor: not-allowed;
+}
+
+.button-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid transparent;
+    border-top: 2px solid var(--white);
+    border-radius: 50%;
+    margin-right: 10px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.spinner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+
+/* Links */
+
+.links {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.forgot-link,
+.register-link {
+    color: var(--secondary-blue);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: var(--transition);
+}
+
+.forgot-link:hover,
+.register-link:hover {
+    color: var(--primary-blue);
+    text-decoration: underline;
+}
+
+
+/* Loader */
+
+.loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(30, 58, 138, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(8px);
+}
+
+.loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+}
+
+.loader-ring {
+    width: 64px;
+    height: 64px;
+    border: 4px solid rgba(255, 255, 255, 0.2);
+    border-top: 4px solid var(--white);
+    border-radius: 50%;
+    position: relative;
+}
+
+.loader-orbit {
+    position: relative;
+    width: 64px;
+    height: 64px;
+}
+
+.orbit-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: var(--secondary-blue);
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+}
+
+.loader-text {
+    color: var(--white);
+    font-size: 1.1rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+
+/* Pre-Loader */
+
+.pre-loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+.pre-loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+}
+
+.pre-loader-logo {
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: 3px;
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+    padding: 10px 20px;
+    border-radius: var(--border-radius);
+}
+
+.pre-loader-text {
+    color: var(--white);
+    font-size: 1.2rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+}
+
+
+/* Enhanced Responsive Styles - Unique for Small PCs (e.g., 14-inch ~1366px) and Tablets */
+
+
+/* New Breakpoint for Small Laptops/Tablets (1024px - 1366px): Compact layout with unique asymmetry */
+
+@media (max-width: 1366px) and (min-width: 769px) {
+    .login-container {
+        padding: 60px 30px;
+        /* Reduced padding slightly for small screens but still shows blue separation */
+    }
+    .login-wrapper {
+        max-width: 900px;
+        height: 550px;
+        /* Adjusted height for 14-inch balance */
+        border-radius: 20px;
+    }
+    .left-panel {
+        flex: 0.55;
+        /* Slightly narrower left for more form space on small screens */
+        padding: 50px 30px 70px 50px;
+        /* Adjusted internal spaces: less top/bottom/left for compactness but unique left emphasis */
+    }
+    .logo-container {
+        justify-content: center;
+        /* Center logo on small screens for symmetry */
+        margin-bottom: 30px;
+    }
+    .left-content {
+        text-align: center;
+        /* Center text for small screens */
+        max-width: 100%;
+    }
+    .panel-title {
+        font-size: 2rem;
+    }
+    .panel-subtitle {
+        font-size: 1.6rem;
+    }
+    .panel-description {
+        font-size: 0.95rem;
+    }
+    .panel-footer {
+        left: 50%;
+        transform: translateX(-50%);
+        /* Center footer */
+        bottom: 25px;
+    }
+    .right-panel {
+        padding: 50px 40px;
+        /* Balanced padding */
+    }
+    .form-title {
+        font-size: 1.5rem;
+    }
+}
+
+
+/* Existing Mobile Breakpoint (Enhanced for Uniqueness) */
+
+@media (max-width: 768px) {
+    .login-container {
+        padding: 40px 20px;
+        /* Maintain some separation on mobile */
+    }
+    .login-wrapper {
+        flex-direction: column;
+        height: auto;
+        max-width: 400px;
+        border-radius: 16px;
+        /* Smaller radius for mobile uniqueness */
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    .left-panel {
+        flex: none;
+        padding: 40px 24px 50px 40px;
+        /* Unique left padding for asymmetry even on mobile */
+        text-align: left;
+        border-radius: 16px 16px 0 0;
+        /* Top-rounded only for stacked uniqueness */
+    }
+    .logo-container {
+        justify-content: flex-start;
+        /* Keep left alignment for unique feel */
+        margin-bottom: 25px;
+    }
+    .left-content {
+        max-width: 100%;
+        text-align: left;
+    }
+    .panel-title {
+        font-size: 1.8rem;
+    }
+    .panel-subtitle {
+        font-size: 1.4rem;
+    }
+    .panel-footer {
+        position: relative;
+        /* Relative on mobile for flow */
+        margin-top: 20px;
+        text-align: left;
+        bottom: auto;
+        left: 0;
+        transform: none;
+    }
+    .right-panel {
+        padding: 40px 24px;
+        border-radius: 0 0 16px 16px;
+        /* Bottom-rounded */
+    }
+    .form-title {
+        font-size: 1.25rem;
+        text-align: center;
+        /* Center for mobile */
+    }
+    .login-wrapper::before {
+        display: none;
+        /* No divider on mobile */
+    }
+    .links {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+    .forgot-link,
+    .register-link {
+        font-size: 0.85rem;
+    }
+}
