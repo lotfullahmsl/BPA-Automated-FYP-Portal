@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Person, Schedule, Assignment, AccessTime, Event, Notifications, Add, UploadFile, CalendarToday,
   SupervisorAccount, Group, Timer, BarChart, PieChart, AccountCircle, Logout, ArrowDropDown,
-  PersonOutline, Settings, ChevronLeft, ChevronRight 
+  PersonOutline, Settings, ChevronLeft, ChevronRight, Description, Book 
 } from '@mui/icons-material';
 import universityLogo from '../../assets/university-logo.png';
 import './StudentDashboard.css';
@@ -70,7 +70,18 @@ const StudentDashboard = () => {
     setIsLoadingUser(false);
   }, []);
 
-  // Real-time countdown update
+  // Function declaration moved BEFORE useEffect to fix hoisting/ESLint issue
+  const calculateCountdown = (targetDate) => {
+    const now = new Date();
+    const target = new Date(targetDate);
+    const diff = target - now;
+    if (diff < 0) return 'Defense completed!';
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    return `${days}d ${hours}h`;
+  };
+
+  // Real-time countdown update (now uses function in scope)
   const [countdown, setCountdown] = useState('');
   useEffect(() => {
     const interval = setInterval(() => {
@@ -89,16 +100,6 @@ const StudentDashboard = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showAccountDropdown]);
-
-  const calculateCountdown = (targetDate) => {
-    const now = new Date();
-    const target = new Date(targetDate);
-    const diff = target - now;
-    if (diff < 0) return 'Defense completed!';
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    return `${days}d ${hours}h`;
-  };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -122,6 +123,16 @@ const StudentDashboard = () => {
 
   const handleSubmitDocument = () => {
     navigate('/student/proposal/submit'); // Now navigates to Proposal Submit
+    setShowAccountDropdown(false);
+  };
+
+  const handleProposalStatus = () => {
+    navigate('/student/proposal/status');
+    setShowAccountDropdown(false);
+  };
+
+  const handleLogbook = () => {
+    navigate('/student/logbook');
     setShowAccountDropdown(false);
   };
 
@@ -266,6 +277,18 @@ const StudentDashboard = () => {
                 <button onClick={handleSubmitDocument}>
                   <UploadFile className="nav-icon" />
                   <span className="nav-text">Submit Document</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleProposalStatus}>
+                  <Description className="nav-icon" />
+                  <span className="nav-text">Proposal Status</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleLogbook}>
+                  <Book className="nav-icon" />
+                  <span className="nav-text">Logbook</span>
                 </button>
               </li>
               <li>

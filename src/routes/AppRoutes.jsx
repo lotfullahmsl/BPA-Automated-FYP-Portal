@@ -2,8 +2,10 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
-import StudentDashboard from '../pages/student/StudentDashboard.jsx'; // Updated import for new folder structure
-import ProposalSubmit from '../pages/student/ProposalSubmit.jsx'; // Added import for Proposal Submission page
+import StudentDashboard from '../pages/Student/StudentDashboard.jsx'; // FIXED: Capital 'S' for Student folder
+import ProposalSubmit from '../pages/Student/ProposalSubmit.jsx'; // FIXED: Capital 'S'
+import ProposalStatus from '../pages/Student/ProposalStatus.jsx'; // FIXED: Added import with capital 'S'
+import LogbookPage from '../pages/Student/LogbookPage.jsx'; // Added import for Logbook
 
 // Placeholder dashboard components
 const SupervisorDashboard = () => (
@@ -55,6 +57,20 @@ const AppRoutes = () => {
         path="/student/proposal/submit" 
         element={
           isAuthenticated() ? <ProposalSubmit /> : <Navigate to="/login" replace />
+        } 
+      />
+      {/* FIXED: Added this route for Proposal Status */}
+      <Route 
+        path="/student/proposal/status" 
+        element={
+          isAuthenticated() ? <ProposalStatus /> : <Navigate to="/login" replace />
+        } 
+      />
+      {/* Added route for Logbook */}
+      <Route 
+        path="/student/logbook" 
+        element={
+          isAuthenticated() ? <LogbookPage /> : <Navigate to="/login" replace />
         } 
       />
       <Route 

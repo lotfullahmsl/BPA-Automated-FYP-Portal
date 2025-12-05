@@ -2,24 +2,78 @@
  * Proposal Submission Page
  * Route: /student/proposal/submit
  * Purpose: Multi-step form to submit FYP proposal
- * Enhanced with professional header (user on left, branding on right), fixed Quill focus, improved mobile UX.
+ * Dashboard button moved to header for always-visible access.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowBack, ArrowForward, Save, Upload, Description, CheckCircle, Error as ErrorIcon,
-  Close, Warning, Person, Info 
+  Close, Warning, Person, Dashboard as DashboardIcon, Description as DescriptionIcon,
+  Logout, ArrowDropDown, PersonOutline, Settings, Book 
 } from '@mui/icons-material';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
-import universityLogo from '../../assets/university-logo.png'; // From src/assets/university-logo.png
 import './ProposalSubmit.css';
+
+const QuillEditor = React.memo(({ value, onChange, placeholder, field, minLength, label, getTextLength, errors }) => {
+  const quillRef = useRef(null);
+  const editorRef = useRef(null);
+
+  const modules = useMemo(() => ({
+    toolbar: [
+      [{ 'header': [1, 2, false] }],
+      ['bold', 'italic', 'underline'],
+      [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+      ['link'],
+      ['clean']
+    ],
+    clipboard: {
+      matchVisual: false,
+    }
+  }), []);
+
+  const handleChange = useCallback((newValue) => {
+    onChange(newValue, field);
+    // RAF for refocus to avoid race with re-render
+    requestAnimationFrame(() => {
+      if (editorRef.current) {
+        editorRef.current.focus();
+      }
+    });
+  }, [onChange, field]);
+
+  const handleFocus = useCallback(() => {
+    if (editorRef.current) {
+      editorRef.current.focus();
+    }
+  }, []);
+
+  return (
+    <div className="form-group full-width">
+      <label>{label}</label>
+      <ReactQuill
+        key={field} // Stable key per field
+        ref={quillRef}
+        theme="snow"
+        value={value}
+        onChange={handleChange}
+        onFocus={handleFocus}
+        placeholder={placeholder}
+        modules={modules}
+        preserveWhitespace={true}
+        bounds={'.app'} // Prevent scroll issues
+      />
+      <span className="char-counter">{getTextLength(value)}/∞ {minLength ? `(min ${minLength})` : ''}</span>
+      {errors[field] && <span className="error"><ErrorIcon fontSize="small" /> {errors[field]}</span>}
+    </div>
+  );
+});
 
 const ProposalSubmit = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState({ name: 'John Doe' });
+  const [user, setUser] = useState({ name: 'MUHAMMAD HAMZA', id: '01-131232-057', email: '01-131232-057@student.bahria.edu.pk' });
   const [currentStep, setCurrentStep] = useState(1);
   const [completedSteps, setCompletedSteps] = useState(new Set()); // Track completed steps
   const [formData, setFormData] = useState({
@@ -39,14 +93,12 @@ const ProposalSubmit = () => {
   const [proposalId, setProposalId] = useState(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const titleRef = useRef(null);
   const domainRef = useRef(null);
   const keywordsRef = useRef(null);
-  const problemRef = useRef(null);
-  const objectivesRef = useRef(null);
-  const methodologyRef = useRef(null);
-  const outcomesRef = useRef(null);
   const technologiesRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -61,7 +113,18 @@ const ProposalSubmit = () => {
     }
   }, []);
 
-  // Auto-focus on step change with improved Quill focus
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showAccountDropdown && !event.target.closest('.welcome-section')) {
+        setShowAccountDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showAccountDropdown]);
+
+  // Auto-focus on step change
   useEffect(() => {
     switch (currentStep) {
       case 1:
@@ -69,23 +132,15 @@ const ProposalSubmit = () => {
         break;
       case 2:
         setTimeout(() => {
-          const editor = problemRef.current?.querySelector('.ql-editor');
-          if (editor) {
-            editor.focus();
-            // Force focus on Quill instance
-            const quill = problemRef.current.getEditor();
-            if (quill) quill.focus();
-          }
+          // Focus first Quill in step 2
+          const firstQuill = document.querySelector('.ql-editor');
+          if (firstQuill) firstQuill.focus();
         }, 150);
         break;
       case 3:
         setTimeout(() => {
-          const editor = methodologyRef.current?.querySelector('.ql-editor');
-          if (editor) {
-            editor.focus();
-            const quill = methodologyRef.current.getEditor();
-            if (quill) quill.focus();
-          }
+          const firstQuill = document.querySelector('.ql-editor');
+          if (firstQuill) firstQuill.focus();
         }, 150);
         break;
       case 4:
@@ -182,20 +237,6 @@ const ProposalSubmit = () => {
     if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
   }, [errors]);
 
-  const handleQuillFocus = useCallback((editorRef, field) => {
-    // Ensure focus persists after first character
-    const editor = editorRef.current?.querySelector('.ql-editor');
-    if (editor) {
-      editor.addEventListener('blur', () => {
-        setTimeout(() => {
-          if (document.activeElement !== editor) {
-            editor.focus();
-          }
-        }, 10);
-      }, { once: true });
-    }
-  }, []);
-
   const handleChipsInput = useCallback((e, field) => {
     if (e.key === ',' || e.key === 'Enter') {
       e.preventDefault();
@@ -264,6 +305,25 @@ const ProposalSubmit = () => {
     setCurrentStep(prev => prev - 1);
   }, []);
 
+  const goToDashboard = useCallback(() => {
+    navigate('/student/dashboard');
+  }, [navigate]);
+
+  const handleProposalStatus = useCallback(() => {
+    navigate('/student/proposal/status');
+  }, [navigate]);
+
+  const handleLogbook = useCallback(() => {
+    navigate('/student/logbook');
+  }, [navigate]);
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('rememberMe');
+    navigate('/login');
+  }, [navigate]);
+
   const submitProposal = useCallback(async () => {
     if (!validateStep(4)) return;
     setIsSubmitting(true);
@@ -308,6 +368,15 @@ const ProposalSubmit = () => {
       ))}
     </div>
   ), [removeChip]);
+
+  const handleAccountClick = useCallback(() => {
+    setShowAccountDropdown(!showAccountDropdown);
+  }, [showAccountDropdown]);
+
+  const dropdownVariants = {
+    hidden: { opacity: 0, scale: 0.95, y: -10 },
+    visible: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } }
+  };
 
   const Step1 = () => (
     <div className="step-content">
@@ -363,52 +432,26 @@ const ProposalSubmit = () => {
   const Step2 = () => (
     <div className="step-content">
       <div className="form-grid">
-        <div className="form-group full-width">
-          <label>Problem Statement</label>
-          <div ref={problemRef}>
-            <ReactQuill
-              theme="snow"
-              value={formData.problemStatement}
-              onChange={(value) => handleQuillChange(value, 'problemStatement')}
-              onFocus={() => handleQuillFocus(problemRef, 'problemStatement')}
-              placeholder="Describe the problem your project addresses in detail..."
-              modules={{
-                toolbar: [
-                  [{ 'header': [1, 2, false] }],
-                  ['bold', 'italic', 'underline'],
-                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                  ['link'],
-                  ['clean']
-                ]
-              }}
-            />
-          </div>
-          <span className="char-counter">{getTextLength(formData.problemStatement)}/∞ (min 100)</span>
-          {errors.problemStatement && <span className="error"><ErrorIcon fontSize="small" /> {errors.problemStatement}</span>}
-        </div>
-        <div className="form-group full-width">
-          <label>Objectives</label>
-          <div ref={objectivesRef}>
-            <ReactQuill
-              theme="snow"
-              value={formData.objectives}
-              onChange={(value) => handleQuillChange(value, 'objectives')}
-              onFocus={() => handleQuillFocus(objectivesRef, 'objectives')}
-              placeholder="List the key objectives of your project..."
-              modules={{
-                toolbar: [
-                  [{ 'header': [1, 2, false] }],
-                  ['bold', 'italic', 'underline'],
-                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                  ['link'],
-                  ['clean']
-                ]
-              }}
-            />
-          </div>
-          <span className="char-counter">{getTextLength(formData.objectives)}/∞ (min 50)</span>
-          {errors.objectives && <span className="error"><ErrorIcon fontSize="small" /> {errors.objectives}</span>}
-        </div>
+        <QuillEditor
+          value={formData.problemStatement}
+          onChange={handleQuillChange}
+          placeholder="Describe the problem your project addresses in detail..."
+          field="problemStatement"
+          label="Problem Statement (min 100 characters)"
+          minLength={100}
+          getTextLength={getTextLength}
+          errors={errors}
+        />
+        <QuillEditor
+          value={formData.objectives}
+          onChange={handleQuillChange}
+          placeholder="List the key objectives of your project..."
+          field="objectives"
+          label="Objectives (min 50 characters)"
+          minLength={50}
+          getTextLength={getTextLength}
+          errors={errors}
+        />
       </div>
     </div>
   );
@@ -416,52 +459,25 @@ const ProposalSubmit = () => {
   const Step3 = () => (
     <div className="step-content">
       <div className="form-grid">
-        <div className="form-group full-width">
-          <label>Methodology</label>
-          <div ref={methodologyRef}>
-            <ReactQuill
-              theme="snow"
-              value={formData.methodology}
-              onChange={(value) => handleQuillChange(value, 'methodology')}
-              onFocus={() => handleQuillFocus(methodologyRef, 'methodology')}
-              placeholder="Outline your proposed methodology and approach..."
-              modules={{
-                toolbar: [
-                  [{ 'header': [1, 2, false] }],
-                  ['bold', 'italic', 'underline'],
-                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                  ['link'],
-                  ['clean']
-                ]
-              }}
-            />
-          </div>
-          <span className="char-counter">{getTextLength(formData.methodology)}/∞ (min 100)</span>
-          {errors.methodology && <span className="error"><ErrorIcon fontSize="small" /> {errors.methodology}</span>}
-        </div>
-        <div className="form-group half-width">
-          <label>Expected Outcomes</label>
-          <div ref={outcomesRef}>
-            <ReactQuill
-              theme="snow"
-              value={formData.expectedOutcomes}
-              onChange={(value) => handleQuillChange(value, 'expectedOutcomes')}
-              onFocus={() => handleQuillFocus(outcomesRef, 'expectedOutcomes')}
-              placeholder="Describe the anticipated results and impacts..."
-              modules={{
-                toolbar: [
-                  [{ 'header': [1, 2, false] }],
-                  ['bold', 'italic', 'underline'],
-                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                  ['link'],
-                  ['clean']
-                ]
-              }}
-            />
-          </div>
-          <span className="char-counter">{getTextLength(formData.expectedOutcomes)}/∞</span>
-          {errors.expectedOutcomes && <span className="error"><ErrorIcon fontSize="small" /> {errors.expectedOutcomes}</span>}
-        </div>
+        <QuillEditor
+          value={formData.methodology}
+          onChange={handleQuillChange}
+          placeholder="Outline your proposed methodology and approach..."
+          field="methodology"
+          label="Methodology (min 100 characters)"
+          minLength={100}
+          getTextLength={getTextLength}
+          errors={errors}
+        />
+        <QuillEditor
+          value={formData.expectedOutcomes}
+          onChange={handleQuillChange}
+          placeholder="Describe the anticipated results and impacts..."
+          field="expectedOutcomes"
+          label="Expected Outcomes"
+          getTextLength={getTextLength}
+          errors={errors}
+        />
         <div className="form-group half-width">
           <label htmlFor="technologies">Technologies (press comma or enter to add)</label>
           <input
@@ -581,102 +597,179 @@ const ProposalSubmit = () => {
 
   return (
     <div className="proposal-submit">
-      {/* Enhanced Professional Header: User on left, Branding on right */}
+      {/* Enhanced Professional Header: Branding on left, Welcome on right */}
       <header className="proposal-header widget-card">
-        <div className="welcome-section">
-          <Person className="header-icon" />
-          <div>
-            <p className="welcome-text">Welcome back,</p>
-            <span className="user-name">{user.name}</span>
-          </div>
-        </div>
         <div className="header-branding">
-          <img src={universityLogo} alt="University Logo" className="header-logo" />
           <div className="branding-text">
             <h1>Final Year Project Proposal Submission</h1>
             <p className="subtitle">Streamline your FYP submission with our guided multi-step process. Ensure all requirements are met before final approval.</p>
           </div>
         </div>
+        <div className="header-right">
+          <div className="welcome-section" onClick={handleAccountClick}>
+            <Person className="header-icon" />
+          </div>
+          <AnimatePresence>
+            {showAccountDropdown && (
+              <motion.div 
+                className="account-dropdown" 
+                variants={dropdownVariants}
+                initial="hidden"
+                animate="visible"
+                exit="hidden"
+              >
+                <div className="user-info">
+                  <h3>{user.name}</h3>
+                  <p className="user-id">{user.id}</p>
+                  <p className="user-email">{user.email}</p>
+                </div>
+                <div className="dropdown-section">
+                  <motion.button 
+                    className="dropdown-item-btn" 
+                    onClick={() => { alert('Profile settings'); setShowAccountDropdown(false); }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    <PersonOutline className="item-icon" /> Profile
+                  </motion.button>
+                  <motion.button 
+                    className="dropdown-item-btn" 
+                    onClick={() => { alert('Change password'); setShowAccountDropdown(false); }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    <Settings className="item-icon" /> Change Password
+                  </motion.button>
+                  <motion.button 
+                    className="dropdown-item-btn logout-item" 
+                    onClick={handleLogout}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                  >
+                    <Logout className="item-icon" /> Sign Out
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </header>
 
-      {/* Enhanced Progress Indicator with Step Markers */}
-      <div className="progress-indicator widget-card">
-        <div className="step-markers">
-          {[1, 2, 3, 4].map((step) => (
+      <div className="dashboard-wrapper">
+        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
+          <div className="sidebar-brand">
+            <h2>Bahria University</h2>
+          </div>
+          <nav className="sidebar-nav">
+            <ul>
+              <li>
+                <button onClick={goToDashboard}>
+                  <DashboardIcon className="nav-icon" />
+                  <span className="nav-text">Dashboard</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleProposalStatus}>
+                  <DescriptionIcon className="nav-icon" />
+                  <span className="nav-text">Proposal Status</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleLogbook}>
+                  <Book className="nav-icon" />
+                  <span className="nav-text">Logbook</span>
+                </button>
+              </li>
+              <li className="logout-item">
+                <button onClick={handleLogout}>
+                  <Logout className="nav-icon" />
+                  <span className="nav-text">Logout</span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </aside>
+        <main className="dashboard-main">
+          {/* Enhanced Progress Indicator with Step Markers */}
+          <div className="progress-indicator widget-card">
+            <div className="step-markers">
+              {[1, 2, 3, 4].map((step) => (
+                <motion.div
+                  key={step}
+                  className={`step-marker ${currentStep === step ? 'active' : ''} ${completedSteps.has(step) ? 'completed' : ''}`}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: step * 0.1 }}
+                >
+                  {completedSteps.has(step) ? <CheckCircle fontSize="small" /> : step}
+                </motion.div>
+              ))}
+            </div>
+            <div className="progress-bar">
+              <motion.div 
+                className="progress-fill" 
+                initial={{ width: 0 }}
+                animate={{ width: `${((currentStep - 1) / 4) * 100}%` }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+              />
+            </div>
+            <span className="progress-text">Step {currentStep} of 4</span>
+          </div>
+
+          <AnimatePresence mode="wait">
             <motion.div
-              key={step}
-              className={`step-marker ${currentStep === step ? 'active' : ''} ${completedSteps.has(step) ? 'completed' : ''}`}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: step * 0.1 }}
+              key={currentStep}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+              className="step-container widget-card"
             >
-              {completedSteps.has(step) ? <CheckCircle fontSize="small" /> : step}
+              {getCurrentStepComponent()}
             </motion.div>
-          ))}
-        </div>
-        <div className="progress-bar">
-          <motion.div 
-            className="progress-fill" 
-            initial={{ width: 0 }}
-            animate={{ width: `${((currentStep - 1) / 4) * 100}%` }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-          />
-        </div>
-        <span className="progress-text">Step {currentStep} of 4</span>
-      </div>
+          </AnimatePresence>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentStep}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.3 }}
-          className="step-container widget-card"
-        >
-          {getCurrentStepComponent()}
-        </motion.div>
-      </AnimatePresence>
-
-      <div className="navigation">
-        {currentStep > 1 && (
-          <motion.button
-            className="nav-btn prev"
-            onClick={prevStep}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <ArrowBack /> Previous
-          </motion.button>
-        )}
-        <motion.button
-          className="nav-btn save-draft"
-          onClick={saveDraft}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <Save /> Save Draft
-        </motion.button>
-        {currentStep < 4 ? (
-          <motion.button
-            className="nav-btn next"
-            onClick={nextStep}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            Next <ArrowForward />
-          </motion.button>
-        ) : (
-          <motion.button
-            className="nav-btn submit"
-            onClick={() => setShowConfirmation(true)}
-            disabled={isSubmitting}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            {isSubmitting ? 'Submitting...' : 'Submit Proposal'}
-          </motion.button>
-        )}
+          <div className="navigation">
+            {currentStep > 1 && (
+              <motion.button
+                className="nav-btn prev"
+                onClick={prevStep}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <ArrowBack /> Previous
+              </motion.button>
+            )}
+            <motion.button
+              className="nav-btn save-draft"
+              onClick={saveDraft}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <Save /> Save Draft
+            </motion.button>
+            {currentStep < 4 ? (
+              <motion.button
+                className="nav-btn next"
+                onClick={nextStep}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                Next <ArrowForward />
+              </motion.button>
+            ) : (
+              <motion.button
+                className="nav-btn submit"
+                onClick={() => setShowConfirmation(true)}
+                disabled={isSubmitting}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                {isSubmitting ? 'Submitting...' : 'Submit Proposal'}
+              </motion.button>
+            )}
+          </div>
+        </main>
       </div>
 
       {showConfirmation && (
