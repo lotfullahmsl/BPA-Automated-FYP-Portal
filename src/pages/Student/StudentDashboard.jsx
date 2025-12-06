@@ -178,6 +178,17 @@ const StudentDashboard = () => {
     setShowAccountDropdown(false);
   };
 
+  const handleProfile = () => {
+    navigate('/student/profile');
+    setShowAccountDropdown(false);
+  };
+
+  const handleSettings = () => {
+    // TODO: Navigate to settings page if implemented
+    alert('App settings');
+    setShowAccountDropdown(false);
+  };
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } }
@@ -269,7 +280,7 @@ const StudentDashboard = () => {
                   <div className="dropdown-section">
                     <motion.button 
                       className="dropdown-item-btn" 
-                      onClick={() => { alert('Profile settings'); setShowAccountDropdown(false); }}
+                      onClick={handleProfile}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                     >
@@ -277,7 +288,7 @@ const StudentDashboard = () => {
                     </motion.button>
                     <motion.button 
                       className="dropdown-item-btn" 
-                      onClick={() => { alert('App settings'); setShowAccountDropdown(false); }}
+                      onClick={handleSettings}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                     >

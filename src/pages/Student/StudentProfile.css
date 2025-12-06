@@ -1,0 +1,630 @@
+/* src/pages/student/StudentProfile.css */
+
+:root {
+    --off-white: #f8f9fa;
+    --white: #ffffff;
+    --gray-light: #e9ecef;
+    --gray-medium: #6c757d;
+    --gray-dark: #343a40;
+    --secondary-blue: #4f46e5;
+    /* More unique indigo-blue */
+    --accent-blue: #3730a3;
+    --success-green: #10b981;
+    --error-red: #ef4444;
+    --warning-orange: #f59e0b;
+    --border-radius: 16px;
+    /* Slightly more rounded for uniqueness */
+    --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.08);
+    --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.12);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Smoother ease */
+    --gradient-primary: linear-gradient(135deg, var(--secondary-blue) 0%, var(--accent-blue) 100%);
+    --gradient-secondary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    /* Unique purple-indigo */
+}
+
+.profile-page {
+    height: 100vh;
+    width: 100vw;
+    background: linear-gradient(135deg, var(--off-white) 0%, #e0e7ff 50%, #f0f9ff 100%);
+    /* Unique subtle gradient */
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    /* Ensure left alignment globally */
+}
+
+
+/* Header - Enhanced with unique gradient */
+
+.profile-page .profile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--gradient-primary);
+    padding: 12px 24px;
+    color: var(--white);
+    box-shadow: var(--shadow-soft);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    height: 70px;
+    /* Slightly taller for better 14-inch proportion */
+}
+
+.profile-page .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.profile-page .header-left button {
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: var(--white);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: var(--transition);
+    backdrop-filter: blur(10px);
+}
+
+.profile-page .header-left button:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateX(-2px);
+}
+
+.profile-page .header-logo {
+    height: 45px;
+    width: auto;
+}
+
+.profile-page .university-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--white);
+    margin: 0;
+    letter-spacing: 0.5px;
+}
+
+.profile-page .header-center {
+    flex: 1;
+    text-align: center;
+}
+
+.profile-page .header-center h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--white);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.profile-page .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.profile-page .time-container {
+    display: flex;
+    align-items: center;
+}
+
+.profile-page .time-circle {
+    background: var(--success-green);
+    border-radius: 50%;
+    padding: 6px 12px;
+    min-width: 55px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    backdrop-filter: blur(10px);
+}
+
+.profile-page .current-time {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--white);
+    display: block;
+    letter-spacing: 0.5px;
+}
+
+
+/* Wrapper - Optimized for 14-inch (max-width ~800px centered) */
+
+.profile-page .profile-wrapper {
+    height: calc(100vh - 70px);
+    margin-top: 70px;
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    /* Start from top for better scroll */
+    padding-top: 40px;
+    /* Extra space after header */
+}
+
+.profile-page .profile-container {
+    max-width: 700px;
+    /* Ideal for 14-inch screens */
+    width: 100%;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-soft);
+    padding: 48px;
+    /* More padding for uniqueness */
+    overflow-y: auto;
+    max-height: 90vh;
+    position: relative;
+    border: 1px solid rgba(79, 70, 229, 0.1);
+    /* Subtle unique border */
+}
+
+.profile-page .profile-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-primary);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+
+/* Profile Pic - Enhanced with hover and caption */
+
+.profile-page .profile-pic-section {
+    text-align: center;
+    margin-bottom: 48px;
+}
+
+.profile-page .pic-upload {
+    position: relative;
+    display: inline-block;
+}
+
+.profile-page .profile-image {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 5px solid var(--gray-light);
+    margin-bottom: 12px;
+    transition: var(--transition);
+    box-shadow: var(--shadow-soft);
+}
+
+.profile-page .profile-image:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+.profile-page .upload-btn {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: var(--gradient-secondary);
+    color: var(--white);
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+}
+
+.profile-page .upload-btn:hover {
+    transform: scale(1.1) rotate(5deg);
+    /* Unique hover animation */
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}
+
+.profile-page .pic-caption {
+    color: var(--gray-medium);
+    font-size: 0.9rem;
+    margin: 0;
+    font-style: italic;
+}
+
+
+/* Sections - Left-aligned with icons in labels */
+
+.profile-page .info-section {
+    margin-bottom: 40px;
+    padding: 24px;
+    background: rgba(240, 244, 249, 0.5);
+    /* Subtle unique background */
+    border-radius: 12px;
+    border-left: 4px solid var(--secondary-blue);
+    /* Unique left accent */
+}
+
+.profile-page .info-section h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.4rem;
+    color: var(--gray-dark);
+    margin-bottom: 24px;
+    font-weight: 700;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.profile-page .info-section form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.profile-page .form-group {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.profile-page .form-group label {
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.95rem;
+}
+
+.profile-page .password-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile-page .form-group input {
+    padding: 14px 16px;
+    border: 2px solid var(--gray-light);
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: var(--transition);
+    text-align: left;
+    /* Explicit left align */
+    background: var(--white);
+}
+
+.profile-page .password-input-wrapper input {
+    padding-right: 50px;
+    /* Space for toggle button */
+    flex: 1;
+}
+
+.profile-page .form-group input:focus {
+    outline: none;
+    border-color: var(--secondary-blue);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    transform: translateY(-1px);
+    /* Subtle lift */
+}
+
+.profile-page .form-group input:disabled {
+    background: var(--off-white);
+    color: var(--gray-medium);
+    cursor: not-allowed;
+    border-color: var(--gray-light);
+}
+
+.profile-page .password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--gray-medium);
+    cursor: pointer;
+    padding: 4px;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    z-index: 1;
+}
+
+.profile-page .password-toggle:hover {
+    color: var(--secondary-blue);
+    transform: translateY(-50%) scale(1.1);
+    background: rgba(79, 70, 229, 0.1);
+}
+
+
+/* Checkbox Group - Enhanced for better look and left alignment */
+
+.profile-page .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+}
+
+.profile-page .notification-option {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.profile-page .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 12px 0;
+    /* No left padding for start alignment */
+    border-radius: 8px;
+    transition: var(--transition);
+    position: relative;
+    text-align: left;
+    margin: 0;
+    width: 100%;
+    flex: 1;
+}
+
+.profile-page .checkbox-label:hover {
+    background: rgba(79, 70, 229, 0.05);
+    padding-left: 12px;
+    border-left: 2px solid var(--secondary-blue);
+}
+
+.profile-page .checkbox-label input[type="checkbox"] {
+    display: none;
+    order: 1;
+    /* Ensure checkbox span is first */
+}
+
+.profile-page .checkbox-label .checkmark {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--gray-light);
+    border-radius: 4px;
+    position: relative;
+    transition: var(--transition);
+    flex-shrink: 0;
+    /* Prevent shrinking */
+    order: 2;
+    /* After input */
+    margin-right: 12px;
+}
+
+.profile-page .label-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    order: 3;
+}
+
+.profile-page .option-icon {
+    color: var(--secondary-blue);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.profile-page .checkbox-label input[type="checkbox"]:checked+.checkmark {
+    background: var(--secondary-blue);
+    border-color: var(--secondary-blue);
+}
+
+.profile-page .checkbox-label input[type="checkbox"]:checked+.checkmark::after {
+    content: '✓';
+    position: absolute;
+    top: -2px;
+    left: 2px;
+    color: var(--white);
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.profile-page .checkbox-label input[type="checkbox"]:disabled+.checkmark {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* Actions - Centered with unique spacing */
+
+.profile-page .action-buttons {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--gray-light);
+}
+
+.profile-page .edit-btn,
+.profile-page .save-btn,
+.profile-page .cancel-btn {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 160px;
+    justify-content: center;
+}
+
+.profile-page .edit-btn {
+    background: var(--gradient-secondary);
+    color: var(--white);
+    box-shadow: var(--shadow-soft);
+}
+
+.profile-page .edit-btn:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+}
+
+.profile-page .save-btn {
+    background: var(--success-green);
+    color: var(--white);
+    box-shadow: var(--shadow-soft);
+}
+
+.profile-page .save-btn:hover {
+    background: #059669;
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+}
+
+.profile-page .cancel-btn {
+    background: var(--gray-light);
+    color: var(--gray-dark);
+    box-shadow: var(--shadow-soft);
+}
+
+.profile-page .cancel-btn:hover {
+    background: var(--gray-medium);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+}
+
+
+/* Loading - Enhanced with spinner */
+
+.profile-page .profile-loading {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-size: 1.2rem;
+    color: var(--gray-medium);
+    gap: 16px;
+}
+
+.profile-page .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--gray-light);
+    border-top: 4px solid var(--secondary-blue);
+    border-radius: 50%;
+}
+
+
+/* Responsive - Optimized for 14-inch and below */
+
+@media (max-width: 1024px) {
+    /* 14-inch laptop */
+    .profile-page .profile-wrapper {
+        padding: 20px;
+        padding-top: 50px;
+    }
+    .profile-page .profile-container {
+        max-width: 90%;
+        padding: 40px;
+    }
+}
+
+@media (max-width: 768px) {
+    .profile-page .profile-wrapper {
+        padding: 16px;
+        margin-top: 60px;
+        padding-top: 30px;
+    }
+    .profile-page .profile-container {
+        padding: 24px;
+        border-radius: 20px;
+        max-width: 100%;
+    }
+    .profile-page .profile-image {
+        width: 120px;
+        height: 120px;
+    }
+    .profile-page .upload-btn {
+        width: 36px;
+        height: 36px;
+    }
+    .profile-page .action-buttons {
+        flex-direction: column;
+        gap: 12px;
+    }
+    .profile-page .profile-header {
+        padding: 10px 16px;
+        height: 60px;
+    }
+    .profile-page .header-logo {
+        height: 35px;
+    }
+    .profile-page .university-name {
+        font-size: 1.1rem;
+    }
+    .profile-page .header-center h1 {
+        font-size: 1.2rem;
+    }
+    .profile-page .time-circle {
+        min-width: 45px;
+        padding: 4px 8px;
+    }
+    .profile-page .current-time {
+        font-size: 0.9rem;
+    }
+    .profile-page .info-section {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .profile-page .profile-container {
+        padding: 20px;
+        margin: 0 8px;
+    }
+    .profile-page .info-section h2 {
+        font-size: 1.2rem;
+    }
+    .profile-page .form-group input {
+        padding: 12px;
+        font-size: 0.95rem;
+    }
+    .profile-page .action-buttons button {
+        min-width: auto;
+        width: 100%;
+    }
+    .profile-page .password-input-wrapper input {
+        padding-right: 45px;
+    }
+    .profile-page .password-toggle {
+        right: 8px;
+        padding: 2px;
+    }
+    .profile-page .checkbox-group {
+        gap: 10px;
+    }
+    .profile-page .checkbox-label {
+        padding: 10px 0;
+        gap: 10px;
+    }
+    .profile-page .label-content {
+        gap: 6px;
+    }
+    .profile-page .option-icon {
+        font-size: 1rem;
+    }
+}

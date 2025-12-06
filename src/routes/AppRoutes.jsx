@@ -18,6 +18,7 @@ import StudentDefense from '../pages/Student/StudentDefense.jsx';
 import LogbookPage from '../pages/Student/LogbookPage.jsx';
 import DocumentsPage from '../pages/Student/DocumentsPage.jsx'; // NEW PAGE
 import StudentProgress from '../pages/Student/StudentProgress.jsx'; // NEW: Progress Tracking Page
+import StudentProfile from '../pages/Student/StudentProfile.jsx'; // NEW: Profile Management Page
 
 // Placeholder dashboards
 const SupervisorDashboard = () => (
@@ -86,6 +87,10 @@ const AppRoutes = () => {
       <Route
         path="/student/progress" // NEW: Progress Tracking Route
         element={isAuthenticated() ? <StudentProgress /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/student/profile" // NEW: Profile Management Route
+        element={isAuthenticated() ? <StudentProfile /> : <Navigate to="/login" replace />}
       />
 
       {/* Supervisor Routes */}
