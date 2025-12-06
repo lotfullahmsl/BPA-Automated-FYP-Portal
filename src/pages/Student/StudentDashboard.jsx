@@ -2,25 +2,29 @@
  * Student Dashboard Page
  * Route: /student/dashboard
  * Purpose: Overview of FYP status and quick access to widgets and charts
+ * Updated Header to FYP design with custom colors and single consistent logo
+ * Persistent sidebar on desktop, overlay on mobile
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom'; // Added for navigation
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Person, Schedule, Assignment, AccessTime, Event, Notifications, Add, UploadFile, CalendarToday,
-  SupervisorAccount, Group, Timer, BarChart, PieChart, AccountCircle, Logout, ArrowDropDown,
-  PersonOutline, Settings, ChevronLeft, ChevronRight, Description, Book 
+  Schedule, Assignment, AccessTime, Event, Notifications as NotificationIcon, Add, UploadFile, CalendarToday,
+  SupervisorAccount, Group, Timer, BarChart, PieChart, Logout, ArrowDropDown,
+  PersonOutline, Settings, Description, Book, Menu
 } from '@mui/icons-material';
 import universityLogo from '../../assets/university-logo.png';
 import './StudentDashboard.css';
 
 const StudentDashboard = () => {
-  const navigate = useNavigate(); // Added hook for navigation
-  const [user, setUser] = useState({ name: 'John Doe' });
+  const navigate = useNavigate();
+  const [user, setUser] = useState({ name: 'Muhammad Hamza' });
   const [isLoadingUser, setIsLoadingUser] = useState(true);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [currentTime, setCurrentTime] = useState('');
 
   // Mock data (unchanged)
   const [progress] = useState(65);
@@ -40,7 +44,7 @@ const StudentDashboard = () => {
   ]);
 
   const [studyHoursThisWeek] = useState(18.5);
-  const [defenseDate] = useState('Jan 20, 2026'); // If scheduled
+  const [defenseDate] = useState('Jan 20, 2026');
   const [supervisor] = useState({ name: 'Dr. Jane Smith', email: 'jane.smith@university.edu', office: 'Bldg A, Rm 205' });
   const [groupMembers] = useState(['Alice Johnson', 'Bob Lee', 'Carol Wang']);
   const [notifications] = useState([
@@ -70,7 +74,29 @@ const StudentDashboard = () => {
     setIsLoadingUser(false);
   }, []);
 
-  // Function declaration moved BEFORE useEffect to fix hoisting/ESLint issue
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      setIsSidebarOpen(false); // Closed by default on all sizes to start from left edge
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Update current time
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const timeString = now.toLocaleTimeString([], { timeStyle: 'short' });
+      setCurrentTime(timeString);
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   const calculateCountdown = (targetDate) => {
     const now = new Date();
     const target = new Date(targetDate);
@@ -81,16 +107,14 @@ const StudentDashboard = () => {
     return `${days}d ${hours}h`;
   };
 
-  // Real-time countdown update (now uses function in scope)
   const [countdown, setCountdown] = useState('');
   useEffect(() => {
     const interval = setInterval(() => {
       setCountdown(calculateCountdown(defenseDate));
-    }, 1000 * 60 * 60); // Update hourly for efficiency
+    }, 1000 * 60 * 60);
     return () => clearInterval(interval);
   }, [defenseDate]);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (showAccountDropdown && !event.target.closest('.account-section')) {
@@ -105,24 +129,22 @@ const StudentDashboard = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('rememberMe');
-    navigate('/login'); // Updated to use navigate
+    navigate('/login');
   };
 
-  // Task toggle functionality (unique interactivity)
   const toggleTask = (index) => {
     const updatedTasks = [...todaysTasks];
     updatedTasks[index].completed = !updatedTasks[index].completed;
     setTodaysTasks(updatedTasks);
   };
 
-  // Quick action handlers (updated to navigate instead of alert)
   const handleAddTask = () => {
-    navigate('/student/tasks/add'); // Or replace with your tasks route
+    navigate('/student/tasks/add');
     setShowAccountDropdown(false);
   };
 
   const handleSubmitDocument = () => {
-    navigate('/student/proposal/submit'); // Now navigates to Proposal Submit
+    navigate('/student/proposal/submit');
     setShowAccountDropdown(false);
   };
 
@@ -141,8 +163,18 @@ const StudentDashboard = () => {
     setShowAccountDropdown(false);
   };
 
+  const handleDocuments = () => {
+    navigate('/student/documents');
+    setShowAccountDropdown(false);
+  };
+
+  const handleProgress = () => {
+    navigate('/student/progress');
+    setShowAccountDropdown(false);
+  };
+
   const handleViewSchedule = () => {
-    navigate('/student/schedule'); // Or replace with your schedule route
+    navigate('/student/schedule');
     setShowAccountDropdown(false);
   };
 
@@ -178,153 +210,165 @@ const StudentDashboard = () => {
 
   return (
     <div className="student-dashboard">
-      <motion.div 
-        className="dashboard-header" 
-        variants={widgetVariants} 
-        initial="hidden" 
-        animate="visible"
-      >
+      {/* FYP-style Header with Custom Colors and Single Logo */}
+      <header className="fyp-header">
         <div className="header-left">
+          <img src={universityLogo} alt="Bahria University" className="header-logo" />
+          <span className="university-name">Bahria University</span>
           <motion.button
             className="sidebar-toggle"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            {isSidebarOpen ? <ChevronLeft /> : <ChevronRight />}
+            <Menu className="toggle-icon" />
           </motion.button>
         </div>
-        <div className="welcome-section">
-          <Person className="header-icon" />
-          <div>
-            <h1>Welcome back, {user.name}!</h1>
-            <p>Your FYP journey overview</p>
+        <div className="header-center">
+          <h1>Final Year Project</h1>
+        </div>
+        <div className="header-right">
+          <div className="time-container">
+            <div className="time-circle">
+              <span className="current-time">{currentTime}</span>
+            </div>
+          </div>
+          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
+            <NotificationIcon />
+          </motion.button>
+          <div className="account-section">
+            <motion.button
+              className="account-btn"
+              onClick={() => setShowAccountDropdown(!showAccountDropdown)}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <span className="user-name">{user.name}</span>
+              <ArrowDropDown className={`arrow-icon ${showAccountDropdown ? 'rotated' : ''}`} />
+            </motion.button>
+            <AnimatePresence>
+              {showAccountDropdown && (
+                <motion.div 
+                  className="account-dropdown" 
+                  variants={dropdownVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="hidden"
+                >
+                  <div className="dropdown-header">
+                    <h4>Account</h4>
+                  </div>
+                  <div className="dropdown-item">
+                    <PersonOutline className="item-icon" />
+                    <span>Student: {user.name}</span>
+                  </div>
+                  <div className="dropdown-item">
+                    <SupervisorAccount className="item-icon" />
+                    <span>Supervisor: {supervisor.name}</span>
+                  </div>
+                  <div className="dropdown-section">
+                    <motion.button 
+                      className="dropdown-item-btn" 
+                      onClick={() => { alert('Profile settings'); setShowAccountDropdown(false); }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <PersonOutline className="item-icon" /> Profile
+                    </motion.button>
+                    <motion.button 
+                      className="dropdown-item-btn" 
+                      onClick={() => { alert('App settings'); setShowAccountDropdown(false); }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <Settings className="item-icon" /> Settings
+                    </motion.button>
+                    <motion.button 
+                      className="dropdown-item-btn logout-item" 
+                      onClick={handleLogout}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <Logout className="item-icon" /> Logout
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
-        <div className="account-section">
-          <motion.button
-            className="account-btn"
-            onClick={() => setShowAccountDropdown(!showAccountDropdown)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <AccountCircle className="account-icon" />
-            <ArrowDropDown className={`arrow-icon ${showAccountDropdown ? 'rotated' : ''}`} />
-          </motion.button>
-          <AnimatePresence>
-            {showAccountDropdown && (
-              <motion.div 
-                className="account-dropdown" 
-                variants={dropdownVariants}
-                initial="hidden"
-                animate="visible"
-                exit="hidden"
-              >
-                <div className="dropdown-header">
-                  <h4>Account</h4>
-                </div>
-                <div className="dropdown-item">
-                  <PersonOutline className="item-icon" />
-                  <span>Student: {user.name}</span>
-                </div>
-                <div className="dropdown-item">
-                  <SupervisorAccount className="item-icon" />
-                  <span>Supervisor: {supervisor.name}</span>
-                </div>
-                <div className="dropdown-section">
-                  {/* <h5>Settings</h5> */}
-                  <motion.button 
-                    className="dropdown-item-btn" 
-                    onClick={() => { alert('Profile settings'); setShowAccountDropdown(false); }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <PersonOutline className="item-icon" /> Profile
-                  </motion.button>
-                  <motion.button 
-                    className="dropdown-item-btn" 
-                    onClick={() => { alert('App settings'); setShowAccountDropdown(false); }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <Settings className="item-icon" /> Settings
-                  </motion.button>
-                  <motion.button 
-                    className="dropdown-item-btn logout-item" 
-                    onClick={handleLogout}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <Logout className="item-icon" /> Logout
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
+      </header>
 
       <div className="dashboard-wrapper">
-        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
-  <div className="sidebar-brand">
-    <img src={universityLogo} alt="Bahria University" className="sidebar-logo" />
-    <h2>Bahria University</h2>
-  </div>
-  <nav className="sidebar-nav">
-    <ul>
-      <li>
-        <button onClick={handleAddTask}>
-          <Add className="nav-icon" />
-          <span className="nav-text">Add Task</span>
-        </button>
-      </li>
-      <li>
-        <button onClick={handleSubmitDocument}>
-          <UploadFile className="nav-icon" />
-          <span className="nav-text">Submit Document</span>
-        </button>
-      </li>
-      <li>
-        <button onClick={handleProposalStatus}>
-          <Description className="nav-icon" />
-          <span className="nav-text">Proposal Status</span>
-        </button>
-      </li>
-      <li>
-        <button onClick={handleLogbook}>
-          <Book className="nav-icon" />
-          <span className="nav-text">Logbook</span>
-        </button>
-      </li>
-      <li>
-        <button onClick={handleDefense}>
-          <Event className="nav-icon" />
-          <span className="nav-text">Defense Schedule</span>
-        </button>
-      </li>
-      {/* NEW: Documents link */}
-      <li>
-        <button onClick={() => navigate('/student/documents')}>
-          <Description className="nav-icon" />
-          <span className="nav-text">Documents</span>
-        </button>
-      </li>
-      <li>
-        <button onClick={handleViewSchedule}>
-          <CalendarToday className="nav-icon" />
-          <span className="nav-text">View Schedule</span>
-        </button>
-      </li>
-      <li className="logout-item">
-        <button onClick={handleLogout}>
-          <Logout className="nav-icon" />
-          <span className="nav-text">Logout</span>
-        </button>
-      </li>
-    </ul>
-  </nav>
-</aside>
-
+        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+          <div className="sidebar-brand">
+            <h2>Bahria University</h2>
+          </div>
+          <nav className="sidebar-nav">
+            <ul>
+              <li>
+                <button onClick={handleAddTask}>
+                  <Add className="nav-icon" />
+                  <span className="nav-text">Add Task</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleSubmitDocument}>
+                  <UploadFile className="nav-icon" />
+                  <span className="nav-text">Submit Document</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleProposalStatus}>
+                  <Description className="nav-icon" />
+                  <span className="nav-text">Proposal Status</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleLogbook}>
+                  <Book className="nav-icon" />
+                  <span className="nav-text">Logbook</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleDefense}>
+                  <Event className="nav-icon" />
+                  <span className="nav-text">Defense Schedule</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleDocuments}>
+                  <Description className="nav-icon" />
+                  <span className="nav-text">Documents</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleProgress}>
+                  <BarChart className="nav-icon" />
+                  <span className="nav-text">Progress</span>
+                </button>
+              </li>
+              <li>
+                <button onClick={handleViewSchedule}>
+                  <CalendarToday className="nav-icon" />
+                  <span className="nav-text">View Schedule</span>
+                </button>
+              </li>
+              <li className="logout-item">
+                <button onClick={handleLogout}>
+                  <Logout className="nav-icon" />
+                  <span className="nav-text">Logout</span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </aside>
+        {isSidebarOpen && isMobile && (
+          <div 
+            className={`sidebar-overlay ${isSidebarOpen ? 'open' : ''}`} 
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
         <main className="dashboard-main">
           <motion.div 
             className="dashboard-grid" 
@@ -332,7 +376,6 @@ const StudentDashboard = () => {
             initial="hidden" 
             animate="visible"
           >
-            {/* Progress Card */}
             <motion.div className="widget-card progress-card" variants={widgetVariants}>
               <div className="card-header">
                 <BarChart className="card-icon" />
@@ -352,7 +395,6 @@ const StudentDashboard = () => {
               <p className="progress-label">Completed milestones</p>
             </motion.div>
 
-            {/* Upcoming Deadlines */}
             <motion.div className="widget-card deadlines-card" variants={widgetVariants}>
               <div className="card-header">
                 <Event className="card-icon" />
@@ -368,7 +410,6 @@ const StudentDashboard = () => {
               </ul>
             </motion.div>
 
-            {/* Today's Tasks */}
             <motion.div className="widget-card tasks-card" variants={widgetVariants}>
               <div className="card-header">
                 <Assignment className="card-icon" />
@@ -384,7 +425,6 @@ const StudentDashboard = () => {
               </ul>
             </motion.div>
 
-            {/* Study Hours This Week */}
             <motion.div className="widget-card study-hours-card" variants={widgetVariants}>
               <div className="card-header">
                 <AccessTime className="card-icon" />
@@ -394,7 +434,6 @@ const StudentDashboard = () => {
               <p className="hours-label">Target: 20h</p>
             </motion.div>
 
-            {/* Defense Countdown */}
             <motion.div className="widget-card countdown-card" variants={widgetVariants}>
               <div className="card-header">
                 <Timer className="card-icon" />
@@ -404,7 +443,6 @@ const StudentDashboard = () => {
               <p className="countdown-label">Scheduled for {defenseDate}</p>
             </motion.div>
 
-            {/* Supervisor Info */}
             <motion.div className="widget-card supervisor-card" variants={widgetVariants}>
               <div className="card-header">
                 <SupervisorAccount className="card-icon" />
@@ -415,7 +453,6 @@ const StudentDashboard = () => {
               <p className="supervisor-office">{supervisor.office}</p>
             </motion.div>
 
-            {/* Group Members */}
             <motion.div className="widget-card group-card" variants={widgetVariants}>
               <div className="card-header">
                 <Group className="card-icon" />
@@ -428,10 +465,9 @@ const StudentDashboard = () => {
               </ul>
             </motion.div>
 
-            {/* Recent Notifications */}
             <motion.div className="widget-card notifications-card" variants={widgetVariants}>
               <div className="card-header">
-                <Notifications className="card-icon" />
+                <NotificationIcon className="card-icon" />
                 <h3>Recent Notifications</h3>
               </div>
               <ul className="notifications-list">
@@ -444,7 +480,6 @@ const StudentDashboard = () => {
               </ul>
             </motion.div>
 
-            {/* Weekly Study Hours Chart - Mock Bar Chart */}
             <motion.div className="widget-card chart-card" variants={widgetVariants}>
               <div className="card-header">
                 <AccessTime className="card-icon" />
@@ -466,7 +501,6 @@ const StudentDashboard = () => {
               </div>
             </motion.div>
 
-            {/* Task Completion Pie Chart - Mock */}
             <motion.div className="widget-card chart-card" variants={widgetVariants}>
               <div className="card-header">
                 <Assignment className="card-icon" />

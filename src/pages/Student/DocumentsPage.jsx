@@ -7,11 +7,12 @@
  */
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom'; // Added for navigation
 import { motion } from 'framer-motion';
 import {
   UploadFile, Search, ViewModule, ViewList, ArrowDropDown,
   PictureAsPdf, Description, Assignment, FileCopy,
-  Download, Delete, Preview, History
+  Download, Delete, Preview, History, ArrowBack // Added ArrowBack icon
 } from '@mui/icons-material';
 import './DocumentsPage.css';
 
@@ -59,6 +60,7 @@ const dummyDocuments = [
 ];
 
 const Documents = () => {
+  const navigate = useNavigate(); // Added hook for navigation
   const [viewMode, setViewMode] = useState('grid');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -66,12 +68,21 @@ const Documents = () => {
     doc.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleBackToDashboard = () => {
+    navigate('/student/dashboard');
+  };
+
   return (
     <div className="documents-page">
 
       {/* Header */}
       <div className="documents-header">
-        <h1>Project Documents</h1>
+        <div className="header-left">
+          <button className="back-btn" onClick={handleBackToDashboard}>
+            <ArrowBack /> Back to Dashboard
+          </button>
+          <h1>Project Documents</h1>
+        </div>
         <div className="header-actions">
           <input
             type="text"
