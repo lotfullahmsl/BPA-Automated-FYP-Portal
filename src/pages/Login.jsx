@@ -68,8 +68,28 @@ const Login = () => {
       localStorage.setItem('token', mockResponse.token);
       if (rememberMe) localStorage.setItem('rememberMe', 'true');
 
-      // Always redirect to Student Dashboard upon successful login
-      navigate('/student/dashboard');
+      // Redirect based on role
+      let redirectPath;
+      switch (matchedRole) {
+        case 'STUDENT':
+          redirectPath = '/student/dashboard';
+          break;
+        case 'SUPERVISOR':
+          redirectPath = '/supervisor/dashboard';
+          break;
+        case 'COORDINATOR':
+          redirectPath = '/coordinator/dashboard';
+          break;
+        case 'PANEL':
+          redirectPath = '/panel/dashboard';
+          break;
+        case 'FACULTY':
+          redirectPath = '/faculty/dashboard';
+          break;
+        default:
+          redirectPath = '/student/dashboard';
+      }
+      navigate(redirectPath);
     } catch (err) {
       setError(err.message || 'Login failed. Please try again.');
     } finally {
@@ -229,4 +249,4 @@ const Login = () => {
   );
 };
 
-export default Login;
+export default Login; 

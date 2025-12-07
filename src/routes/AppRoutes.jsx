@@ -20,14 +20,12 @@ import DocumentsPage from '../pages/Student/DocumentsPage.jsx'; // NEW PAGE
 import StudentProgress from '../pages/Student/StudentProgress.jsx'; // NEW: Progress Tracking Page
 import StudentProfile from '../pages/Student/StudentProfile.jsx'; // NEW: Profile Management Page
 
-// Placeholder dashboards
-const SupervisorDashboard = () => (
-  <div>
-    <h1>Supervisor Dashboard</h1>
-    <p>Manage supervisions: review submissions, provide feedback, schedule meetings, and monitor student progress.</p>
-  </div>
-);
+// Supervisor Pages
+import SupervisorDashboard from '../pages/Supervisor/SupervisorDashboard.jsx'; // NEW: Actual Supervisor Dashboard Import
+import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx'; // NEW: My Students Page
+import SupervisorStudentProgress from '../pages/Supervisor/StudentProgress.jsx'; // NEW: Individual Student Progress Page
 
+// Placeholder dashboards
 const CoordinatorDashboard = () => (
   <div>
     <h1>Coordinator Dashboard</h1>
@@ -97,6 +95,14 @@ const AppRoutes = () => {
       <Route
         path="/supervisor/dashboard"
         element={isAuthenticated() ? <SupervisorDashboard /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/supervisor/students"
+        element={isAuthenticated() ? <SupervisorStudents /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/supervisor/student/:id" // NEW: Individual Student Progress Route
+        element={isAuthenticated() ? <SupervisorStudentProgress /> : <Navigate to="/login" replace />}
       />
 
       {/* Coordinator Routes */}
