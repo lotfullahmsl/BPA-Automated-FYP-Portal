@@ -20,9 +20,13 @@ import StudentProfile from '../pages/Student/StudentProfile.jsx'; // NEW: Profil
 import StudentProgress from '../pages/Student/StudentProgress.jsx'; // NEW: Progress Tracking Page
 
 // Supervisor Pages
-import SupervisorStudentProgress from '../pages/Supervisor/StudentProgress.jsx'; // NEW: Individual Student Progress Page
-import SupervisorDashboard from '../pages/Supervisor/SupervisorDashboard.jsx'; // NEW: Actual Supervisor Dashboard Import
-import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx'; // NEW: My Students Page
+import Evaluation from '../pages/Supervisor/Evaluation.jsx';
+import EvaluationsList from '../pages/Supervisor/EvaluationsList.jsx';
+import LogbookReview from '../pages/Supervisor/LogbookReview.jsx';
+import Meetings from '../pages/Supervisor/Meetings.jsx';
+import SupervisorStudentProgress from '../pages/Supervisor/StudentProgress.jsx';
+import SupervisorDashboard from '../pages/Supervisor/SupervisorDashboard.jsx';
+import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx';
 
 // Placeholder dashboards
 const CoordinatorDashboard = () => (
@@ -112,6 +116,22 @@ const AppRoutes = () => {
       <Route
         path="/supervisor/students"
         element={<ProtectedRoute><SupervisorStudents /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/logbook"
+        element={<ProtectedRoute><LogbookReview /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/evaluate"
+        element={<ProtectedRoute><EvaluationsList /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/evaluate/:proposalId"
+        element={<ProtectedRoute><Evaluation /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/meetings"
+        element={<ProtectedRoute><Meetings /></ProtectedRoute>}
       />
       <Route
         path="/supervisor/student/:id"

@@ -1,227 +1,304 @@
-/**
- * My Students Page
- * Route: /supervisor/students
- * Purpose: List all assigned student groups
- */
-
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  People, Description, Assessment, Schedule, Event, Group as GroupIcon,
-  Warning, Visibility, Add, Menu, ArrowDropDown,
-  PersonOutline, Settings, Logout, Dashboard,
-  Search, FilterList, Sort, Assignment
+  AccessTime,
+  Assignment,
+  BarChart,
+  Book,
+  CheckCircle,
+  Dashboard,
+  Description,
+  Email,
+  Event,
+  Group,
+  Logout,
+  Menu,
+  Notifications,
+  PersonOutline,
+  Schedule,
+  Settings,
+  SupervisorAccount,
+  TrendingUp,
+  Warning
 } from '@mui/icons-material';
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
 import './SupervisorStudents.css';
 
 const SupervisorStudents = () => {
   const navigate = useNavigate();
-  const [currentTime, setCurrentTime] = useState('');
-  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const [user, setUser] = useState(null);
+  const [studentsData, setStudentsData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [user, setUser] = useState({ name: 'Dr. John Doe' });
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('name'); // name, progress, lastMeeting
-  const [filters, setFilters] = useState({
-    progress: 'all', // all, low, medium, high
-    phase: 'all',
-    status: 'all' // active, inactive, completed
-  });
-  const [students, setStudents] = useState([]);
+  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const [currentTime, setCurrentTime] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
 
-  // Mock data - fully functional with interactions
   useEffect(() => {
-    setStudents([
-      {
-        id: 1,
-        title: 'AI-Powered Healthcare System',
-        members: ['Muhammad Hamza', 'Aisha Khan'],
-        progress: 78,
-        phase: 'Midterm',
-        lastMeeting: '2025-12-05',
-        totalMeetings: 4,
-        hasAlert: false,
-        status: 'active'
-      },
-      {
-        id: 2,
-        title: 'Sustainable Energy Solutions',
-        members: ['Ali Raza', 'Fatima Ali'],
-        progress: 45,
-        phase: 'Proposal',
-        lastMeeting: '2025-11-28',
-        totalMeetings: 2,
-        hasAlert: true,
-        status: 'active'
-      },
-      {
-        id: 3,
-        title: 'Blockchain for Supply Chain',
-        members: ['Sara Ahmed', 'Omar Khan'],
-        progress: 92,
-        phase: 'Final',
-        lastMeeting: '2025-12-03',
-        totalMeetings: 6,
-        hasAlert: false,
-        status: 'completed'
-      },
-      // Additional mock data for better testing
-      {
-        id: 4,
-        title: 'Machine Learning in Education',
-        members: ['Zainab Malik', 'Hassan Iqbal'],
-        progress: 62,
-        phase: 'Midterm',
-        lastMeeting: '2025-12-04',
-        totalMeetings: 3,
-        hasAlert: false,
-        status: 'active'
-      },
-      {
-        id: 5,
-        title: 'Cybersecurity Protocols',
-        members: ['Noor Fatima', 'Bilal Shah'],
-        progress: 35,
-        phase: 'Proposal',
-        lastMeeting: '2025-11-30',
-        totalMeetings: 1,
-        hasAlert: true,
-        status: 'active'
-      }
-    ]);
-  }, []);
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
 
-  // Filtered and sorted students - fully functional
-  const filteredStudents = students
-    .filter(student => {
-      const matchesSearch = student.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        student.members.some(member => member.toLowerCase().includes(searchQuery.toLowerCase()));
-      const matchesProgress = filters.progress === 'all' || 
-        (filters.progress === 'low' && student.progress < 50) ||
-        (filters.progress === 'medium' && student.progress >= 50 && student.progress < 80) ||
-        (filters.progress === 'high' && student.progress >= 80);
-      const matchesPhase = filters.phase === 'all' || student.phase.toLowerCase() === filters.phase.toLowerCase();
-      const matchesStatus = filters.status === 'all' || student.status === filters.status;
-      return matchesSearch && matchesProgress && matchesPhase && matchesStatus;
-    })
-    .sort((a, b) => {
-      if (sortBy === 'name') return a.title.localeCompare(b.title);
-      if (sortBy === 'progress') return b.progress - a.progress;
-      if (sortBy === 'lastMeeting') return new Date(b.lastMeeting) - new Date(a.lastMeeting);
-      return 0;
-    });
+    fetchStudentsData();
 
-  // Update current time - functional
-  useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      const timeString = now.toLocaleTimeString([], { timeStyle: 'short' });
-      setCurrentTime(timeString);
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     };
     updateTime();
-    const interval = setInterval(updateTime, 1000);
+    const interval = setInterval(updateTime, 60000);
+
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth <= 768;
-      setIsMobile(mobile);
-      setIsSidebarOpen(false);
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const handleAccountToggle = () => {
-    setShowAccountDropdown(!showAccountDropdown);
-  };
-
-  const handleAccountClose = () => {
-    setShowAccountDropdown(false);
-  };
-
-  const handleProfile = () => {
-    navigate('/supervisor/profile');
-    handleAccountClose();
-  };
-
-  const handleSettings = () => {
-    // Functional: Could integrate real settings modal
-    console.log('Opening settings...'); // Placeholder for functionality
-    handleAccountClose();
+  const fetchStudentsData = async () => {
+    try {
+      setTimeout(() => {
+        setStudentsData({
+          totalGroups: 5,
+          totalStudents: 15,
+          activeProjects: 5,
+          completedMilestones: 35,
+          groups: [
+            {
+              supervision_id: 1,
+              group_id: 1,
+              assigned_date: '2025-10-15T10:00:00',
+              status: 'active',
+              proposal: {
+                proposal_id: 1,
+                title: 'AI-Powered Disease Diagnosis System',
+                domain: 'Artificial Intelligence',
+                status: 'approved'
+              },
+              students: [
+                {
+                  student_id: 1,
+                  name: 'Ahmed Khan',
+                  email: '01-131-192-036@student.bahria.edu.pk',
+                  registration: '01-131-192-036',
+                  program: 'BS Software Engineering',
+                  semester: 8,
+                  cgpa: 3.45
+                },
+                {
+                  student_id: 2,
+                  name: 'Sara Ali',
+                  email: '01-131-192-037@student.bahria.edu.pk',
+                  registration: '01-131-192-037',
+                  program: 'BS Software Engineering',
+                  semester: 8,
+                  cgpa: 3.67
+                },
+                {
+                  student_id: 3,
+                  name: 'Hassan Raza',
+                  email: '01-131-192-038@student.bahria.edu.pk',
+                  registration: '01-131-192-038',
+                  program: 'BS Software Engineering',
+                  semester: 8,
+                  cgpa: 3.52
+                }
+              ],
+              progress: {
+                total_milestones: 10,
+                completed_milestones: 7,
+                progress_percentage: 70,
+                overdue_milestones: 0
+              },
+              meetings: {
+                total: 12,
+                last_meeting: '2025-12-01T10:00:00',
+                next_meeting: '2025-12-15T10:00:00',
+                pending_logbook: 1
+              },
+              reports: {
+                total: 8,
+                average_rating: 4.2,
+                total_hours: 245.5
+              },
+              health_status: 'good'
+            },
+            {
+              supervision_id: 2,
+              group_id: 2,
+              assigned_date: '2025-10-20T10:00:00',
+              status: 'active',
+              proposal: {
+                proposal_id: 2,
+                title: 'Smart Traffic Management System',
+                domain: 'Internet of Things',
+                status: 'approved'
+              },
+              students: [
+                {
+                  student_id: 4,
+                  name: 'Ali Hassan',
+                  email: '01-131-192-040@student.bahria.edu.pk',
+                  registration: '01-131-192-040',
+                  program: 'BS Computer Science',
+                  semester: 8,
+                  cgpa: 3.78
+                },
+                {
+                  student_id: 5,
+                  name: 'Fatima Khan',
+                  email: '01-131-192-041@student.bahria.edu.pk',
+                  registration: '01-131-192-041',
+                  program: 'BS Computer Science',
+                  semester: 8,
+                  cgpa: 3.89
+                }
+              ],
+              progress: {
+                total_milestones: 10,
+                completed_milestones: 8,
+                progress_percentage: 80,
+                overdue_milestones: 0
+              },
+              meetings: {
+                total: 14,
+                last_meeting: '2025-12-05T14:00:00',
+                next_meeting: '2025-12-18T14:00:00',
+                pending_logbook: 0
+              },
+              reports: {
+                total: 10,
+                average_rating: 4.8,
+                total_hours: 312.0
+              },
+              health_status: 'excellent'
+            },
+            {
+              supervision_id: 3,
+              group_id: 3,
+              assigned_date: '2025-10-18T10:00:00',
+              status: 'active',
+              proposal: {
+                proposal_id: 3,
+                title: 'E-Learning Platform with Adaptive Learning',
+                domain: 'Web Development',
+                status: 'approved'
+              },
+              students: [
+                {
+                  student_id: 6,
+                  name: 'Usman Ahmed',
+                  email: '01-131-192-045@student.bahria.edu.pk',
+                  registration: '01-131-192-045',
+                  program: 'BS Information Technology',
+                  semester: 8,
+                  cgpa: 3.25
+                },
+                {
+                  student_id: 7,
+                  name: 'Ayesha Malik',
+                  email: '01-131-192-046@student.bahria.edu.pk',
+                  registration: '01-131-192-046',
+                  program: 'BS Information Technology',
+                  semester: 8,
+                  cgpa: 3.34
+                },
+                {
+                  student_id: 8,
+                  name: 'Bilal Khan',
+                  email: '01-131-192-047@student.bahria.edu.pk',
+                  registration: '01-131-192-047',
+                  program: 'BS Information Technology',
+                  semester: 8,
+                  cgpa: 3.12
+                }
+              ],
+              progress: {
+                total_milestones: 10,
+                completed_milestones: 6,
+                progress_percentage: 60,
+                overdue_milestones: 2
+              },
+              meetings: {
+                total: 9,
+                last_meeting: '2025-11-28T11:00:00',
+                next_meeting: '2025-12-12T11:00:00',
+                pending_logbook: 2
+              },
+              reports: {
+                total: 6,
+                average_rating: 3.5,
+                total_hours: 178.0
+              },
+              health_status: 'at_risk'
+            }
+          ]
+        });
+        setIsLoading(false);
+      }, 1000);
+    } catch (error) {
+      console.error('Error fetching students data:', error);
+      setIsLoading(false);
+    }
   };
 
   const handleLogout = () => {
-    // Functional: Could integrate real logout logic
-    console.log('Logging out...'); // Placeholder
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     navigate('/login');
-    handleAccountClose();
   };
 
-  const handleDashboard = () => {
-    navigate('/supervisor/dashboard');
-    if (isMobile) setIsSidebarOpen(false);
+  const getProgressColor = (percentage) => {
+    if (percentage >= 75) return '#10B981';
+    if (percentage >= 50) return '#F59E0B';
+    return '#EF4444';
   };
 
-  const handleMyStudents = () => {
-    // Already on this page
-    if (isMobile) setIsSidebarOpen(false);
+  const getHealthStatusColor = (status) => {
+    switch (status) {
+      case 'excellent': return '#10B981';
+      case 'good': return '#3B82F6';
+      case 'at_risk': return '#F59E0B';
+      case 'needs_attention': return '#EF4444';
+      default: return '#64748B';
+    }
   };
 
-  const handleStudentProgress = () => {
-    navigate('/supervisor/progress');
-    if (isMobile) setIsSidebarOpen(false);
+  const getHealthStatusLabel = (status) => {
+    switch (status) {
+      case 'excellent': return 'Excellent';
+      case 'good': return 'Good';
+      case 'at_risk': return 'At Risk';
+      case 'needs_attention': return 'Needs Attention';
+      default: return status;
+    }
   };
 
-  const handleLogbookReview = () => {
-    navigate('/supervisor/logbooks');
-    if (isMobile) setIsSidebarOpen(false);
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
-  const handleEvaluation = () => {
-    navigate('/supervisor/evaluations');
-    if (isMobile) setIsSidebarOpen(false);
-  };
+  const filteredGroups = studentsData?.groups.filter(group => {
+    if (filterStatus === 'all') return true;
+    if (filterStatus === 'active') return group.health_status === 'good' || group.health_status === 'excellent';
+    if (filterStatus === 'at_risk') return group.health_status === 'at_risk' || group.health_status === 'needs_attention';
+    if (filterStatus === 'excellent') return group.health_status === 'excellent';
+    return true;
+  }) || [];
 
-  const handleViewDetails = (id) => {
-    // Functional: Navigate with student ID
-    console.log(`Viewing details for student ${id}`); // Placeholder
-    navigate(`/supervisor/students/${id}`);
-  };
-
-  const handleScheduleMeeting = (id) => {
-    // Functional: Navigate with student ID
-    console.log(`Scheduling meeting for student ${id}`); // Placeholder
-    navigate('/supervisor/schedule', { state: { studentId: id } });
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  };
-
-  const cardVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 120 } }
-  };
-
-  const dropdownVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: -10 },
-    visible: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } }
-  };
+  if (isLoading) {
+    return (
+      <div className="dashboard-loading">
+        <div className="spinner"></div>
+        <p>Loading students data...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="students-page">
-      {/* Header */}
       <header className="students-header">
         <div className="header-left">
-          <img src={universityLogo} alt="Bahria University" className="header-logo" />
-          <span className="university-name">Bahria University</span>
           <motion.button
             className="sidebar-toggle"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -230,219 +307,273 @@ const SupervisorStudents = () => {
           >
             <Menu />
           </motion.button>
-        </div>
-        <div className="header-center">
-          <h1>My Students</h1>
-        </div>
-        <div className="header-right">
-          <div className="time-container">
-            <div className="time-circle">
-              <span className="current-time">{currentTime}</span>
-            </div>
+          <div className="header-branding">
+            <img src={universityLogo} alt="Bahria University" className="header-logo" />
+            <span className="university-name">Bahria University</span>
           </div>
+        </div>
+
+        <div className="header-center">
+          <h1>Final Year Project</h1>
+        </div>
+
+        <div className="header-right">
+          <div className="time-display">
+            <AccessTime className="time-icon" />
+            <span>{currentTime}</span>
+          </div>
+
+          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
+            <Notifications />
+            <span className="notification-badge">5</span>
+          </motion.button>
+
           <div className="account-section">
             <motion.button
               className="account-btn"
-              onClick={handleAccountToggle}
+              onClick={() => setShowAccountDropdown(!showAccountDropdown)}
               whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
             >
-              <span className="user-name">{user.name}</span>
-              <ArrowDropDown className={`arrow-icon ${showAccountDropdown ? 'rotated' : ''}`} />
+              <PersonOutline />
             </motion.button>
-            <AnimatePresence>
-              {showAccountDropdown && (
-                <motion.div 
-                  className="account-dropdown" 
-                  variants={dropdownVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="hidden"
-                >
-                  <div className="dropdown-header">
-                    <h4>Account</h4>
-                  </div>
-                  <div className="dropdown-item">
-                    <PersonOutline className="item-icon" />
-                    <span>Supervisor: {user.name}</span>
-                  </div>
-                  <div className="dropdown-section">
-                    <motion.button 
-                      className="dropdown-item-btn" 
-                      onClick={handleProfile}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <PersonOutline className="item-icon" /> Profile
-                    </motion.button>
-                    <motion.button 
-                      className="dropdown-item-btn" 
-                      onClick={handleSettings}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Settings className="item-icon" /> Settings
-                    </motion.button>
-                    <motion.button 
-                      className="dropdown-item-btn logout-item" 
-                      onClick={handleLogout}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Logout className="item-icon" /> Logout
-                    </motion.button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+
+            {showAccountDropdown && (
+              <motion.div
+                className="account-dropdown"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <button onClick={() => navigate('/supervisor/profile')}>
+                  <PersonOutline /> Profile
+                </button>
+                <button onClick={() => navigate('/supervisor/settings')}>
+                  <Settings /> Settings
+                </button>
+                <button onClick={handleLogout} className="logout-btn">
+                  <Logout /> Logout
+                </button>
+              </motion.div>
+            )}
           </div>
         </div>
       </header>
 
-      <div className="students-wrapper">
-        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-          <div className="sidebar-brand">
-            <h2>Bahria University</h2>
+      <aside className={`students-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">
+            <SupervisorAccount />
           </div>
-          <nav className="sidebar-nav">
-            <ul>
-              <li>
-                <button onClick={handleDashboard}>
-                  <Dashboard className="nav-icon" />
-                  <span className="nav-text">Supervisor Dashboard</span>
-                </button>
-              </li>
-              <li className="active">
-                <button onClick={handleMyStudents}>
-                  <People className="nav-icon" />
-                  <span className="nav-text">My Students</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleStudentProgress}>
-                  <Assessment className="nav-icon" />
-                  <span className="nav-text">Student Progress</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleLogbookReview}>
-                  <Description className="nav-icon" />
-                  <span className="nav-text">Logbook Review</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleEvaluation}>
-                  <Assignment className="nav-icon" />
-                  <span className="nav-text">Evaluation</span>
-                </button>
-              </li>
-              <li className="logout-item">
-                <button onClick={handleLogout}>
-                  <Logout className="nav-icon" />
-                  <span className="nav-text">Logout</span>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </aside>
-        {isSidebarOpen && isMobile && (
-          <div 
-            className={`sidebar-overlay ${isSidebarOpen ? 'open' : ''}`} 
-            onClick={() => setIsSidebarOpen(false)}
-          />
-        )}
-        <main className="students-main">
-          <div className="students-container">
-            {/* Top Bar */}
-            <div className="top-bar">
-              <div className="search-section">
-                <Search className="search-icon" />
-                <input
-                  type="text"
-                  placeholder="Search students or projects..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+          <div className="profile-info">
+            <h3>{user?.first_name} {user?.last_name}</h3>
+            <p>{user?.email}</p>
+            <span className="profile-role">Supervisor</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          <button className="nav-item" onClick={() => navigate('/supervisor/dashboard')}>
+            <Dashboard /> <span>Dashboard</span>
+          </button>
+          <button className="nav-item active" onClick={() => navigate('/supervisor/students')}>
+            <Group /> <span>My Students</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/logbook')}>
+            <Book /> <span>Logbook Review</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/evaluate')}>
+            <Assignment /> <span>Evaluations</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/meetings')}>
+            <Event /> <span>Meetings</span>
+          </button>
+        </nav>
+      </aside>
+
+      {isSidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setIsSidebarOpen(false)} />
+      )}
+
+      <main className="students-main">
+        <div className="page-header">
+          <h2>My Students</h2>
+          <p>Manage and monitor your supervised groups</p>
+        </div>
+
+        <div className="stats-grid">
+          <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F6, #60A5FA)' }}>
+              <Group />
+            </div>
+            <div className="stat-content">
+              <h3>Total Groups</h3>
+              <p className="stat-value">{studentsData?.totalGroups}</p>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
+              <PersonOutline />
+            </div>
+            <div className="stat-content">
+              <h3>Total Students</h3>
+              <p className="stat-value">{studentsData?.totalStudents}</p>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B, #FBBF24)' }}>
+              <Assignment />
+            </div>
+            <div className="stat-content">
+              <h3>Active Projects</h3>
+              <p className="stat-value">{studentsData?.activeProjects}</p>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF6, #A78BFA)' }}>
+              <CheckCircle />
+            </div>
+            <div className="stat-content">
+              <h3>Completed Milestones</h3>
+              <p className="stat-value">{studentsData?.completedMilestones}</p>
+            </div>
+          </motion.div>
+        </div>
+
+        <div className="filter-section">
+          <button className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`} onClick={() => setFilterStatus('all')}>
+            All Groups ({studentsData?.groups.length})
+          </button>
+          <button className={`filter-btn ${filterStatus === 'active' ? 'active' : ''}`} onClick={() => setFilterStatus('active')}>
+            Active ({studentsData?.groups.filter(g => g.health_status === 'good' || g.health_status === 'excellent').length})
+          </button>
+          <button className={`filter-btn ${filterStatus === 'excellent' ? 'active' : ''}`} onClick={() => setFilterStatus('excellent')}>
+            Excellent ({studentsData?.groups.filter(g => g.health_status === 'excellent').length})
+          </button>
+          <button className={`filter-btn ${filterStatus === 'at_risk' ? 'active' : ''}`} onClick={() => setFilterStatus('at_risk')}>
+            At Risk ({studentsData?.groups.filter(g => g.health_status === 'at_risk' || g.health_status === 'needs_attention').length})
+          </button>
+        </div>
+
+        <div className="groups-grid">
+          {filteredGroups.map((group, index) => (
+            <motion.div
+              key={group.group_id}
+              className="student-group-card"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 + index * 0.1 }}
+            >
+              <div className="group-card-header">
+                <div className="group-title-section">
+                  <h3>{group.proposal.title}</h3>
+                  <span className="group-domain">{group.proposal.domain}</span>
+                </div>
+                <span className="health-badge" style={{ background: getHealthStatusColor(group.health_status) }}>
+                  {getHealthStatusLabel(group.health_status)}
+                </span>
               </div>
-              <div className="filter-section">
-                <FilterList className="filter-icon" />
-                <div className="filter-sort">
-                  <select
-                    value={filters.progress}
-                    onChange={(e) => setFilters({ ...filters, progress: e.target.value })}
-                  >
-                    <option value="all">All Progress</option>
-                    <option value="low">Low Progress</option>
-                    <option value="medium">Medium Progress</option>
-                    <option value="high">High Progress</option>
-                  </select>
-                  <select
-                    value={filters.phase}
-                    onChange={(e) => setFilters({ ...filters, phase: e.target.value })}
-                  >
-                    <option value="all">All Phases</option>
-                    <option value="proposal">Proposal</option>
-                    <option value="midterm">Midterm</option>
-                    <option value="final">Final</option>
-                  </select>
-                  <select
-                    value={filters.status}
-                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                  >
-                    <option value="all">All Status</option>
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="name">Sort by Name</option>
-                    <option value="progress">Sort by Progress</option>
-                    <option value="lastMeeting">Sort by Last Meeting</option>
-                  </select>
+
+              <div className="group-progress-section">
+                <div className="progress-header">
+                  <span className="progress-label">Overall Progress</span>
+                  <span className="progress-percentage">{group.progress.progress_percentage}%</span>
+                </div>
+                <div className="progress-bar-container">
+                  <div className="progress-bar-fill" style={{ width: `${group.progress.progress_percentage}%`, background: getProgressColor(group.progress.progress_percentage) }} />
+                </div>
+                <div className="progress-details">
+                  <span><CheckCircle /> {group.progress.completed_milestones}/{group.progress.total_milestones} Milestones</span>
+                  {group.progress.overdue_milestones > 0 && (
+                    <span className="overdue-warning"><Warning /> {group.progress.overdue_milestones} Overdue</span>
+                  )}
                 </div>
               </div>
-            </div>
 
-            {/* Students Grid */}
-            <motion.div 
-              className="students-grid" 
-              variants={containerVariants} 
-              initial="hidden" 
-              animate="visible"
-              role="grid"
-            >
-              {filteredStudents.map((student) => (
-                <motion.div key={student.id} className="student-card" variants={cardVariants}>
-                  <div className="card-header">
-                    <div className="members">
-                      {student.members.map((member, idx) => (
-                        <span key={idx} className="member-name">{member}</span>
-                      ))}
+              <div className="students-section">
+                <h4><PersonOutline /> Group Members ({group.students.length})</h4>
+                <div className="students-list">
+                  {group.students.map((student) => (
+                    <div key={student.student_id} className="student-item">
+                      <div className="student-avatar"><PersonOutline /></div>
+                      <div className="student-info">
+                        <span className="student-name">{student.name}</span>
+                        <span className="student-reg">{student.registration}</span>
+                        <span className="student-program">{student.program}</span>
+                        <span className="student-cgpa">CGPA: {student.cgpa}</span>
+                      </div>
+                      <div className="student-contact">
+                        <button className="btn-icon" title="Email"><Email /></button>
+                      </div>
                     </div>
-                    <div className="actions">
-                      <motion.button onClick={() => handleViewDetails(student.id)} className="action-btn view" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                        <Visibility /> View
-                      </motion.button>
-                      <motion.button onClick={() => handleScheduleMeeting(student.id)} className="action-btn schedule" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                        <Schedule /> Schedule
-                      </motion.button>
-                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="metrics-section">
+                <div className="metric-item">
+                  <Schedule />
+                  <div className="metric-content">
+                    <span className="metric-label">Meetings</span>
+                    <span className="metric-value">{group.meetings.total}</span>
                   </div>
-                  <h3 className="project-title">{student.title}</h3>
-                  <div className="progress-section">
-                    <span className="progress-text">{student.progress}%</span>
+                </div>
+                <div className="metric-item">
+                  <Description />
+                  <div className="metric-content">
+                    <span className="metric-label">Reports</span>
+                    <span className="metric-value">{group.reports.total}</span>
                   </div>
-                  <div className="phase-badge">{student.phase}</div>
-                  <div className="meeting-info">
-                    <span className="last-meeting">Last: {student.lastMeeting}</span>
-                    <span className="total-meetings">Meetings: {student.totalMeetings}</span>
+                </div>
+                <div className="metric-item">
+                  <TrendingUp />
+                  <div className="metric-content">
+                    <span className="metric-label">Avg Rating</span>
+                    <span className="metric-value">{group.reports.average_rating}/5</span>
                   </div>
-                  {student.hasAlert && <div className="alert-badge"><Warning /> Low Progress</div>}
-                </motion.div>
-              ))}
+                </div>
+                <div className="metric-item">
+                  <AccessTime />
+                  <div className="metric-content">
+                    <span className="metric-label">Total Hours</span>
+                    <span className="metric-value">{group.reports.total_hours}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="meeting-info-section">
+                <div className="meeting-info-item">
+                  <span className="info-label">Last Meeting:</span>
+                  <span className="info-value">{formatDate(group.meetings.last_meeting)}</span>
+                </div>
+                <div className="meeting-info-item">
+                  <span className="info-label">Next Meeting:</span>
+                  <span className="info-value">{formatDate(group.meetings.next_meeting)}</span>
+                </div>
+                {group.meetings.pending_logbook > 0 && (
+                  <div className="meeting-info-item warning">
+                    <Warning />
+                    <span>{group.meetings.pending_logbook} Pending Logbook Review(s)</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="group-actions">
+                <button className="btn-action primary" onClick={() => navigate(`/supervisor/progress/${group.group_id}`)}>
+                  <BarChart /> View Progress
+                </button>
+                <button className="btn-action secondary" onClick={() => navigate(`/supervisor/logbook?group=${group.group_id}`)}>
+                  <Book /> Logbook
+                </button>
+                <button className="btn-action secondary" onClick={() => navigate(`/supervisor/meetings?group=${group.group_id}`)}>
+                  <Event /> Schedule Meeting
+                </button>
+              </div>
             </motion.div>
-          </div>
-        </main>
-      </div>
+          ))}
+        </div>
+      </main>
     </div>
   );
 };
