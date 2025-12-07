@@ -1,0 +1,1187 @@
+/* ProposalSubmit.css - Dashboard Button in Header for Visibility */
+
+:root {
+    --off-white: #f8f9fa;
+    --white: #ffffff;
+    --gray-light: #e9ecef;
+    --gray-medium: #6c757d;
+    --gray-dark: #343a40;
+    --secondary-blue: #007bff;
+    --accent-blue: #0056b3;
+    --success-green: #28a745;
+    --error-red: #dc3545;
+    --warning-yellow: #ffc107;
+    --border-radius: 12px;
+    --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --transition: all 0.2s ease;
+}
+
+.proposal-submit {
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--off-white) 0%, #f0f4f8 100%);
+    padding: 20px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.proposal-submit::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.05) 0%, transparent 70%);
+    border-radius: 50%;
+    z-index: -1;
+    animation: float 20s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0px) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-20px) rotate(180deg);
+    }
+}
+
+
+/* Enhanced Professional Header: Branding on left, Welcome on right */
+
+.proposal-submit .proposal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 0;
+    padding: 24px;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    z-index: 10;
+    border-bottom: 3px solid var(--secondary-blue);
+}
+
+.proposal-submit .header-branding {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.proposal-submit .branding-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.proposal-submit .branding-text h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--gray-dark);
+    margin: 0 0 8px 0;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--secondary-blue), var(--accent-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+    text-align: left;
+}
+
+.proposal-submit .subtitle {
+    font-size: 1.1rem;
+    color: var(--gray-medium);
+    margin: 0;
+    font-weight: 400;
+    line-height: 1.5;
+    max-width: 500px;
+    text-align: left;
+}
+
+.proposal-submit .header-right {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.proposal-submit .welcome-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: var(--transition);
+    position: relative;
+}
+
+.proposal-submit .welcome-section:hover {
+    background: var(--off-white);
+}
+
+.proposal-submit .header-icon {
+    font-size: 40px;
+    color: var(--secondary-blue);
+    filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.2));
+}
+
+.proposal-submit .account-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-soft);
+    min-width: 220px;
+    max-width: 250px;
+    padding: 0;
+    margin-top: 8px;
+    z-index: 12;
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+}
+
+.proposal-submit .user-info {
+    padding: 16px;
+    border-bottom: 1px solid var(--gray-light);
+    text-align: center;
+}
+
+.proposal-submit .user-info h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--gray-dark);
+}
+
+.proposal-submit .user-info .user-id,
+.proposal-submit .user-info .user-email {
+    margin: 4px 0;
+    font-size: 0.85rem;
+    color: var(--gray-medium);
+}
+
+.proposal-submit .dropdown-section {
+    padding-top: 8px;
+}
+
+.proposal-submit .dropdown-item-btn {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9rem;
+    color: var(--gray-dark);
+    transition: var(--transition);
+    border-radius: 0;
+}
+
+.proposal-submit .dropdown-item-btn:hover {
+    background: var(--off-white);
+    color: var(--secondary-blue);
+}
+
+.proposal-submit .logout-item {
+    color: var(--error-red) !important;
+}
+
+.proposal-submit .item-icon {
+    font-size: 20px;
+    color: var(--gray-medium);
+    width: 20px;
+    min-width: 20px;
+}
+
+
+/* Enhanced Progress Indicator */
+
+.proposal-submit .progress-indicator {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding: 24px;
+    border-radius: var(--border-radius);
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--gray-light);
+}
+
+.proposal-submit .step-markers {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.proposal-submit .step-marker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--gray-light);
+    color: var(--gray-medium);
+    font-weight: 600;
+    font-size: 14px;
+    transition: var(--transition);
+    position: relative;
+}
+
+.proposal-submit .step-marker.active {
+    background: var(--secondary-blue);
+    color: var(--white);
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+}
+
+.proposal-submit .step-marker.completed {
+    background: var(--success-green);
+    color: var(--white);
+}
+
+.proposal-submit .step-marker:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -20px;
+    width: 20px;
+    height: 2px;
+    background: var(--gray-light);
+    z-index: -1;
+}
+
+.proposal-submit .step-marker.completed::after,
+.proposal-submit .step-marker.active::after {
+    background: var(--secondary-blue);
+}
+
+.proposal-submit .progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--gray-light);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+}
+
+.proposal-submit .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--secondary-blue), var(--accent-blue));
+    border-radius: 3px;
+    transition: width 0.5s ease-out;
+}
+
+.proposal-submit .progress-text {
+    font-weight: 600;
+    color: var(--gray-dark);
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+
+/* Widget Card Styles */
+
+.proposal-submit .widget-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--gray-light);
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+}
+
+.proposal-submit .widget-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--secondary-blue), var(--accent-blue));
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+}
+
+.proposal-submit .widget-card:hover::before {
+    transform: scaleX(1);
+}
+
+.proposal-submit .widget-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.proposal-submit .step-container {
+    min-height: 600px;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 24px;
+}
+
+.proposal-submit .step-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+
+/* Enhanced Form Alignment with Grid */
+
+.proposal-submit .form-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.proposal-submit .form-group {
+    margin-bottom: 0;
+    /* Removed bottom margin for grid */
+}
+
+.proposal-submit .form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.proposal-submit .form-group.half-width {
+    grid-column: span 1;
+}
+
+.proposal-submit .form-group label {
+    display: block;
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+}
+
+.proposal-submit .form-group input,
+.proposal-submit .form-group select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--gray-light);
+    border-radius: 8px;
+    font-size: 16px;
+    transition: var(--transition);
+    box-sizing: border-box;
+    background: var(--white);
+}
+
+.proposal-submit .form-group input:focus,
+.proposal-submit .form-group select:focus {
+    outline: none;
+    border-color: var(--secondary-blue);
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.proposal-submit .char-counter {
+    display: block;
+    font-size: 12px;
+    color: var(--gray-medium);
+    margin-top: 4px;
+    text-align: right;
+}
+
+.proposal-submit .error {
+    color: var(--error-red);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.proposal-submit .chips-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.proposal-submit .chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--gray-light);
+    color: var(--gray-dark);
+    padding: 6px 10px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.proposal-submit .chip button {
+    background: none;
+    border: none;
+    color: var(--error-red);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0;
+    margin-left: 4px;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+.proposal-submit .chip button:hover {
+    background: rgba(220, 53, 69, 0.1);
+}
+
+.proposal-submit .upload-area {
+    border: 2px dashed var(--gray-light);
+    border-radius: var(--border-radius);
+    padding: 40px;
+    text-align: center;
+    transition: var(--transition);
+    cursor: pointer;
+    background: var(--white);
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+}
+
+.proposal-submit .upload-area:hover {
+    border-color: var(--secondary-blue);
+    background: rgba(0, 123, 255, 0.05);
+}
+
+.proposal-submit .upload-area.uploaded {
+    border-color: var(--success-green);
+    background: rgba(40, 167, 69, 0.05);
+}
+
+.proposal-submit .uploaded-file {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.proposal-submit .uploaded-file>span {
+    margin-bottom: 12px;
+    font-weight: 500;
+    color: var(--gray-dark);
+    font-size: 0.95rem;
+}
+
+.proposal-submit .pdf-preview {
+    border: 1px solid var(--gray-light);
+    border-radius: 8px;
+    margin: 12px 0;
+    max-width: 100%;
+}
+
+.proposal-submit .uploaded-file button {
+    background: none;
+    border: none;
+    color: var(--error-red);
+    cursor: pointer;
+    font-size: 20px;
+    padding: 8px;
+    border-radius: 50%;
+    transition: var(--transition);
+}
+
+.proposal-submit .review-summary {
+    border-left: 4px solid var(--secondary-blue);
+    padding: 20px;
+}
+
+.proposal-submit .card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.proposal-submit .card-icon {
+    font-size: 24px;
+    color: var(--secondary-blue);
+    filter: drop-shadow(0 1px 2px rgba(59, 130, 246, 0.2));
+}
+
+.proposal-submit .card-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin: 0;
+}
+
+.proposal-submit .summary-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.proposal-submit .summary-grid p {
+    margin: 0;
+    color: var(--gray-medium);
+    word-break: break-word;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.proposal-submit .navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 24px;
+    border-top: 1px solid var(--gray-light);
+    margin-top: auto;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.proposal-submit .nav-btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 120px;
+    justify-content: center;
+    font-size: 0.95rem;
+}
+
+.proposal-submit .nav-btn.prev {
+    background: var(--gray-medium);
+    color: var(--white);
+}
+
+.proposal-submit .nav-btn.save-draft {
+    background: var(--warning-yellow);
+    color: var(--gray-dark);
+}
+
+.proposal-submit .nav-btn.next,
+.proposal-submit .nav-btn.submit {
+    background: var(--secondary-blue);
+    color: var(--white);
+}
+
+.proposal-submit .nav-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.proposal-submit .nav-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.proposal-submit .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.proposal-submit .confirmation-modal {
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    padding: 32px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.proposal-submit .modal-icon {
+    font-size: 48px;
+    color: var(--warning-yellow);
+    margin-bottom: 16px;
+}
+
+.proposal-submit .confirmation-modal h3 {
+    margin: 0 0 16px 0;
+    color: var(--gray-dark);
+}
+
+.proposal-submit .confirmation-modal p {
+    margin: 0 0 24px 0;
+    color: var(--gray-medium);
+}
+
+.proposal-submit .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.proposal-submit .success-container {
+    text-align: center;
+    padding: 60px 20px;
+    max-width: 600px;
+    margin: 0 auto;
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-soft);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.proposal-submit .success-icon {
+    font-size: 64px;
+    color: var(--success-green);
+    margin-bottom: 24px;
+}
+
+.proposal-submit .success-container h2 {
+    color: var(--gray-dark);
+    margin-bottom: 16px;
+}
+
+
+/* Quill Custom Styles - Enhanced for better focus */
+
+.proposal-submit .ql-container {
+    min-height: 150px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-light);
+}
+
+.proposal-submit .ql-toolbar {
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom: none;
+}
+
+.proposal-submit .ql-editor {
+    min-height: 150px;
+    font-size: 14px;
+    outline: none !important;
+    /* Prevent focus outline interference */
+}
+
+
+/* Dashboard Wrapper and Sidebar */
+
+.proposal-submit .dashboard-wrapper {
+    display: flex;
+    flex: 1;
+    min-height: calc(100vh - 140px);
+    position: relative;
+    z-index: 1;
+}
+
+.proposal-submit .sidebar {
+    width: 250px;
+    background: var(--white);
+    border-right: 1px solid var(--gray-light);
+    transition: width 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.proposal-submit .sidebar.collapsed {
+    width: 60px;
+}
+
+.proposal-submit .sidebar-brand {
+    padding: 20px 16px;
+    border-bottom: 1px solid var(--gray-light);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.proposal-submit .sidebar-brand h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--gray-dark);
+    transition: opacity 0.3s ease;
+}
+
+.proposal-submit .sidebar.collapsed .sidebar-brand h2 {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+}
+
+.proposal-submit .sidebar-nav {
+    flex: 1;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.proposal-submit .sidebar-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.proposal-submit .sidebar-nav li {
+    /* Removed flex: 1 0 auto; to stack tightly */
+}
+
+.proposal-submit .sidebar-nav li button {
+    width: 100%;
+    padding: 8px 16px;
+    border: none;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+    text-align: left;
+    color: var(--gray-dark);
+    font-size: 0.95rem;
+}
+
+.proposal-submit .sidebar-nav li:not(.logout-item) button {
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.proposal-submit .sidebar-nav li button:hover {
+    background: var(--off-white);
+}
+
+.proposal-submit .nav-icon {
+    font-size: 20px;
+    color: var(--secondary-blue);
+    min-width: 20px;
+    flex-shrink: 0;
+    transition: var(--transition);
+}
+
+.proposal-submit .nav-text {
+    opacity: 1;
+    transition: opacity 0.3s ease;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.proposal-submit .sidebar.collapsed .nav-text {
+    opacity: 0;
+    width: 0;
+}
+
+.proposal-submit .logout-item {
+    margin-top: auto;
+    border-top: 1px solid var(--gray-light);
+}
+
+.proposal-submit .logout-item button {
+    color: var(--error-red) !important;
+}
+
+.proposal-submit .logout-item .nav-icon {
+    color: var(--error-red) !important;
+}
+
+.proposal-submit .dashboard-main {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+
+/* Responsive Design - Superior Mobile UX */
+
+@media (max-width: 1024px) {
+    .proposal-submit {
+        padding: 16px;
+    }
+    .proposal-submit .proposal-header {
+        padding: 20px;
+        gap: 16px;
+    }
+    .proposal-submit .proposal-header h1 {
+        font-size: 1.8rem;
+    }
+    .proposal-submit .subtitle {
+        font-size: 1rem;
+    }
+    .proposal-submit .widget-card {
+        padding: 20px;
+    }
+    .proposal-submit .step-container {
+        min-height: 550px;
+    }
+    .proposal-submit .form-grid {
+        grid-template-columns: 1fr;
+    }
+    .proposal-submit .summary-grid {
+        grid-template-columns: 1fr;
+    }
+    .proposal-submit .sidebar {
+        width: 220px;
+        /* Slightly narrower for better fit */
+    }
+}
+
+@media (max-width: 768px) {
+    .proposal-submit {
+        padding: 12px;
+    }
+    .proposal-submit .proposal-header {
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        padding: 20px;
+        gap: 16px;
+        background: linear-gradient(135deg, var(--white) 0%, rgba(240, 244, 248, 0.8) 100%);
+        backdrop-filter: blur(10px);
+    }
+    .proposal-submit .header-branding,
+    .proposal-submit .header-right {
+        justify-content: flex-start;
+        width: 100%;
+        text-align: left;
+        gap: 12px;
+    }
+    .proposal-submit .header-branding {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+    }
+    .proposal-submit .welcome-section {
+        align-self: flex-end;
+    }
+    .proposal-submit .branding-text h1,
+    .proposal-submit .subtitle {
+        text-align: left;
+    }
+    .proposal-submit .progress-indicator,
+    .proposal-submit .step-container {
+        padding: 20px;
+    }
+    .proposal-submit .step-markers {
+        justify-content: space-around;
+    }
+    .proposal-submit .step-marker:not(:last-child)::after {
+        display: none;
+    }
+    .proposal-submit .navigation {
+        flex-direction: column;
+        gap: 12px;
+    }
+    .proposal-submit .nav-btn {
+        flex: 1;
+    }
+    .proposal-submit .upload-area {
+        padding: 20px;
+        min-height: 150px;
+    }
+    .proposal-submit .pdf-preview {
+        height: 150px;
+    }
+    .proposal-submit .chip {
+        font-size: 11px;
+        padding: 4px 8px;
+    }
+    .proposal-submit .step-container {
+        min-height: 500px;
+    }
+    .proposal-submit .ql-editor {
+        min-height: 120px;
+    }
+    .proposal-submit .dashboard-wrapper {
+        flex-direction: column;
+        /* Add padding-bottom for bottom nav */
+        padding-bottom: 80px;
+    }
+    /* Transform sidebar into unique bottom navigation bar */
+    .proposal-submit .sidebar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 80px;
+        order: unset !important;
+        border-right: none;
+        border-bottom: none;
+        border-top: 1px solid var(--gray-light);
+        background: var(--white);
+        backdrop-filter: blur(20px);
+        /* Unique glassmorphism effect */
+        flex-direction: row;
+        justify-content: space-around;
+        align-items: center;
+        padding: 0 16px;
+        z-index: 100;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+        transition: height 0.3s ease, padding 0.3s ease;
+    }
+    .proposal-submit .sidebar.collapsed {
+        width: 100% !important;
+        height: 70px;
+        padding: 0 12px;
+    }
+    .proposal-submit .sidebar-brand {
+        display: none;
+        /* Hide brand on bottom nav */
+    }
+    .proposal-submit .sidebar-nav {
+        flex: unset;
+        width: 100%;
+        height: 100%;
+    }
+    .proposal-submit .sidebar-nav ul {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-around;
+        align-items: center;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    .proposal-submit .sidebar-nav li {
+        flex: 1;
+        max-width: 60px;
+        text-align: center;
+    }
+    .proposal-submit .sidebar-nav li button {
+        width: 100%;
+        padding: 12px 8px;
+        border: none;
+        border-radius: 16px;
+        background: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        transition: var(--transition);
+        font-size: 0.8rem;
+        min-height: 60px;
+        justify-content: center;
+    }
+    .proposal-submit .sidebar.collapsed .sidebar-nav li button {
+        gap: 2px;
+        padding: 8px 6px;
+        min-height: 50px;
+        font-size: 0.75rem;
+    }
+    .proposal-submit .sidebar-nav li:not(.logout-item) button {
+        border-bottom: none;
+    }
+    .proposal-submit .sidebar-nav li button:hover,
+    .proposal-submit .sidebar-nav li button.active {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(0, 86, 179, 0.1) 100%);
+        /* Unique gradient pill hover/active state */
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+    .proposal-submit .nav-icon {
+        font-size: 24px;
+        /* Larger for bottom nav */
+        min-width: auto;
+        transition: var(--transition);
+    }
+    .proposal-submit .sidebar.collapsed .nav-icon {
+        font-size: 20px;
+    }
+    .proposal-submit .nav-text {
+        opacity: 1;
+        font-size: 0.75rem;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        transition: opacity 0.3s ease, font-size 0.3s ease;
+    }
+    .proposal-submit .sidebar.collapsed .nav-text {
+        opacity: 0;
+        font-size: 0;
+        height: 0;
+        overflow: hidden;
+    }
+    .proposal-submit .logout-item {
+        margin-top: unset;
+        border-top: none;
+    }
+    .proposal-submit .logout-item button {
+        color: var(--error-red) !important;
+    }
+    .proposal-submit .logout-item .nav-icon {
+        color: var(--error-red) !important;
+    }
+    .proposal-submit .dashboard-main {
+        order: 1;
+        padding: 12px;
+        /* Add safe area for bottom nav */
+        padding-bottom: 100px;
+        /* Increased for collapsed state */
+    }
+    .proposal-submit .sidebar.collapsed~.dashboard-main {
+        padding-bottom: 90px;
+    }
+    .proposal-submit .account-dropdown {
+        position: fixed;
+        top: 100%;
+        right: 16px;
+        left: auto;
+        background: var(--white);
+        border: 1px solid var(--gray-light);
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-soft);
+        min-width: 280px;
+        max-width: calc(100vw - 32px);
+        width: auto;
+        padding: 0;
+        margin-top: 8px;
+        z-index: 12;
+        backdrop-filter: blur(10px);
+        overflow: hidden;
+        transform: translateX(0);
+        transition: var(--transition);
+    }
+    .proposal-submit .account-dropdown::before {
+        content: '';
+        position: absolute;
+        top: -8px;
+        right: 16px;
+        width: 0;
+        height: 0;
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+        border-bottom: 8px solid var(--white);
+        z-index: 13;
+    }
+}
+
+@media (max-width: 480px) {
+    .proposal-submit {
+        padding: 8px;
+    }
+    .proposal-submit .proposal-header {
+        padding: 16px;
+        gap: 12px;
+    }
+    .proposal-submit .proposal-header h1 {
+        font-size: 1.5rem;
+    }
+    .proposal-submit .header-icon {
+        font-size: 32px;
+    }
+    .proposal-submit .progress-indicator,
+    .proposal-submit .step-container {
+        padding: 16px;
+    }
+    .proposal-submit .navigation {
+        padding: 16px;
+    }
+    .proposal-submit .upload-area {
+        padding: 16px;
+        min-height: 120px;
+    }
+    .proposal-submit .pdf-preview {
+        height: 120px;
+    }
+    .proposal-submit .widget-card {
+        padding: 16px;
+    }
+    .proposal-submit .card-header h3 {
+        font-size: 1rem;
+    }
+    .proposal-submit .step-container {
+        min-height: 450px;
+    }
+    .proposal-submit .step-markers {
+        gap: 8px;
+    }
+    .proposal-submit .step-marker {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+    }
+    .proposal-submit .form-grid {
+        gap: 16px;
+    }
+    .proposal-submit .ql-editor {
+        min-height: 100px;
+    }
+    .proposal-submit .sidebar {
+        height: 70px;
+        padding: 0 12px;
+    }
+    .proposal-submit .sidebar.collapsed {
+        height: 60px;
+        padding: 0 8px;
+    }
+    .proposal-submit .sidebar.collapsed .sidebar-nav li button {
+        padding: 6px 4px;
+        min-height: 40px;
+        font-size: 0.7rem;
+    }
+    .proposal-submit .nav-icon {
+        font-size: 20px;
+    }
+    .proposal-submit .sidebar.collapsed .nav-icon {
+        font-size: 18px;
+    }
+    .proposal-submit .nav-text {
+        font-size: 0.65rem;
+    }
+    .proposal-submit .dashboard-main {
+        padding-bottom: 90px;
+    }
+    .proposal-submit .sidebar.collapsed~.dashboard-main {
+        padding-bottom: 80px;
+    }
+    .proposal-submit .account-dropdown {
+        min-width: 260px;
+        max-width: calc(100vw - 24px);
+        right: -8px;
+    }
+    .proposal-submit .user-info {
+        padding: 12px;
+    }
+    .proposal-submit .user-info h3 {
+        font-size: 1rem;
+    }
+    .proposal-submit .user-info .user-id,
+    .proposal-submit .user-info .user-email {
+        font-size: 0.8rem;
+    }
+}

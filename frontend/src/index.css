@@ -1,0 +1,146 @@
+/* src/index.css - Global BPA Project Theme: Blue + White Educational Palette */
+
+
+/* Font Import & Base */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #F8FAFC;
+    /* Light off-white for calm reading */
+    color: #374151;
+    /* Dark gray for body text – high contrast for legibility */
+    line-height: 1.6;
+    font-size: 16px;
+    /* Base for accessibility */
+}
+
+
+/* Color Variables (Reusable across project) */
+
+:root {
+    /* Blues */
+    --primary-blue: #1E3A8A;
+    /* Navy: Titles, buttons */
+    --secondary-blue: #3B82F6;
+    /* Bright: Links, icons */
+    --accent-blue: #60A5FA;
+    /* Light: Gradients, hovers */
+    /* Whites & Grays */
+    --white: #FFFFFF;
+    /* Forms, cards */
+    --off-white: #F8FAFC;
+    /* Backgrounds */
+    --gray-light: #E2E8F0;
+    /* Borders */
+    --gray-medium: #64748B;
+    /* Subtext */
+    --gray-dark: #374151;
+    /* Labels, body */
+    /* Others */
+    --error-red: #EF4444;
+    /* Errors */
+    --success-green: #10B981;
+    /* Success states */
+    --shadow-soft: 0 4px 20px rgba(30, 58, 138, 0.08);
+    /* Blue-tinted shadows */
+    --border-radius: 8px;
+    /* Consistent rounding */
+    --transition: all 0.25s ease;
+    /* Smooth interactions */
+}
+
+
+/* Global Utilities */
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-soft);
+    padding: 24px;
+    border: 1px solid var(--gray-light);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    color: var(--white);
+    border: none;
+    padding: 12px 24px;
+    border-radius: var(--border-radius);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(30, 58, 138, 0.2);
+}
+
+.btn-secondary {
+    background: var(--white);
+    color: var(--secondary-blue);
+    border: 2px solid var(--secondary-blue);
+    padding: 10px 20px;
+    border-radius: var(--border-radius);
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.input-field {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    font-size: 16px;
+    transition: var(--transition);
+    font-family: inherit;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--secondary-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.input-field.error {
+    border-color: var(--error-red);
+}
+
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+/* Responsive Base */
+
+@media (max-width: 768px) {
+    body {
+        font-size: 15px;
+    }
+    .container {
+        padding: 0 16px;
+    }
+}

@@ -92,7 +92,7 @@ def register():
             return jsonify({'success': False, 'error': error}), 400
         
         # Validate role
-        valid_roles = ['student', 'supervisor', 'coordinator', 'panel_member', 'admin']
+        valid_roles = ['student', 'supervisor', 'coordinator', 'panel_member', 'admin', 'hod']
         if role not in valid_roles:
             return jsonify({'success': False, 'error': f'Invalid role. Must be one of: {", ".join(valid_roles)}'}), 400
         
@@ -159,7 +159,7 @@ def register():
             
             db.session.add(new_student)
         
-        elif role in ['supervisor', 'panel_member']:
+        elif role in ['supervisor', 'panel_member', 'hod']:
             # Create faculty record
             employee_id = data.get('employee_id', '').strip()
             designation = data.get('designation', '').strip()
