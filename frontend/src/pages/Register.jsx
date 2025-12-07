@@ -72,7 +72,7 @@ const Register = () => {
       if (!validateCGPA(formData.cgpa)) {
         newErrors.cgpa = 'CGPA must be between 0 and 4.0';
       }
-    } else if (formData.role === 'supervisor') {
+    } else if (['supervisor', 'coordinator', 'panel_member'].includes(formData.role)) {
       if (!formData.employeeId) {
         newErrors.employeeId = 'Employee ID is required';
       }
@@ -109,7 +109,7 @@ const Register = () => {
         backendData.program = formData.program;
         backendData.semester = parseInt(formData.semester);
         backendData.cgpa = parseFloat(formData.cgpa);
-      } else if (formData.role === 'supervisor') {
+      } else if (['supervisor', 'coordinator', 'panel_member'].includes(formData.role)) {
         backendData.employee_id = formData.employeeId;
         backendData.designation = formData.designation;
         backendData.department = formData.department;
@@ -290,7 +290,7 @@ const Register = () => {
                 </>
               )}
 
-              {formData.role === 'supervisor' && (
+              {['supervisor', 'coordinator', 'panel_member'].includes(formData.role) && (
                 <>
                   <div className="input-group">
                     <label>Faculty Role *</label>

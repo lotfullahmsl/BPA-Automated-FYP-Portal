@@ -28,13 +28,14 @@ import SupervisorStudentProgress from '../pages/Supervisor/StudentProgress.jsx';
 import SupervisorDashboard from '../pages/Supervisor/SupervisorDashboard.jsx';
 import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx';
 
+// Coordinator Pages
+import CoordinatorDashboard from '../pages/Coordinator/CoordinatorDashboard.jsx';
+import DefenseManagement from '../pages/Coordinator/DefenseManagement.jsx';
+import GradeManagement from '../pages/Coordinator/GradeManagement.jsx';
+import ProposalManagement from '../pages/Coordinator/ProposalManagement.jsx';
+import SupervisorAllocation from '../pages/Coordinator/SupervisorAllocation.jsx';
+
 // Placeholder dashboards
-const CoordinatorDashboard = () => (
-  <div>
-    <h1>Coordinator Dashboard</h1>
-    <p>Coordinate projects and teams: assign supervisors, allocate resources, and oversee timelines.</p>
-  </div>
-);
 
 const PanelDashboard = () => (
   <div>
@@ -142,6 +143,22 @@ const AppRoutes = () => {
       <Route
         path="/coordinator/dashboard"
         element={<ProtectedRoute><CoordinatorDashboard /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/proposals"
+        element={<ProtectedRoute><ProposalManagement /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/defenses"
+        element={<ProtectedRoute><DefenseManagement /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/allocation"
+        element={<ProtectedRoute><SupervisorAllocation /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/grades"
+        element={<ProtectedRoute><GradeManagement /></ProtectedRoute>}
       />
 
       {/* Panel Routes */}

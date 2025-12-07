@@ -1,0 +1,413 @@
+/* Proposal Management Styles */
+@import './CoordinatorDashboard.css';
+
+.proposal-management {
+    min-height: 100vh;
+    background: var(--off-white);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.page-header {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.page-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--primary-blue);
+    margin-bottom: 4px;
+}
+
+.page-header p {
+    font-size: 14px;
+    color: var(--gray-medium);
+}
+
+/* Filter Bar */
+.filter-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.filter-bar button {
+    padding: 10px 20px;
+    background: white;
+    border: 2px solid var(--gray-light);
+    border-radius: 8px;
+    color: var(--gray-dark);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.filter-bar button:hover {
+    border-color: var(--secondary-blue);
+    background: var(--off-white);
+}
+
+.filter-bar button.active {
+    background: var(--secondary-blue);
+    border-color: var(--secondary-blue);
+    color: white;
+}
+
+/* Proposals Grid */
+.proposals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 24px;
+}
+
+.proposal-card {
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+    transition: var(--transition);
+}
+
+.proposal-card:hover {
+    box-shadow: 0 8px 24px rgba(30, 58, 138, 0.12);
+    transform: translateY(-2px);
+}
+
+.proposal-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--gray-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.proposal-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.group-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--gray-medium);
+    margin: 0;
+}
+
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 12px;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.proposal-body {
+    padding: 20px;
+}
+
+.proposal-description {
+    font-size: 14px;
+    color: var(--gray-dark);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.proposal-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.meta-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.meta-item strong {
+    color: var(--gray-medium);
+    font-weight: 500;
+}
+
+.meta-item span {
+    color: var(--gray-dark);
+    font-weight: 600;
+    text-align: right;
+}
+
+.proposal-actions {
+    padding: 16px 20px;
+    border-top: 1px solid var(--gray-light);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.proposal-actions button {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn-primary {
+    background: var(--secondary-blue);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--primary-blue);
+}
+
+.btn-success {
+    background: var(--success-green);
+    color: white;
+}
+
+.btn-success:hover {
+    background: #059669;
+}
+
+.btn-danger {
+    background: var(--error-red);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #DC2626;
+}
+
+.btn-secondary {
+    background: var(--gray-light);
+    color: var(--gray-dark);
+}
+
+.btn-secondary:hover {
+    background: var(--gray-medium);
+    color: white;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 80px 20px;
+}
+
+.empty-state h3 {
+    font-size: 24px;
+    color: var(--gray-dark);
+    margin: 16px 0 8px;
+}
+
+.empty-state p {
+    font-size: 16px;
+    color: var(--gray-medium);
+}
+
+/* Modal Styles */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.modal-content {
+    background: white;
+    border-radius: var(--border-radius);
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header {
+    padding: 24px;
+    border-bottom: 1px solid var(--gray-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gray-dark);
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    color: var(--gray-medium);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+.close-btn:hover {
+    color: var(--gray-dark);
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.modal-description {
+    font-size: 14px;
+    color: var(--gray-dark);
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.modal-description strong {
+    color: var(--primary-blue);
+}
+
+.faculty-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 400px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+}
+
+.faculty-item {
+    padding: 16px;
+    border: 2px solid var(--gray-light);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.faculty-item:hover {
+    border-color: var(--secondary-blue);
+    background: var(--off-white);
+}
+
+.faculty-item.selected {
+    border-color: var(--success-green);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+.faculty-info h4 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 4px;
+}
+
+.faculty-info p {
+    font-size: 13px;
+    color: var(--gray-medium);
+    margin: 0;
+}
+
+.faculty-info .expertise {
+    font-size: 12px;
+    color: var(--secondary-blue);
+    margin-top: 4px;
+}
+
+.selection-count {
+    text-align: center;
+    font-size: 14px;
+    color: var(--gray-medium);
+    font-weight: 500;
+}
+
+.rejection-textarea {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--gray-light);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    transition: var(--transition);
+}
+
+.rejection-textarea:focus {
+    outline: none;
+    border-color: var(--secondary-blue);
+}
+
+.modal-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--gray-light);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.modal-footer button {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.modal-footer button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .proposals-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .proposal-actions {
+        flex-direction: column;
+    }
+
+    .proposal-actions button {
+        width: 100%;
+    }
+
+    .modal-content {
+        max-width: 100%;
+        margin: 0;
+    }
+}
