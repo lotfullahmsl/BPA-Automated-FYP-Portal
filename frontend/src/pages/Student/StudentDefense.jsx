@@ -1,284 +1,527 @@
-// src/pages/Student/StudentDefense.jsx
-/**
- * Student Defense Schedule Page
- * Route: /student/defense
- * Purpose: View scheduled defenses and preparation details
- */
-
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
-  CalendarToday, AccessTime, Place, Schedule, CheckCircle, EventNote,
-  Person, Business, Mail, CopyAll, EventAvailable,
-  CheckBox, CheckBoxOutlineBlank, Download, History
+  AccessTime,
+  BarChart,
+  Book,
+  CalendarToday,
+  CheckCircle,
+  Dashboard,
+  Description,
+  Event,
+  EventAvailable,
+  Gavel,
+  Logout,
+  Menu,
+  Notifications,
+  PersonOutline,
+  Place,
+  Settings,
+  Timeline as TimelineIcon
 } from '@mui/icons-material';
-import universityLogo from '../../assets/university-logo.png';
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './StudentDefense.css';
 
 const StudentDefense = () => {
   const navigate = useNavigate();
-  const [currentDate] = useState(new Date('2025-12-06'));
-  const [defenseDate] = useState(new Date('2025-12-20'));
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0 });
-  const [copied, setCopied] = useState(false);
+  const [user, setUser] = useState(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const [currentTime, setCurrentTime] = useState('');
 
-  // Mock data
-  const upcomingDefense = {
-    type: 'Final',
-    date: 'Dec 20, 2025',
-    time: '2:00 PM - 2:45 PM',
-    venue: 'Room A-101 or Zoom: https://zoom.us/j/123456789',
-    duration: '45 minutes',
-    status: 'Scheduled'
-  };
-
-  const panelMembers = [
-    { name: 'Dr. Jane Smith', role: 'Supervisor', photo: 'https://via.placeholder.com/50?text=JS', designation: 'Associate Professor', email: 'jane.smith@university.edu' },
-    { name: 'Prof. John Doe', role: 'Chair', photo: 'https://via.placeholder.com/50?text=JD', designation: 'Professor', email: 'john.doe@university.edu' },
-    { name: 'Dr. Alice Johnson', role: 'Internal', photo: 'https://via.placeholder.com/50?text=AJ', designation: 'Assistant Professor', email: 'alice.johnson@university.edu' },
-    { name: 'Dr. Bob Lee', role: 'External', photo: 'https://via.placeholder.com/50?text=BL', designation: 'Industry Expert', email: 'bob.lee@external.org' }
-  ];
-
-  const preparationChecklist = [
-    { item: 'Upload presentation (48 hours before)', completed: false },
-    { item: 'Upload documentation', completed: false },
-    { item: 'Test demo environment', completed: true },
-    { item: 'Review panel feedback', completed: false },
-    { item: 'Test Zoom connection', completed: false }
-  ];
-
-  const [checklist, setChecklist] = useState(preparationChecklist);
-
-  const pastDefenses = [
-    { type: 'Midterm', date: 'Nov 15, 2025', status: 'Completed' },
-    { type: 'Proposal', date: 'Oct 10, 2025', status: 'Completed' }
-  ];
-
-  // Countdown logic
-  useEffect(() => {
-    const calculateCountdown = () => {
-      const now = new Date();
-      const diff = defenseDate - now;
-      if (diff < 0) {
-        setCountdown({ days: 0, hours: 0, minutes: 0 });
-        return;
-      }
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      setCountdown({ days, hours, minutes });
-    };
-
-    calculateCountdown();
-    const interval = setInterval(calculateCountdown, 60000);
-    return () => clearInterval(interval);
-  }, [defenseDate]);
-
-  // Toggle checklist items
-  const toggleChecklist = (index) => {
-    const updated = [...checklist];
-    updated[index].completed = !updated[index].completed;
-    setChecklist(updated);
-  };
-
-  // Copy Zoom link
-  const copyZoomLink = async () => {
-    const zoomLink = upcomingDefense.venue.includes('Zoom') ? upcomingDefense.venue.split('Zoom: ')[1] : '';
-    if (zoomLink && navigator.clipboard) {
-      await navigator.clipboard.writeText(zoomLink);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  // Mock defense data - will be replaced with API call
+  // All fields from ProposalDefense, DefensePanel, and DefenseEvaluation models
+  const [defenses] = useState([
+    {
+      defense_id: 1,
+      proposal_id: 1,
+      defense_type: 'proposal',
+      defense_date: '2024-12-20T14:00:00',
+      defense_time: '14:00:00',
+      location: 'Room D-205, CS Department',
+      duration_minutes: 60,
+      status: 'scheduled',
+      result: null,
+      average_score: null,
+      weight_percentage: null,
+      scheduled_by: 1,
+      created_at: '2024-12-01T10:00:00',
+      updated_at: '2024-12-01T10:00:00',
+      panel_members: [
+        {
+          panel_member_id: 1,
+          faculty_id: 1,
+          faculty_name: 'Dr. Ayesha Khan',
+          role: 'chair',
+          invitation_status: 'accepted',
+          invited_at: '2024-12-01T10:00:00',
+          responded_at: '2024-12-01T15:00:00'
+        },
+        {
+          panel_member_id: 2,
+          faculty_id: 2,
+          faculty_name: 'Dr. Bilal Hassan',
+          role: 'member',
+          invitation_status: 'accepted',
+          invited_at: '2024-12-01T10:00:00',
+          responded_at: '2024-12-01T16:00:00'
+        },
+        {
+          panel_member_id: 3,
+          faculty_id: 3,
+          faculty_name: 'Dr. Fatima Ali',
+          role: 'member',
+          invitation_status: 'pending',
+          invited_at: '2024-12-01T10:00:00',
+          responded_at: null
+        }
+      ],
+      evaluations: []
+    },
+    {
+      defense_id: 2,
+      proposal_id: 1,
+      defense_type: 'initial',
+      defense_date: '2025-01-15T10:00:00',
+      defense_time: '10:00:00',
+      location: 'Room A-101, CS Department',
+      duration_minutes: 45,
+      status: 'completed',
+      result: 'pass',
+      average_score: 85.67,
+      weight_percentage: 30.0,
+      scheduled_by: 1,
+      created_at: '2024-12-10T10:00:00',
+      updated_at: '2025-01-15T11:00:00',
+      panel_members: [
+        {
+          panel_member_id: 4,
+          faculty_id: 1,
+          faculty_name: 'Dr. Ayesha Khan',
+          role: 'chair',
+          invitation_status: 'accepted',
+          invited_at: '2024-12-10T10:00:00',
+          responded_at: '2024-12-10T14:00:00'
+        },
+        {
+          panel_member_id: 5,
+          faculty_id: 2,
+          faculty_name: 'Dr. Bilal Hassan',
+          role: 'member',
+          invitation_status: 'accepted',
+          invited_at: '2024-12-10T10:00:00',
+          responded_at: '2024-12-10T15:00:00'
+        }
+      ],
+      evaluations: [
+        {
+          evaluation_id: 1,
+          evaluator_id: 1,
+          evaluator_name: 'Dr. Ayesha Khan',
+          presentation_quality: 22,
+          problem_understanding: 18,
+          solution_approach: 22,
+          technical_knowledge: 13,
+          qa_performance: 13,
+          total_score: 88,
+          comments: 'Excellent presentation with clear problem definition.',
+          recommendation: 'pass',
+          evaluated_at: '2025-01-15T10:45:00'
+        },
+        {
+          evaluation_id: 2,
+          evaluator_id: 2,
+          evaluator_name: 'Dr. Bilal Hassan',
+          presentation_quality: 21,
+          problem_understanding: 17,
+          solution_approach: 21,
+          technical_knowledge: 12,
+          qa_performance: 12,
+          total_score: 83,
+          comments: 'Good presentation. Solution approach is well thought out.',
+          recommendation: 'pass',
+          evaluated_at: '2025-01-15T10:50:00'
+        }
+      ]
     }
+  ]);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 60000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/login');
   };
 
-  // Add to calendar (ICS)
-  const addToCalendar = () => {
-    const icsContent = `BEGIN:VCALENDAR
-VERSION:2.0
-BEGIN:VEVENT
-SUMMARY:${upcomingDefense.type} Defense
-DTSTART:${defenseDate.toISOString().replace(/[:-]|\.\d{3}/g, '')}
-DTEND:${new Date(defenseDate.getTime() + 45 * 60000).toISOString().replace(/[:-]|\.\d{3}/g, '')}
-LOCATION:${upcomingDefense.venue}
-DESCRIPTION:Duration: ${upcomingDefense.duration}
-END:VEVENT
-END:VCALENDAR`;
-
-    const blob = new Blob([icsContent], { type: 'text/calendar' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${upcomingDefense.type}_Defense.ics`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const getStatusColor = (status) => {
+    const colors = {
+      scheduled: '#3B82F6',
+      completed: '#10B981',
+      cancelled: '#EF4444',
+      rescheduled: '#F59E0B'
+    };
+    return colors[status] || '#6B7280';
   };
 
-  // Calendar
-  const generateCalendar = () => {
-    const year = 2025;
-    const month = 11;
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const days = [];
-    for (let i = 0; i < firstDay; i++) days.push(null);
-    for (let day = 1; day <= daysInMonth; day++) days.push(day);
-    return days;
+  const getResultColor = (result) => {
+    const colors = {
+      pass: '#10B981',
+      fail: '#EF4444',
+      conditional_pass: '#F59E0B'
+    };
+    return colors[result] || '#6B7280';
   };
 
-  const calendarDays = generateCalendar();
-  const highlightedDay = defenseDate.getDate();
-
-  // Navigate back
-  const handleBack = () => navigate('/student/dashboard');
+  const upcomingDefense = defenses.find(d => d.status === 'scheduled');
+  const completedDefenses = defenses.filter(d => d.status === 'completed');
 
   return (
-    <div className="defense-page">
-      
-      {/* Header */}
-      <motion.div className="page-header" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-        <button className="back-btn" onClick={handleBack}>← Back to Dashboard</button>
-        <div className="header-content">
-          <CalendarToday className="header-icon" />
-          <div>
-            <h1>Defense Schedule</h1>
-            <p>Manage your upcoming defenses and preparations</p>
+    <div className="proposal-status-page">
+      {/* Header - Same as Dashboard */}
+      <header className="dashboard-header">
+        <div className="header-left">
+          <motion.button
+            className="sidebar-toggle"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <Menu />
+          </motion.button>
+          <div className="header-branding">
+            <span className="university-name">Bahria University</span>
           </div>
         </div>
-      </motion.div>
 
-      <div className="defense-wrapper">
-        <div className="defense-grid">
+        <div className="header-center">
+          <h1>Final Year Project</h1>
+        </div>
 
-          {/* Calendar */}
-          <motion.div className="widget-card calendar-card">
-            <div className="card-header">
-              <CalendarToday className="card-icon" />
-              <h3>December 2025</h3>
+        <div className="header-right">
+          <div className="time-display">
+            <AccessTime className="time-icon" />
+            <span>{currentTime}</span>
+          </div>
+
+          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
+            <Notifications />
+            <span className="notification-badge">3</span>
+          </motion.button>
+
+          <div className="account-section">
+            <motion.button
+              className="account-btn"
+              onClick={() => setShowAccountDropdown(!showAccountDropdown)}
+              whileHover={{ scale: 1.05 }}
+              title="Account Menu"
+            >
+              <PersonOutline />
+            </motion.button>
+
+            {showAccountDropdown && (
+              <motion.div
+                className="account-dropdown"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <button onClick={() => navigate('/student/profile')}>
+                  <PersonOutline /> Profile
+                </button>
+                <button onClick={() => navigate('/student/settings')}>
+                  <Settings /> Settings
+                </button>
+                <button onClick={handleLogout} className="logout-btn">
+                  <Logout /> Logout
+                </button>
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Sidebar - Same as Dashboard */}
+      <aside className={`dashboard-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">
+            <PersonOutline />
+          </div>
+          <div className="profile-info">
+            <h3>{user?.first_name} {user?.last_name}</h3>
+            <p>{user?.email}</p>
+            <span className="profile-role">Student</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          <button className="nav-item" onClick={() => navigate('/student/dashboard')}>
+            <Dashboard /> <span>Dashboard</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/submit')}>
+            <Description /> <span>Submit Proposal</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/status')}>
+            <TimelineIcon /> <span>Proposal Status</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/logbook')}>
+            <Book /> <span>Logbook</span>
+          </button>
+          <button className="nav-item active" onClick={() => navigate('/student/defense')}>
+            <Event /> <span>Defense</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/documents')}>
+            <Description /> <span>Documents</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/progress')}>
+            <BarChart /> <span>Progress</span>
+          </button>
+        </nav>
+      </aside>
+
+      {isSidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setIsSidebarOpen(false)} />
+      )}
+
+      {/* Main Content */}
+      <main className="status-main">
+        <div className="status-header">
+          <h2>Defense Schedule</h2>
+          <p>View and manage your defense sessions</p>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="defense-stats">
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="stat-icon" style={{ background: '#3B82F6' }}>
+              <Gavel />
+            </div>
+            <div className="stat-content">
+              <h3>Total Defenses</h3>
+              <div className="stat-value">{defenses.length}</div>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            <div className="stat-icon" style={{ background: '#10B981' }}>
+              <CheckCircle />
+            </div>
+            <div className="stat-content">
+              <h3>Completed</h3>
+              <div className="stat-value">{completedDefenses.length}</div>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            <div className="stat-icon" style={{ background: '#F59E0B' }}>
+              <CalendarToday />
+            </div>
+            <div className="stat-content">
+              <h3>Upcoming</h3>
+              <div className="stat-value">{upcomingDefense ? 1 : 0}</div>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+            <div className="stat-icon" style={{ background: '#8B5CF6' }}>
+              <BarChart />
+            </div>
+            <div className="stat-content">
+              <h3>Average Score</h3>
+              <div className="stat-value">
+                {completedDefenses.length > 0
+                  ? (completedDefenses.reduce((sum, d) => sum + (d.average_score || 0), 0) / completedDefenses.length).toFixed(1)
+                  : 'N/A'}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Upcoming Defense */}
+        {upcomingDefense && (
+          <motion.div
+            className="upcoming-defense-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <div className="card-header-defense">
+              <EventAvailable className="card-icon" />
+              <h3>Upcoming Defense</h3>
+              <span className="defense-type-badge" style={{ background: '#3B82F6' }}>
+                {upcomingDefense.defense_type.toUpperCase()}
+              </span>
             </div>
 
-            <div className="calendar-container">
-              <div className="calendar-header">
-                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            <div className="defense-details-grid">
+              <div className="detail-item">
+                <CalendarToday className="detail-icon" />
+                <div>
+                  <span className="detail-label">Date</span>
+                  <span className="detail-value">{new Date(upcomingDefense.defense_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                </div>
               </div>
 
-              <div className="calendar-grid">
-                {calendarDays.map((day, index) => (
-                  <div key={index} className={`calendar-day ${day === highlightedDay ? 'highlighted' : ''}`}>
-                    {day}
+              <div className="detail-item">
+                <AccessTime className="detail-icon" />
+                <div>
+                  <span className="detail-label">Time</span>
+                  <span className="detail-value">{upcomingDefense.defense_time} ({upcomingDefense.duration_minutes} minutes)</span>
+                </div>
+              </div>
+
+              <div className="detail-item">
+                <Place className="detail-icon" />
+                <div>
+                  <span className="detail-label">Location</span>
+                  <span className="detail-value">{upcomingDefense.location}</span>
+                </div>
+              </div>
+
+              <div className="detail-item">
+                <CheckCircle className="detail-icon" />
+                <div>
+                  <span className="detail-label">Status</span>
+                  <span className="detail-value" style={{ color: getStatusColor(upcomingDefense.status) }}>
+                    {upcomingDefense.status.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Panel Members */}
+            <div className="panel-section">
+              <h4>Panel Members</h4>
+              <div className="panel-grid">
+                {upcomingDefense.panel_members.map((member) => (
+                  <div key={member.panel_member_id} className="panel-member-card">
+                    <div className="panel-member-avatar">
+                      <PersonOutline />
+                    </div>
+                    <div className="panel-member-info">
+                      <h5>{member.faculty_name}</h5>
+                      <span className="panel-role-badge">{member.role.toUpperCase()}</span>
+                      <span className={`invitation-status ${member.invitation_status}`}>
+                        {member.invitation_status === 'accepted' ? '✓ Accepted' : '⏳ Pending'}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           </motion.div>
+        )}
 
-          {/* Countdown */}
-          <motion.div className="widget-card countdown-card">
-            <div className="card-header">
-              <AccessTime className="card-icon" />
-              <h3>Time to Defense</h3>
-            </div>
-            <div className="countdown-display">
-              <div className="countdown-item">
-                <span className="countdown-number">{countdown.days}</span>
-                <span className="countdown-label">Days</span>
-              </div>
-              <div className="countdown-item">
-                <span className="countdown-number">{countdown.hours}</span>
-                <span className="countdown-label">Hours</span>
-              </div>
-              <div className="countdown-item">
-                <span className="countdown-number">{countdown.minutes}</span>
-                <span className="countdown-label">Minutes</span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Defense Details */}
-          <motion.div className="widget-card details-card">
-            <div className="card-header">
-              <EventNote className="card-icon" />
-              <h3>Upcoming Defense Details</h3>
-            </div>
-
-            <div className="defense-badge">{upcomingDefense.type}</div>
-            <p><strong>Date & Time:</strong> {upcomingDefense.date} {upcomingDefense.time}</p>
-            <p><strong>Venue:</strong> {upcomingDefense.venue}</p>
-            <p><strong>Duration:</strong> {upcomingDefense.duration}</p>
-            <p><strong>Status:</strong> <span className={`status ${upcomingDefense.status.toLowerCase()}`}>{upcomingDefense.status}</span></p>
-
-            <div className="detail-actions">
-              <button className="action-btn copy-btn" onClick={copyZoomLink}>
-                <CopyAll /> {copied ? 'Copied!' : 'Copy Zoom Link'}
-              </button>
-
-              <button className="action-btn calendar-btn" onClick={addToCalendar}>
-                <EventAvailable /> Add to Calendar
-              </button>
-            </div>
-          </motion.div>
-
-          {/* Panel Members */}
-          <motion.div className="widget-card panel-card">
-            <div className="card-header">
-              <Person className="card-icon" />
-              <h3>Panel Members</h3>
-            </div>
-
-            <ul className="panel-list">
-              {panelMembers.map((member, index) => (
-                <li key={index} className="panel-item">
-                  <img src={member.photo} alt={member.name} className="panel-photo" />
-                  <div className="panel-info">
-                    <div className="panel-name-role">
-                      <span>{member.name}</span>
-                      <span className="panel-role">{member.role}</span>
-                    </div>
-                    <p>{member.designation}</p>
-                    <p className="panel-email"><Mail /> {member.email}</p>
+        {/* Defense History */}
+        <div className="defense-history">
+          <h3>Defense History</h3>
+          {completedDefenses.map((defense, index) => (
+            <motion.div
+              key={defense.defense_id}
+              className="defense-history-card"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: index * 0.1 }}
+            >
+              <div className="history-header">
+                <div className="history-title">
+                  <Gavel className="history-icon" />
+                  <div>
+                    <h4>{defense.defense_type.toUpperCase()} Defense</h4>
+                    <span className="history-date">{new Date(defense.defense_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                   </div>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
+                </div>
+                <div className="history-result">
+                  <span className="result-badge" style={{ background: getResultColor(defense.result) }}>
+                    {defense.result?.toUpperCase()}
+                  </span>
+                  <span className="score-badge">{defense.average_score}/100</span>
+                </div>
+              </div>
 
-          {/* Checklist */}
-          <motion.div className="widget-card checklist-card">
-            <div className="card-header">
-              <CheckCircle className="card-icon" />
-              <h3>Preparation Checklist</h3>
-            </div>
+              <div className="history-meta">
+                <div className="meta-item">
+                  <Place />
+                  <span>{defense.location}</span>
+                </div>
+                <div className="meta-item">
+                  <AccessTime />
+                  <span>{defense.duration_minutes} minutes</span>
+                </div>
+                {defense.weight_percentage && (
+                  <div className="meta-item">
+                    <BarChart />
+                    <span>Weight: {defense.weight_percentage}%</span>
+                  </div>
+                )}
+              </div>
 
-            <ul className="checklist-list">
-              {checklist.map((item, index) => (
-                <li key={index} className="checklist-item" onClick={() => toggleChecklist(index)}>
-                  {item.completed ? <CheckBox /> : <CheckBoxOutlineBlank />}
-                  <span className={item.completed ? 'completed' : ''}>{item.item}</span>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
-          {/* History */}
-          <motion.div className="widget-card history-card">
-            <div className="card-header">
-              <History className="card-icon" />
-              <h3>Past Defenses</h3>
-            </div>
-
-            <ul className="history-list">
-              {pastDefenses.map((defense, index) => (
-                <li key={index} className="history-item">
-                  <span>{defense.type}</span>
-                  <span>{defense.date}</span>
-                  <span className={`history-status ${defense.status.toLowerCase()}`}>{defense.status}</span>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
+              {/* Evaluations */}
+              {defense.evaluations.length > 0 && (
+                <div className="evaluations-section">
+                  <h5>Evaluation Breakdown</h5>
+                  {defense.evaluations.map((evaluation) => (
+                    <div key={evaluation.evaluation_id} className="evaluation-card">
+                      <div className="evaluation-header">
+                        <strong>{evaluation.evaluator_name}</strong>
+                        <span className="evaluation-score">{evaluation.total_score}/100</span>
+                      </div>
+                      <div className="evaluation-scores">
+                        <div className="score-row">
+                          <span>Presentation Quality</span>
+                          <span>{evaluation.presentation_quality}/25</span>
+                        </div>
+                        <div className="score-row">
+                          <span>Problem Understanding</span>
+                          <span>{evaluation.problem_understanding}/20</span>
+                        </div>
+                        <div className="score-row">
+                          <span>Solution Approach</span>
+                          <span>{evaluation.solution_approach}/25</span>
+                        </div>
+                        <div className="score-row">
+                          <span>Technical Knowledge</span>
+                          <span>{evaluation.technical_knowledge}/15</span>
+                        </div>
+                        <div className="score-row">
+                          <span>Q&A Performance</span>
+                          <span>{evaluation.qa_performance}/15</span>
+                        </div>
+                      </div>
+                      {evaluation.comments && (
+                        <div className="evaluation-comments">
+                          <strong>Comments:</strong>
+                          <p>{evaluation.comments}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          ))}
         </div>
-      </div>
+
+        {defenses.length === 0 && (
+          <div className="no-defenses">
+            <Gavel style={{ fontSize: 64, color: '#CBD5E1' }} />
+            <h3>No defenses scheduled</h3>
+            <p>Your defense sessions will appear here once scheduled</p>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

@@ -1,1155 +1,609 @@
-/* src/pages/student/ProposalStatus.css - Simplified Design with Enhanced Timeline */
+/* Import Dashboard styles for consistency */
+@import './StudentDashboard.css';
 
-
-/* ProposalStatus.css - Consistent with ProposalSubmit styling, simplified for clicks and improved timeline */
-
-:root {
-    --off-white: #f8f9fa;
-    --white: #ffffff;
-    --gray-light: #e9ecef;
-    --gray-medium: #6c757d;
-    --gray-dark: #343a40;
-    --secondary-blue: #007bff;
-    --accent-blue: #0056b3;
-    --success-green: #28a745;
-    --error-red: #dc3545;
-    --warning-yellow: #ffc107;
-    --border-radius: 12px;
-    --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.05);
-    --transition: all 0.2s ease;
-}
-
-.proposal-status {
+/* Proposal Status Specific Styles */
+.proposal-status-page {
     min-height: 100vh;
-    background: linear-gradient(135deg, var(--off-white) 0%, #f0f4f8 100%);
-    padding: clamp(16px, 2vw, 24px);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    position: relative;
-    overflow-x: hidden;
+    background: var(--off-white);
+}
+
+.status-main {
+    padding: 32px;
+    padding-top: 100px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.status-header {
+    margin-bottom: 32px;
+}
+
+.status-header h2 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary-blue);
+    margin-bottom: 8px;
+}
+
+.status-header p {
+    font-size: 16px;
+    color: var(--gray-medium);
+}
+
+/* Current Status Badge */
+.current-status-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 32px;
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
 }
 
-.proposal-status::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -20%;
-    width: clamp(150px, 15vw, 200px);
-    height: clamp(150px, 15vw, 200px);
-    background: radial-gradient(circle, rgba(59, 130, 246, 0.05) 0%, transparent 70%);
-    border-radius: 50%;
-    z-index: -1;
-    animation: float 20s ease-in-out infinite;
+.status-badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border-radius: 24px;
+    color: var(--white);
+    font-size: 18px;
+    font-weight: 600;
 }
 
-@keyframes float {
-    0%,
-    100% {
-        transform: translateY(0px) rotate(0deg);
-    }
-    50% {
-        transform: translateY(-20px) rotate(180deg);
-    }
+.status-badge svg {
+    font-size: 24px;
 }
 
+.status-meta {
+    color: var(--gray-medium);
+    font-size: 14px;
+}
 
-/* Enhanced Professional Header - Simplified */
+/* Info Grid */
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+}
 
-.proposal-status .proposal-header {
+.info-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    box-shadow: var(--shadow-soft);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--off-white);
+}
+
+.card-icon {
+    font-size: 24px;
+    color: var(--secondary-blue);
+}
+
+.card-header h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--primary-blue);
+    margin: 0;
+}
+
+.detail-row {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: clamp(16px, 2vw, 24px);
-    margin-bottom: 0;
-    padding: clamp(20px, 2.5vw, 24px);
-    background: var(--white);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-soft);
-    position: relative;
-    z-index: 10;
-    border-bottom: 3px solid var(--secondary-blue);
-}
-
-.proposal-status .header-branding {
-    flex: 1;
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-start;
-}
-
-.proposal-status .branding-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-.proposal-status .branding-text h1 {
-    font-size: clamp(1.8rem, 3vw, 2.2rem);
-    font-weight: 800;
-    color: var(--gray-dark);
-    margin: 0 0 8px 0;
-    line-height: 1.1;
-    background: linear-gradient(135deg, var(--secondary-blue), var(--accent-blue));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -0.02em;
-    text-align: left;
-}
-
-.proposal-status .subtitle {
-    font-size: clamp(0.95rem, 1.5vw, 1.1rem);
-    color: var(--gray-medium);
-    margin: 0;
-    font-weight: 400;
-    line-height: 1.5;
-    max-width: 500px;
-    text-align: left;
-}
-
-.proposal-status .header-right {
-    display: flex;
-    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--off-white);
     gap: 16px;
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-row .label {
+    font-weight: 600;
+    color: var(--gray-dark);
     flex-shrink: 0;
 }
 
-.proposal-status .welcome-section {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 8px;
-    transition: var(--transition);
-    position: relative;
-}
-
-.proposal-status .welcome-section:hover {
-    background: var(--off-white);
-}
-
-.proposal-status .header-icon {
-    font-size: clamp(28px, 4vw, 40px);
-    color: var(--secondary-blue);
-    filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.2));
-}
-
-.proposal-status .account-dropdown {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    background: var(--white);
-    border: 1px solid var(--gray-light);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-soft);
-    min-width: 220px;
-    max-width: 250px;
-    padding: 0;
-    margin-top: 8px;
-    z-index: 12;
-    backdrop-filter: blur(10px);
-    overflow: hidden;
-}
-
-.proposal-status .user-info {
-    padding: 16px;
-    border-bottom: 1px solid var(--gray-light);
-    text-align: center;
-}
-
-.proposal-status .user-info h3 {
-    margin: 0 0 8px 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--gray-dark);
-}
-
-.proposal-status .user-info .user-id,
-.proposal-status .user-info .user-email {
-    margin: 4px 0;
-    font-size: 0.85rem;
+.detail-row .value {
     color: var(--gray-medium);
+    text-align: right;
 }
 
-.proposal-status .dropdown-section {
-    padding-top: 8px;
-}
-
-.proposal-status .dropdown-item-btn {
-    width: 100%;
-    background: none;
-    border: none;
-    padding: 12px 16px;
-    text-align: left;
-    cursor: pointer;
+/* Plagiarism Card */
+.plagiarism-card {
     display: flex;
+    flex-direction: column;
+}
+
+.plagiarism-score {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
-    font-size: 0.9rem;
-    color: var(--gray-dark);
-    transition: var(--transition);
-    border-radius: 0;
+    gap: 16px;
+    padding: 24px 0;
 }
 
-.proposal-status .dropdown-item-btn:hover {
-    background: var(--off-white);
-    color: var(--secondary-blue);
-}
-
-.proposal-status .logout-item {
-    color: var(--error-red) !important;
-}
-
-.proposal-status .item-icon {
-    font-size: 20px;
-    color: var(--gray-medium);
-    width: 20px;
-    min-width: 20px;
-}
-
-
-/* Widget Card Styles - Simplified Hover */
-
-.proposal-status .widget-card {
-    background: var(--white);
-    border-radius: var(--border-radius);
-    padding: clamp(16px, 2.5vw, 24px);
-    box-shadow: var(--shadow-soft);
-    border: 1px solid var(--gray-light);
-    transition: var(--transition);
-    position: relative;
-    overflow: hidden;
-}
-
-.proposal-status .widget-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 3px;
-    background: linear-gradient(90deg, var(--secondary-blue), var(--accent-blue));
-    transform: scaleX(0);
-    transition: transform 0.3s ease;
-}
-
-.proposal-status .widget-card:hover::before {
-    transform: scaleX(1);
-}
-
-.proposal-status .widget-card:hover {
-    transform: none;
-    /* Simplified: No lift on hover */
-    box-shadow: var(--shadow-soft);
-    /* Keep soft shadow */
-}
-
-
-/* Status Badge - Simplified */
-
-.proposal-status .status-badge {
-    margin-bottom: clamp(24px, 3vw, 32px);
-    text-align: center;
-    border: 2px solid var(--gray-light);
-}
-
-.proposal-status .badge-content {
+.score-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(12px, 2vw, 16px);
-    flex-wrap: wrap;
+    position: relative;
 }
 
-.proposal-status .status-icon {
-    font-size: clamp(36px, 5vw, 48px);
-}
-
-.proposal-status .status-details h2 {
-    font-size: clamp(1.5rem, 2.5vw, 2rem);
-    font-weight: 700;
-    margin: 0 0 8px 0;
-    color: var(--gray-dark);
-}
-
-.proposal-status .status-date {
-    color: var(--gray-medium);
-    font-size: 1rem;
-    margin: 0;
-}
-
-
-/* Content Grid - Simplified */
-
-.proposal-status .content-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(clamp(300px, 30vw, 350px), 1fr));
-    gap: clamp(16px, 2.5vw, 24px);
-    margin-bottom: clamp(24px, 3vw, 32px);
-}
-
-
-/* Card Header - Simplified */
-
-.proposal-status .card-header {
+.score-inner {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: var(--white);
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
+    justify-content: center;
 }
 
-.proposal-status .card-icon {
-    font-size: 24px;
-    color: var(--secondary-blue);
-    filter: drop-shadow(0 1px 2px rgba(59, 130, 246, 0.2));
+.score-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary-blue);
 }
 
-.proposal-status .card-header h3 {
-    font-size: clamp(1rem, 1.5vw, 1.1rem);
+.score-status {
+    font-size: 18px;
     font-weight: 600;
-    color: var(--gray-dark);
     margin: 0;
 }
 
+.score-threshold {
+    font-size: 14px;
+    color: var(--gray-medium);
+    margin: 0;
+}
 
-/* Proposal Details - Simplified */
+.btn-view-report {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--secondary-blue);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-top: auto;
+}
 
-.proposal-status .details-list {
+.btn-view-report:hover {
+    background: var(--primary-blue);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* Timeline Card */
+.timeline-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 32px;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 32px;
+}
+
+.timeline {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: relative;
+    padding: 40px 0;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    top: 60px;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: var(--gray-light);
+    z-index: 0;
+}
+
+.timeline-step {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 12px;
+    position: relative;
+    z-index: 1;
+    flex: 1;
 }
 
-.proposal-status .details-list p {
-    margin: 0;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--gray-light);
-    color: var(--gray-medium);
+.step-marker {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--white);
+    border: 2px solid var(--gray-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
 }
 
+.timeline-step.completed .step-marker {
+    background: var(--success-green);
+    border-color: var(--success-green);
+}
 
-/* Plagiarism Card - Simplified */
+.timeline-step.completed .step-marker svg {
+    color: var(--white);
+    font-size: 24px;
+}
 
-.proposal-status .plagiarism-content {
+.step-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--gray-light);
+}
+
+.step-content {
     text-align: center;
 }
 
-.proposal-status .similarity-meter {
-    width: 100%;
-    height: 20px;
-    background: var(--gray-light);
-    border-radius: 10px;
-    overflow: hidden;
-    margin-bottom: 12px;
-}
-
-.proposal-status .meter-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--success-green), var(--warning-yellow));
-    transition: width 1s ease;
-}
-
-.proposal-status .similarity-text {
-    font-size: clamp(1.3rem, 2vw, 1.5rem);
-    font-weight: 700;
+.step-content h4 {
+    font-size: 14px;
+    font-weight: 600;
     color: var(--gray-dark);
     margin: 0 0 4px 0;
 }
 
-.proposal-status .similarity-status {
-    color: var(--success-green);
-    font-weight: 500;
-    margin: 0 0 16px 0;
-}
-
-
-/* Timeline Section - Best Design: Clean, Modern, Responsive */
-
-.proposal-status .timeline-section {
-    margin-bottom: clamp(24px, 3vw, 32px);
-    overflow: visible;
-}
-
-.proposal-status .timeline-section .card-header {
-    margin-bottom: 24px;
-}
-
-
-/* MUI Timeline Root - Clean base */
-
-.proposal-status .css-i6popu-MuiTimeline-root,
-.proposal-status .MuiTimeline-root {
-    padding: 0;
-    margin: 0;
-    list-style: none;
-    position: relative;
-}
-
-
-/* Timeline Item - Enhanced for simplicity and alignment */
-
-.proposal-status .MuiTimelineItem-root {
-    display: flex;
-    align-items: center;
-    position: relative;
-    padding: clamp(16px, 2vw, 24px) 0;
-    border-bottom: 1px solid var(--gray-light);
-}
-
-.proposal-status .MuiTimelineItem-root:last-child {
-    border-bottom: none;
-}
-
-
-/* Opposite Content (Date) - Right-aligned on desktop, top on mobile */
-
-.proposal-status .MuiTimelineOppositeContent-root {
-    flex: 0 0 clamp(80px, 10vw, 120px);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding-right: clamp(16px, 2vw, 24px);
-    font-size: clamp(0.85rem, 1.1vw, 0.95rem);
-    color: var(--gray-medium);
-    min-height: 60px;
-}
-
-.proposal-status .timeline-date.completed {
+.timeline-step.completed .step-content h4 {
     color: var(--secondary-blue);
-    font-weight: 500;
 }
 
-
-/* Separator (Dot & Connector) - Centered dot with clean connector */
-
-.proposal-status .MuiTimelineSeparator-root {
-    position: relative;
-    flex: 0 0 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.step-date {
+    font-size: 13px;
+    color: var(--gray-medium);
 }
 
-.proposal-status .MuiTimelineItem-root:not(:last-child) .MuiTimelineConnector-root {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translateX(-50%) translateY(8px);
-    width: 2px;
-    height: calc(100% - 8px);
-    background: var(--gray-light);
-    z-index: 1;
+/* Evaluation Grid */
+.evaluation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
 }
 
-.proposal-status .MuiTimelineItem-root:last-child .MuiTimelineConnector-root {
-    display: none;
-}
-
-.proposal-status .MuiTimelineConnector-root.completed {
-    background: var(--success-green);
-}
-
-.proposal-status .MuiTimelineDot-root {
-    z-index: 2;
-    width: clamp(12px, 1.5vw, 16px);
-    height: clamp(12px, 1.5vw, 16px);
-    border: 2px solid var(--gray-light);
+.panel-card,
+.scores-card {
     background: var(--white);
-    transition: var(--transition);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    box-shadow: var(--shadow-soft);
 }
 
-.proposal-status .MuiTimelineDot-root.completed {
-    background: var(--success-green);
-    border-color: var(--success-green);
-    box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.2);
-}
-
-
-/* Content - Left-aligned with clean spacing */
-
-.proposal-status .MuiTimelineContent-root {
-    flex: 1;
-    padding-left: clamp(16px, 2vw, 24px);
+.panel-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 12px;
 }
 
-.proposal-status .MuiTimelineContent-root h4 {
-    margin: 0;
-    font-size: clamp(1rem, 1.3vw, 1.1rem);
-    font-weight: 600;
-    color: var(--gray-dark);
-}
-
-.proposal-status .MuiTimelineContent-root p {
-    margin: 0;
-    font-size: clamp(0.9rem, 1.1vw, 1rem);
-    color: var(--gray-medium);
-    line-height: 1.4;
-}
-
-
-/* Panel Members - Simplified */
-
-.proposal-status .members-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.proposal-status .member-item {
+.panel-member {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px;
-    border: 1px solid var(--gray-light);
+    padding: 16px;
+    background: var(--off-white);
     border-radius: 8px;
-    margin-bottom: 8px;
     transition: var(--transition);
 }
 
-.proposal-status .member-item:hover {
-    background: var(--off-white);
+.panel-member:hover {
+    background: #e3f2fd;
 }
 
-.proposal-status .member-info {
-    flex: 1;
+.member-info h4 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin: 0 0 4px 0;
 }
 
-.proposal-status .member-role {
-    display: block;
-    font-size: 0.9rem;
+.member-role {
+    font-size: 14px;
     color: var(--gray-medium);
 }
 
-.proposal-status .member-status {
+.member-status {
+    padding: 6px 16px;
+    border-radius: 16px;
+    font-size: 13px;
     font-weight: 600;
-    padding: 4px 8px;
-    border-radius: 12px;
-    font-size: 0.85rem;
 }
 
-.proposal-status .member-status.pending {
-    background: var(--warning-yellow);
-    color: var(--gray-dark);
+.member-status.completed {
+    background: #d1fae5;
+    color: #065f46;
 }
 
-.proposal-status .member-status.completed {
-    background: var(--success-green);
-    color: var(--white);
+.member-status.pending {
+    background: #fef3c7;
+    color: #92400e;
 }
 
+/* Scores Card */
+.evaluation-section {
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--off-white);
+}
 
-/* Scores Table - Simplified */
+.evaluation-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
 
-.proposal-status .scores-table {
-    width: 100%;
-    border-collapse: collapse;
+.evaluator-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-blue);
+    margin: 0 0 16px 0;
+}
+
+.score-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin-bottom: 16px;
 }
 
-.proposal-status .scores-table th,
-.proposal-status .scores-table td {
-    padding: 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--gray-light);
+.score-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--off-white);
+    border-radius: 6px;
+    font-size: 14px;
 }
 
-.proposal-status .scores-table th {
-    background: var(--off-white);
-    font-weight: 600;
+.score-item span:first-child {
     color: var(--gray-dark);
 }
 
-.proposal-status .average-score {
-    text-align: center;
-    padding: 12px;
-    background: var(--off-white);
-    border-radius: 8px;
+.score-item span:last-child {
+    font-weight: 600;
     color: var(--secondary-blue);
-    font-size: 1.1rem;
 }
 
+.total-score {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #e3f2fd;
+    border-radius: 8px;
+    font-size: 16px;
+}
 
-/* Comments Section - Simplified */
+.recommendation {
+    padding: 6px 16px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
 
-.proposal-status .comments-list {
+.recommendation.approve {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.recommendation.reject {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.recommendation.revision_required {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.average-score {
+    text-align: center;
+    padding: 16px;
+    background: var(--secondary-blue);
+    color: var(--white);
+    border-radius: 8px;
+    font-size: 18px;
+    margin-top: 16px;
+}
+
+.average-score strong {
+    font-size: 24px;
+}
+
+/* Comments Card */
+.comments-card {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    box-shadow: var(--shadow-soft);
+    margin-bottom: 32px;
+}
+
+.comments-list {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-height: 300px;
+    max-height: 400px;
     overflow-y: auto;
 }
 
-.proposal-status .comment-item {
+.comment-item {
     padding: 16px;
     background: var(--off-white);
     border-radius: 8px;
     border-left: 4px solid var(--secondary-blue);
 }
 
-.proposal-status .comment-header {
+.comment-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 8px;
 }
 
-.proposal-status .comment-header strong {
-    color: var(--gray-dark);
+.comment-header strong {
+    font-size: 15px;
+    color: var(--primary-blue);
 }
 
-.proposal-status .comment-date {
-    font-size: 0.85rem;
+.comment-date {
+    font-size: 13px;
     color: var(--gray-medium);
 }
 
-.proposal-status .comment-text {
-    margin: 0;
+.comment-text {
+    font-size: 14px;
     color: var(--gray-dark);
-    line-height: 1.5;
+    line-height: 1.6;
+    margin: 0;
 }
 
-
-/* Action Buttons - Simplified Hover */
-
-.proposal-status .action-buttons {
+/* Action Buttons */
+.action-buttons {
     display: flex;
     gap: 16px;
     justify-content: center;
-    margin-top: clamp(24px, 3vw, 32px);
     flex-wrap: wrap;
 }
 
-.proposal-status .action-btn {
-    padding: 12px 24px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--transition);
+.btn-action {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: clamp(180px, 20vw, 200px);
-    justify-content: center;
-    font-size: 0.95rem;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
 }
 
-.proposal-status .action-btn.download {
+.btn-action.primary {
     background: var(--secondary-blue);
     color: var(--white);
 }
 
-.proposal-status .action-btn.view-report {
-    background: var(--gray-medium);
-    color: var(--white);
-    margin-top: 8px;
-    width: 100%;
+.btn-action.primary:hover {
+    background: var(--primary-blue);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.proposal-status .action-btn.revision {
+.btn-action.warning {
     background: var(--warning-yellow);
     color: var(--gray-dark);
 }
 
-.proposal-status .action-btn:hover:not(:disabled) {
-    transform: none;
-    /* Simplified: No lift */
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    /* Subtle shadow only */
+.btn-action.warning:hover {
+    background: #f59e0b;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
 }
 
-
-/* Dashboard Wrapper and Sidebar - Simplified Active State */
-
-.proposal-status .dashboard-wrapper {
-    display: flex;
-    flex: 1;
-    min-height: calc(100vh - 140px);
-    position: relative;
-    z-index: 1;
-}
-
-.proposal-status .sidebar {
-    width: clamp(200px, 20vw, 250px);
-    background: var(--white);
-    border-right: 1px solid var(--gray-light);
-    transition: width 0.3s ease;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-
-.proposal-status .sidebar.collapsed {
-    width: 60px;
-}
-
-.proposal-status .sidebar-brand {
-    padding: 20px 16px;
-    border-bottom: 1px solid var(--gray-light);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
-}
-
-.proposal-status .sidebar-brand h2 {
-    margin: 0;
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: var(--gray-dark);
-    transition: opacity 0.3s ease;
-}
-
-.proposal-status .sidebar.collapsed .sidebar-brand h2 {
-    opacity: 0;
-    width: 0;
-    overflow: hidden;
-}
-
-.proposal-status .sidebar-nav {
-    flex: 1;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.proposal-status .sidebar-nav ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-}
-
-.proposal-status .sidebar-nav li {
-    /* Stack tightly */
-}
-
-.proposal-status .sidebar-nav li.active button {
-    background: var(--off-white);
-    /* Simple off-white for active */
-    border-right: 3px solid var(--secondary-blue);
-}
-
-.proposal-status .sidebar-nav li button {
-    width: 100%;
-    padding: 8px 16px;
-    border: none;
-    background: none;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    transition: var(--transition);
-    text-align: left;
-    color: var(--gray-dark);
-    font-size: 0.95rem;
-}
-
-.proposal-status .sidebar-nav li:not(.logout-item) button {
-    border-bottom: 1px solid var(--gray-light);
-}
-
-.proposal-status .sidebar-nav li button:hover {
-    background: var(--off-white);
-    /* Simple hover */
-}
-
-.proposal-status .nav-icon {
-    font-size: 20px;
-    color: var(--secondary-blue);
-    min-width: 20px;
-    flex-shrink: 0;
-    transition: var(--transition);
-}
-
-.proposal-status .nav-text {
-    opacity: 1;
-    transition: opacity 0.3s ease;
-    white-space: nowrap;
-    overflow: hidden;
-}
-
-.proposal-status .sidebar.collapsed .nav-text {
-    opacity: 0;
-    width: 0;
-}
-
-.proposal-status .logout-item {
-    margin-top: auto;
-    border-top: 1px solid var(--gray-light);
-}
-
-.proposal-status .logout-item button {
-    color: var(--error-red) !important;
-}
-
-.proposal-status .logout-item .nav-icon {
-    color: var(--error-red) !important;
-}
-
-.proposal-status .dashboard-main {
-    flex: 1;
-    padding: clamp(16px, 2vw, 20px);
-    overflow-y: auto;
-}
-
-
-/* Responsive Design - Simplified and Enhanced */
-
-
-/* Disable hover on touch devices */
-
-@media (hover: none) and (pointer: coarse) {
-    .proposal-status .widget-card:hover,
-    .proposal-status .welcome-section:hover,
-    .proposal-status .dropdown-item-btn:hover,
-    .proposal-status .sidebar-nav li button:hover,
-    .proposal-status .member-item:hover,
-    .proposal-status .action-btn:hover:not(:disabled) {
-        background: none;
-        transform: none;
-        box-shadow: none;
-        color: inherit;
-    }
-    .proposal-status .sidebar-nav li.active button {
-        background: var(--off-white);
-    }
-}
-
-@media (max-width: 1366px) {
-    .proposal-status .content-grid {
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    }
-    .proposal-status .sidebar {
-        width: clamp(180px, 18vw, 220px);
-    }
-}
-
+/* Responsive */
 @media (max-width: 1024px) {
-    .proposal-status .content-grid {
+
+    .info-grid,
+    .evaluation-grid {
         grid-template-columns: 1fr;
     }
-    .proposal-status .sidebar {
-        width: 220px;
-    }
-    /* Timeline on tablet: Vertical for better flow */
-    .proposal-status .MuiTimelineItem-root {
+
+    .timeline {
         flex-direction: column;
-        align-items: flex-start;
-        padding: 16px 0;
+        gap: 24px;
     }
-    .proposal-status .MuiTimelineOppositeContent-root {
-        align-items: flex-start;
-        justify-content: flex-start;
-        text-align: left;
-        padding-right: 0;
-        padding-bottom: 8px;
-        min-height: auto;
-        flex: none;
-        order: 1;
+
+    .timeline::before {
+        display: none;
     }
-    .proposal-status .MuiTimelineSeparator-root {
-        order: 2;
+
+    .timeline-step {
         flex-direction: row;
         width: 100%;
-        justify-content: flex-start;
-        margin-bottom: 8px;
     }
-    .proposal-status .MuiTimelineConnector-root {
-        height: 2px;
-        width: calc(100% - 40px);
-        transform: none;
-        top: 50%;
-        left: 20px;
-    }
-    .proposal-status .MuiTimelineContent-root {
-        order: 3;
-        padding-left: 0;
-        width: 100%;
+
+    .step-content {
+        text-align: left;
+        flex: 1;
     }
 }
 
 @media (max-width: 768px) {
-    .proposal-status .proposal-header {
-        flex-direction: column;
-        align-items: flex-start;
-        text-align: left;
-        padding: 20px;
-        gap: 16px;
+    .status-main {
+        padding: 16px;
+        padding-top: 100px;
     }
-    .proposal-status .header-branding,
-    .proposal-status .header-right {
-        justify-content: flex-start;
-        width: 100%;
-        text-align: left;
-        gap: 12px;
-    }
-    .proposal-status .header-branding {
-        flex-direction: column;
-        gap: 8px;
-        align-items: flex-start;
-    }
-    .proposal-status .welcome-section {
-        align-self: flex-end;
-    }
-    .proposal-status .badge-content {
-        flex-direction: column;
-        gap: 12px;
-    }
-    .proposal-status .status-details h2 {
-        font-size: 1.5rem;
-    }
-    .proposal-status .action-buttons {
-        flex-direction: column;
-    }
-    .proposal-status .action-btn {
-        width: 100%;
-    }
-    .proposal-status .dashboard-wrapper {
-        flex-direction: column;
-        padding-bottom: 80px;
-    }
-    .proposal-status .sidebar {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 80px;
-        border-right: none;
-        border-bottom: none;
-        border-top: 1px solid var(--gray-light);
-        background: var(--white);
-        backdrop-filter: blur(20px);
-        flex-direction: row;
-        justify-content: space-around;
-        align-items: center;
-        padding: 0 16px;
-        z-index: 100;
-        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
-    }
-    .proposal-status .sidebar.collapsed {
-        height: 70px;
-        padding: 0 12px;
-    }
-    .proposal-status .sidebar-brand {
-        display: none;
-    }
-    .proposal-status .sidebar-nav ul {
-        display: flex;
-        flex-direction: row;
-        justify-content: space-around;
-        align-items: center;
-        height: 100%;
-    }
-    .proposal-status .sidebar-nav li {
-        flex: 1;
-        max-width: 60px;
-        text-align: center;
-    }
-    .proposal-status .sidebar-nav li button {
-        padding: 12px 8px;
-        border-radius: 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        font-size: 0.8rem;
-        min-height: 60px;
-    }
-    .proposal-status .sidebar.collapsed .sidebar-nav li button {
-        gap: 2px;
-        padding: 8px 6px;
-        min-height: 50px;
-        font-size: 0.75rem;
-    }
-    .proposal-status .nav-icon {
-        font-size: 24px;
-        min-width: auto;
-    }
-    .proposal-status .sidebar.collapsed .nav-icon {
-        font-size: 20px;
-    }
-    .proposal-status .nav-text {
-        font-size: 0.75rem;
-        font-weight: 500;
-    }
-    .proposal-status .sidebar.collapsed .nav-text {
-        opacity: 0;
-        font-size: 0;
-        height: 0;
-    }
-    .proposal-status .logout-item button {
-        color: var(--error-red) !important;
-    }
-    .proposal-status .logout-item .nav-icon {
-        color: var(--error-red) !important;
-    }
-    .proposal-status .dashboard-main {
-        padding: 12px;
-        padding-bottom: 100px;
-    }
-    .proposal-status .account-dropdown {
-        position: fixed;
-        top: 100%;
-        right: 16px;
-        min-width: 280px;
-        max-width: calc(100vw - 32px);
-    }
-    /* Simplified Mobile Timeline - Vertical, clean lines */
-    .proposal-status .MuiTimelineItem-root {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 16px 0;
-        border-bottom: 1px solid var(--gray-light);
-        position: relative;
-    }
-    .proposal-status .MuiTimelineOppositeContent-root {
-        order: 1;
-        flex: none;
-        align-items: flex-start;
-        text-align: left;
-        padding: 0 0 8px 0;
-        min-height: auto;
-        width: 100%;
-    }
-    .proposal-status .MuiTimelineSeparator-root {
-        order: 2;
-        flex-direction: row;
-        width: 100%;
-        justify-content: flex-start;
-        margin-bottom: 12px;
-        padding-left: 8px;
-    }
-    .proposal-status .MuiTimelineConnector-root {
-        height: 2px;
-        width: calc(100% - 20px);
-        background: var(--gray-light);
-        margin-left: 10px;
-    }
-    .proposal-status .MuiTimelineConnector-root.completed {
-        background: var(--success-green);
-    }
-    .proposal-status .MuiTimelineDot-root {
-        order: 1;
-        margin-right: 12px;
-        border: 2px solid var(--gray-light);
-    }
-    .proposal-status .MuiTimelineDot-root.completed {
-        background: var(--success-green);
-        border-color: var(--success-green);
-    }
-    .proposal-status .MuiTimelineContent-root {
-        order: 3;
-        padding-left: 0;
-        width: 100%;
-        border-left: 2px solid var(--gray-light);
-        padding-left: 20px;
-        margin-left: -2px;
-        padding-top: 8px;
-    }
-    .proposal-status .MuiTimelineContent-root .completed {
-        border-left-color: var(--success-green);
-    }
-}
 
-@media (max-width: 480px) {
-    .proposal-status {
-        padding: 8px;
+    .status-header h2 {
+        font-size: 24px;
     }
-    .proposal-status .proposal-header {
-        padding: 16px;
-    }
-    .proposal-status .proposal-header h1 {
-        font-size: 1.5rem;
-    }
-    .proposal-status .header-icon {
-        font-size: 32px;
-    }
-    .proposal-status .widget-card {
-        padding: 16px;
-    }
-    .proposal-status .card-header h3 {
-        font-size: 1rem;
-    }
-    .proposal-status .status-details h2 {
-        font-size: 1.2rem;
-    }
-    .proposal-status .similarity-text {
-        font-size: 1.3rem;
-    }
-    .proposal-status .sidebar {
-        height: 70px;
-        padding: 0 12px;
-    }
-    .proposal-status .sidebar.collapsed {
-        height: 60px;
-        padding: 0 8px;
-    }
-    .proposal-status .sidebar.collapsed .sidebar-nav li button {
-        padding: 6px 4px;
-        min-height: 40px;
-        font-size: 0.7rem;
-    }
-    .proposal-status .nav-icon {
-        font-size: 20px;
-    }
-    .proposal-status .sidebar.collapsed .nav-icon {
-        font-size: 18px;
-    }
-    .proposal-status .nav-text {
-        font-size: 0.65rem;
-    }
-    .proposal-status .dashboard-main {
-        padding-bottom: 90px;
-    }
-    .proposal-status .sidebar.collapsed~.dashboard-main {
-        padding-bottom: 80px;
-    }
-    .proposal-status .account-dropdown {
-        min-width: 260px;
-        max-width: calc(100vw - 24px);
-        right: -8px;
-    }
-    .proposal-status .user-info {
-        padding: 12px;
-    }
-    .proposal-status .user-info h3 {
-        font-size: 1rem;
-    }
-    .proposal-status .user-info .user-id,
-    .proposal-status .user-info .user-email {
-        font-size: 0.8rem;
-    }
-    .proposal-status .content-grid {
-        gap: 16px;
-    }
-    .proposal-status .member-item {
+
+    .current-status-card {
         flex-direction: column;
         align-items: flex-start;
-        gap: 8px;
     }
-    .proposal-status .scores-table th,
-    .proposal-status .scores-table td {
-        padding: 8px;
+
+    .info-grid,
+    .evaluation-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
     }
-    /* Tight mobile timeline */
-    .proposal-status .MuiTimelineItem-root {
-        padding: 12px 0;
+
+    .score-circle {
+        width: 120px;
+        height: 120px;
     }
-    .proposal-status .MuiTimelineContent-root {
-        padding-left: 16px;
+
+    .score-inner {
+        width: 95px;
+        height: 95px;
     }
-    .proposal-status .MuiTimelineDot-root {
-        width: 10px;
-        height: 10px;
+
+    .score-value {
+        font-size: 24px;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+    }
+
+    .btn-action {
+        width: 100%;
+        justify-content: center;
     }
 }

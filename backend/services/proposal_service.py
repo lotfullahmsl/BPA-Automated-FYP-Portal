@@ -34,6 +34,9 @@ def create_or_update_proposal(group_id, data, user_id):
             proposal.methodology = data.get('methodology', proposal.methodology)
             proposal.expected_outcomes = data.get('expected_outcomes', proposal.expected_outcomes)
             proposal.domain = data.get('domain', proposal.domain)
+            proposal.keywords = data.get('keywords', proposal.keywords)
+            proposal.technologies = data.get('technologies', proposal.technologies)
+            proposal.document_path = data.get('document_path', proposal.document_path)
             proposal.status = data.get('status', proposal.status)
             proposal.updated_at = datetime.utcnow()
         else:
@@ -46,6 +49,9 @@ def create_or_update_proposal(group_id, data, user_id):
                 methodology=data.get('methodology'),
                 expected_outcomes=data.get('expected_outcomes'),
                 domain=data.get('domain'),
+                keywords=data.get('keywords'),
+                technologies=data.get('technologies'),
+                document_path=data.get('document_path'),
                 status=data.get('status', 'draft')
             )
             db.session.add(proposal)

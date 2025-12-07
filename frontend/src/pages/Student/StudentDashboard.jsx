@@ -1,541 +1,689 @@
-/**
- * Student Dashboard Page
- * Route: /student/dashboard
- * Purpose: Overview of FYP status and quick access to widgets and charts
- * Updated Header to FYP design with custom colors and single consistent logo
- * Persistent sidebar on desktop, overlay on mobile
- */
-
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Schedule, Assignment, AccessTime, Event, Notifications as NotificationIcon, Add, UploadFile, CalendarToday,
-  SupervisorAccount, Group, Timer, BarChart, PieChart, Logout, ArrowDropDown,
-  PersonOutline, Settings, Description, Book, Menu
+import {
+  AccessTime,
+  Assignment,
+  BarChart,
+  Book,
+  CheckCircle,
+  CloudUpload,
+  Dashboard, Description, Event,
+  Group,
+  Logout,
+  Menu,
+  Notifications,
+  PersonOutline,
+  Schedule,
+  Settings,
+  SupervisorAccount,
+  TrendingUp,
+  Warning
 } from '@mui/icons-material';
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
 import './StudentDashboard.css';
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState({ name: 'Muhammad Hamza' });
-  const [isLoadingUser, setIsLoadingUser] = useState(true);
-  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const [user, setUser] = useState(null);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
 
-  // Mock data (unchanged)
-  const [progress] = useState(65);
-  const [upcomingDeadlines] = useState([
-    { title: 'Proposal Submission', date: 'Dec 10, 2025', priority: 'High' },
-    { title: 'Midterm Report', date: 'Dec 15, 2025', priority: 'Medium' },
-    { title: 'Literature Review', date: 'Dec 20, 2025', priority: 'Low' },
-    { title: 'Prototype Demo', date: 'Jan 05, 2026', priority: 'High' },
-    { title: 'Final Draft', date: 'Jan 15, 2026', priority: 'High' }
-  ]);
-
-  const [todaysTasks, setTodaysTasks] = useState([
-    { title: 'Review feedback', completed: false },
-    { title: 'Update Gantt chart', completed: true },
-    { title: 'Research new references', completed: false },
-    { title: 'Prepare meeting notes', completed: false }
-  ]);
-
-  const [studyHoursThisWeek] = useState(18.5);
-  const [defenseDate] = useState('Jan 20, 2026');
-  const [supervisor] = useState({ name: 'Dr. Jane Smith', email: 'jane.smith@university.edu', office: 'Bldg A, Rm 205' });
-  const [groupMembers] = useState(['Alice Johnson', 'Bob Lee', 'Carol Wang']);
-  const [notifications] = useState([
-    { message: 'New feedback from supervisor', time: '2 hours ago', type: 'info' },
-    { message: 'Deadline approaching: Proposal', time: '1 day ago', type: 'warning' },
-    { message: 'Group meeting scheduled', time: '3 days ago', type: 'success' }
-  ]);
-
-  const [weeklyStudyHours] = useState([
-    { day: 'Mon', hours: 3.2 },
-    { day: 'Tue', hours: 4.1 },
-    { day: 'Wed', hours: 2.8 },
-    { day: 'Thu', hours: 3.5 },
-    { day: 'Fri', hours: 2.9 },
-    { day: 'Sat', hours: 1.0 },
-    { day: 'Sun', hours: 1.0 }
-  ]);
-
-  const [taskCompletion] = useState({ completed: 12, total: 20 });
-
   useEffect(() => {
-    // Load user from localStorage with fallback
+    // Load user from localStorage
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
-    setIsLoadingUser(false);
-  }, []);
 
-  useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth <= 768;
-      setIsMobile(mobile);
-      setIsSidebarOpen(false); // Closed by default on all sizes to start from left edge
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    // Fetch dashboard data
+    fetchDashboardData();
 
-  // Update current time
-  useEffect(() => {
+    // Update time
     const updateTime = () => {
       const now = new Date();
-      const timeString = now.toLocaleTimeString([], { timeStyle: 'short' });
-      setCurrentTime(timeString);
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     };
     updateTime();
-    const interval = setInterval(updateTime, 1000);
+    const interval = setInterval(updateTime, 60000);
+
     return () => clearInterval(interval);
   }, []);
 
-  const calculateCountdown = (targetDate) => {
-    const now = new Date();
-    const target = new Date(targetDate);
-    const diff = target - now;
-    if (diff < 0) return 'Defense completed!';
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    return `${days}d ${hours}h`;
+  const fetchDashboardData = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      // TODO: Replace with actual API calls
+      // For now, using mock data
+      setTimeout(() => {
+        setDashboardData({
+          fypRegistered: true,
+          groupId: 'GRP-2025-001',
+          proposalStatus: 'approved',
+          proposalTitle: 'AI-Powered Disease Diagnosis System',
+          plagiarismScore: 18,
+          overallProgress: 65,
+          defenseDate: 'Jan 20, 2026',
+          nextMeeting: { date: 'Dec 12, 2025', time: '10:00 AM', venue: 'Room A-205' },
+          supervisor: {
+            name: 'Dr. Amna Tariq',
+            email: 'amna.tariq@bahria.edu.pk',
+            office: 'Building A, Room 205'
+          },
+          groupMembers: ['Ahmed Khan', 'Sara Ali', 'Hassan Raza'],
+          todayTasks: [
+            { title: 'Complete Chapter 3 documentation', completed: false },
+            { title: 'Push code to GitHub', completed: true },
+            { title: 'Prepare meeting agenda', completed: false },
+            { title: 'Update logbook entry', completed: false }
+          ],
+          upcomingDeadlines: [
+            { title: 'Logbook Entry Due', date: 'Dec 15, 2025', priority: 'high' },
+            { title: 'Progress Report', date: 'Dec 20, 2025', priority: 'medium' },
+            { title: 'Code Review Meeting', date: 'Dec 22, 2025', priority: 'low' },
+            { title: 'Midterm Defense', date: 'Jan 10, 2026', priority: 'high' },
+            { title: 'Final Documentation', date: 'Jan 15, 2026', priority: 'medium' }
+          ],
+          recentActivities: [
+            { message: 'Supervisor approved logbook entry', time: '2 hours ago', type: 'success' },
+            { message: 'New feedback on proposal', time: '1 day ago', type: 'info' },
+            { message: 'Defense date confirmed', time: '3 days ago', type: 'success' }
+          ],
+          stats: {
+            totalMeetings: 12,
+            completedMilestones: 8,
+            totalMilestones: 12,
+            githubCommits: 145,
+            logbookEntries: 15,
+            studyHoursThisWeek: 18.5,
+            studyHoursTarget: 20
+          },
+          weeklyStudyHours: [
+            { day: 'Mon', hours: 3.2 },
+            { day: 'Tue', hours: 4.1 },
+            { day: 'Wed', hours: 2.8 },
+            { day: 'Thu', hours: 3.5 },
+            { day: 'Fri', hours: 2.9 },
+            { day: 'Sat', hours: 1.0 },
+            { day: 'Sun', hours: 1.0 }
+          ]
+        });
+        setIsLoading(false);
+      }, 1000);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+      setIsLoading(false);
+    }
   };
-
-  const [countdown, setCountdown] = useState('');
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCountdown(calculateCountdown(defenseDate));
-    }, 1000 * 60 * 60);
-    return () => clearInterval(interval);
-  }, [defenseDate]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (showAccountDropdown && !event.target.closest('.account-section')) {
-        setShowAccountDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showAccountDropdown]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    localStorage.removeItem('rememberMe');
     navigate('/login');
   };
 
-  const toggleTask = (index) => {
-    const updatedTasks = [...todaysTasks];
-    updatedTasks[index].completed = !updatedTasks[index].completed;
-    setTodaysTasks(updatedTasks);
+  const getPriorityColor = (priority) => {
+    switch (priority) {
+      case 'high': return 'var(--error-red)';
+      case 'medium': return 'var(--warning-yellow)';
+      case 'low': return 'var(--success-green)';
+      default: return 'var(--gray-medium)';
+    }
   };
 
-  const handleAddTask = () => {
-    navigate('/student/tasks/add');
-    setShowAccountDropdown(false);
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'approved': return 'var(--success-green)';
+      case 'pending': return 'var(--warning-yellow)';
+      case 'rejected': return 'var(--error-red)';
+      default: return 'var(--gray-medium)';
+    }
   };
 
-  const handleSubmitDocument = () => {
-    navigate('/student/proposal/submit');
-    setShowAccountDropdown(false);
-  };
-
-  const handleProposalStatus = () => {
-    navigate('/student/proposal/status');
-    setShowAccountDropdown(false);
-  };
-
-  const handleLogbook = () => {
-    navigate('/student/logbook');
-    setShowAccountDropdown(false);
-  };
-
-  const handleDefense = () => {
-    navigate('/student/defense');
-    setShowAccountDropdown(false);
-  };
-
-  const handleDocuments = () => {
-    navigate('/student/documents');
-    setShowAccountDropdown(false);
-  };
-
-  const handleProgress = () => {
-    navigate('/student/progress');
-    setShowAccountDropdown(false);
-  };
-
-  const handleViewSchedule = () => {
-    navigate('/student/schedule');
-    setShowAccountDropdown(false);
-  };
-
-  const handleProfile = () => {
-    navigate('/student/profile');
-    setShowAccountDropdown(false);
-  };
-
-  const handleSettings = () => {
-    // TODO: Navigate to settings page if implemented
-    alert('App settings');
-    setShowAccountDropdown(false);
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } }
-  };
-
-  const widgetVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { type: 'spring', stiffness: 120, damping: 12 } }
-  };
-
-  const dropdownVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: -10 },
-    visible: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } }
-  };
-
-  if (isLoadingUser) {
+  if (isLoading) {
     return (
-      <div className="student-dashboard">
-        <div className="loading-skeleton">
-          <div className="skeleton-header"></div>
-          <div className="skeleton-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="skeleton-card"></div>
-            ))}
-          </div>
-        </div>
+      <div className="dashboard-loading">
+        <div className="spinner"></div>
+        <p>Loading dashboard...</p>
       </div>
     );
   }
 
   return (
     <div className="student-dashboard">
-      {/* FYP-style Header with Custom Colors and Single Logo */}
-      <header className="fyp-header">
+      {/* Header */}
+      <header className="dashboard-header">
         <div className="header-left">
-          <img src={universityLogo} alt="Bahria University" className="header-logo" />
-          <span className="university-name">Bahria University</span>
           <motion.button
             className="sidebar-toggle"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            <Menu className="toggle-icon" />
+            <Menu />
           </motion.button>
+          <div className="header-branding">
+            <img src={universityLogo} alt="Bahria University" className="header-logo" />
+            <span className="university-name">Bahria University</span>
+          </div>
         </div>
+
         <div className="header-center">
           <h1>Final Year Project</h1>
         </div>
+
         <div className="header-right">
-          <div className="time-container">
-            <div className="time-circle">
-              <span className="current-time">{currentTime}</span>
-            </div>
+          <div className="time-display">
+            <AccessTime className="time-icon" />
+            <span>{currentTime}</span>
           </div>
+
           <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <NotificationIcon />
+            <Notifications />
+            <span className="notification-badge">3</span>
           </motion.button>
+
           <div className="account-section">
             <motion.button
               className="account-btn"
               onClick={() => setShowAccountDropdown(!showAccountDropdown)}
               whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              title="Account Menu"
             >
-              <span className="user-name">{user.name}</span>
-              <ArrowDropDown className={`arrow-icon ${showAccountDropdown ? 'rotated' : ''}`} />
+              <PersonOutline />
             </motion.button>
-            <AnimatePresence>
-              {showAccountDropdown && (
-                <motion.div 
-                  className="account-dropdown" 
-                  variants={dropdownVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="hidden"
-                >
-                  <div className="dropdown-header">
-                    <h4>Account</h4>
-                  </div>
-                  <div className="dropdown-item">
-                    <PersonOutline className="item-icon" />
-                    <span>Student: {user.name}</span>
-                  </div>
-                  <div className="dropdown-item">
-                    <SupervisorAccount className="item-icon" />
-                    <span>Supervisor: {supervisor.name}</span>
-                  </div>
-                  <div className="dropdown-section">
-                    <motion.button 
-                      className="dropdown-item-btn" 
-                      onClick={handleProfile}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <PersonOutline className="item-icon" /> Profile
-                    </motion.button>
-                    <motion.button 
-                      className="dropdown-item-btn" 
-                      onClick={handleSettings}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Settings className="item-icon" /> Settings
-                    </motion.button>
-                    <motion.button 
-                      className="dropdown-item-btn logout-item" 
-                      onClick={handleLogout}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Logout className="item-icon" /> Logout
-                    </motion.button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+
+            {showAccountDropdown && (
+              <motion.div
+                className="account-dropdown"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <button onClick={() => navigate('/student/profile')}>
+                  <PersonOutline /> Profile
+                </button>
+                <button onClick={() => navigate('/student/settings')}>
+                  <Settings /> Settings
+                </button>
+                <button onClick={handleLogout} className="logout-btn">
+                  <Logout /> Logout
+                </button>
+              </motion.div>
+            )}
           </div>
         </div>
       </header>
 
-      <div className="dashboard-wrapper">
-        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-          <div className="sidebar-brand">
-            <h2>Bahria University</h2>
+      {/* Sidebar */}
+      <aside className={`dashboard-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">
+            <PersonOutline />
           </div>
-          <nav className="sidebar-nav">
-            <ul>
-              <li>
-                <button onClick={handleAddTask}>
-                  <Add className="nav-icon" />
-                  <span className="nav-text">Add Task</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleSubmitDocument}>
-                  <UploadFile className="nav-icon" />
-                  <span className="nav-text">Submit Document</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleProposalStatus}>
-                  <Description className="nav-icon" />
-                  <span className="nav-text">Proposal Status</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleLogbook}>
-                  <Book className="nav-icon" />
-                  <span className="nav-text">Logbook</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleDefense}>
-                  <Event className="nav-icon" />
-                  <span className="nav-text">Defense Schedule</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleDocuments}>
-                  <Description className="nav-icon" />
-                  <span className="nav-text">Documents</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleProgress}>
-                  <BarChart className="nav-icon" />
-                  <span className="nav-text">Progress</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleViewSchedule}>
-                  <CalendarToday className="nav-icon" />
-                  <span className="nav-text">View Schedule</span>
-                </button>
-              </li>
-              <li className="logout-item">
-                <button onClick={handleLogout}>
-                  <Logout className="nav-icon" />
-                  <span className="nav-text">Logout</span>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </aside>
-        {isSidebarOpen && isMobile && (
-          <div 
-            className={`sidebar-overlay ${isSidebarOpen ? 'open' : ''}`} 
-            onClick={() => setIsSidebarOpen(false)}
-          />
-        )}
-        <main className="dashboard-main">
-          <motion.div 
-            className="dashboard-grid" 
-            variants={containerVariants} 
-            initial="hidden" 
-            animate="visible"
+          <div className="profile-info">
+            <h3>{user?.first_name} {user?.last_name}</h3>
+            <p>{user?.email}</p>
+            <span className="profile-role">Student</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          <button className="nav-item active" onClick={() => navigate('/student/dashboard')}>
+            <Dashboard /> <span>Dashboard</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/submit')}>
+            <CloudUpload /> <span>Submit Proposal</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/status')}>
+            <Description /> <span>Proposal Status</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/logbook')}>
+            <Book /> <span>Logbook</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/defense')}>
+            <Event /> <span>Defense</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/documents')}>
+            <Description /> <span>Documents</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/progress')}>
+            <BarChart /> <span>Progress</span>
+          </button>
+        </nav>
+      </aside>
+
+      {isSidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setIsSidebarOpen(false)} />
+      )}
+
+      {/* Main Content */}
+      <main className="dashboard-main">
+        <div className="dashboard-welcome">
+          <h2>Welcome back, {user?.first_name}!</h2>
+          <p>Here's your FYP progress overview</p>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="stats-grid">
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
           >
-            <motion.div className="widget-card progress-card" variants={widgetVariants}>
-              <div className="card-header">
-                <BarChart className="card-icon" />
-                <h3>Overall Progress</h3>
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F6, #60A5FA)' }}>
+              <Description />
+            </div>
+            <div className="stat-content">
+              <h3>Proposal Status</h3>
+              <p className="stat-value" style={{ color: getStatusColor(dashboardData?.proposalStatus) }}>
+                {dashboardData?.proposalStatus?.toUpperCase()}
+              </p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
+              <TrendingUp />
+            </div>
+            <div className="stat-content">
+              <h3>Overall Progress</h3>
+              <p className="stat-value">{dashboardData?.overallProgress}%</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B, #FBBF24)' }}>
+              <Event />
+            </div>
+            <div className="stat-content">
+              <h3>Defense Date</h3>
+              <p className="stat-value">{dashboardData?.defenseDate}</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+          >
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #8B5CF6, #A78BFA)' }}>
+              <Assignment />
+            </div>
+            <div className="stat-content">
+              <h3>Milestones</h3>
+              <p className="stat-value">{dashboardData?.stats.completedMilestones}/{dashboardData?.stats.totalMilestones}</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EC4899, #F472B6)' }}>
+              <Book />
+            </div>
+            <div className="stat-content">
+              <h3>Logbook Entries</h3>
+              <p className="stat-value">{dashboardData?.stats.logbookEntries}</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+          >
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #14B8A6, #5EEAD4)' }}>
+              <SupervisorAccount />
+            </div>
+            <div className="stat-content">
+              <h3>Total Meetings</h3>
+              <p className="stat-value">{dashboardData?.stats.totalMeetings}</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+          >
+            <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #6366F1, #818CF8)' }}>
+              <TrendingUp />
+            </div>
+            <div className="stat-content">
+              <h3>GitHub Commits</h3>
+              <p className="stat-value">{dashboardData?.stats.githubCommits}</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="stat-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+          >
+            <div className="stat-icon" style={{
+              background: dashboardData?.plagiarismScore < 20
+                ? 'linear-gradient(135deg, #10B981, #34D399)'
+                : 'linear-gradient(135deg, #F59E0B, #FBBF24)'
+            }}>
+              <CheckCircle />
+            </div>
+            <div className="stat-content">
+              <h3>Plagiarism Score</h3>
+              <p className="stat-value" style={{
+                color: dashboardData?.plagiarismScore < 20 ? 'var(--success-green)' : 'var(--warning-yellow)'
+              }}>
+                {dashboardData?.plagiarismScore}%
+              </p>
+            </div>
+          </motion.div>
+
+        </div>
+
+        {/* Main Grid */}
+        <div className="dashboard-grid">
+          {/* Progress Chart */}
+          <motion.div
+            className="dashboard-card progress-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            <div className="card-header">
+              <h3><BarChart /> Project Progress</h3>
+            </div>
+            <div className="card-body">
+              <div className="progress-circle-container">
+                <svg className="progress-circle" viewBox="0 0 200 200">
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="80"
+                    fill="none"
+                    stroke="var(--gray-light)"
+                    strokeWidth="20"
+                  />
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="80"
+                    fill="none"
+                    stroke="var(--secondary-blue)"
+                    strokeWidth="20"
+                    strokeDasharray={`${dashboardData?.overallProgress * 5.03} 502.4`}
+                    strokeLinecap="round"
+                    transform="rotate(-90 100 100)"
+                  />
+                  <text x="100" y="100" textAnchor="middle" dy="7" className="progress-text">
+                    {dashboardData?.overallProgress}%
+                  </text>
+                </svg>
               </div>
-              <div className="progress-circle">
-                <div className="progress-value">{progress}%</div>
-                <div className="progress-bg">
-                  <div 
-                    className="progress-fill" 
-                    style={{ 
-                      background: `conic-gradient(var(--secondary-blue) ${progress * 3.6}deg, var(--gray-light) 0deg)` 
-                    }}
-                  ></div>
+              <div className="progress-stats">
+                <div className="progress-stat-item">
+                  <span className="stat-label">Meetings</span>
+                  <span className="stat-number">{dashboardData?.stats.totalMeetings}</span>
+                </div>
+                <div className="progress-stat-item">
+                  <span className="stat-label">Commits</span>
+                  <span className="stat-number">{dashboardData?.stats.githubCommits}</span>
                 </div>
               </div>
-              <p className="progress-label">Completed milestones</p>
-            </motion.div>
+            </div>
+          </motion.div>
 
-            <motion.div className="widget-card deadlines-card" variants={widgetVariants}>
-              <div className="card-header">
-                <Event className="card-icon" />
-                <h3>Upcoming Deadlines</h3>
-              </div>
-              <ul className="deadlines-list">
-                {upcomingDeadlines.slice(0, 5).map((deadline, index) => (
-                  <li key={index} className={`deadline-item ${deadline.priority.toLowerCase()}`}>
-                    <span className="deadline-title">{deadline.title}</span>
-                    <span className="deadline-date">{deadline.date}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-
-            <motion.div className="widget-card tasks-card" variants={widgetVariants}>
-              <div className="card-header">
-                <Assignment className="card-icon" />
-                <h3>Today's Tasks</h3>
-              </div>
+          {/* Today's Tasks */}
+          <motion.div
+            className="dashboard-card tasks-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+          >
+            <div className="card-header">
+              <h3><Assignment /> Today's Tasks</h3>
+            </div>
+            <div className="card-body">
               <ul className="tasks-list">
-                {todaysTasks.slice(0, 5).map((task, index) => (
-                  <li key={index} className={task.completed ? 'completed' : ''} onClick={() => toggleTask(index)}>
+                {dashboardData?.todayTasks.map((task, index) => (
+                  <li key={index} className={`task-item ${task.completed ? 'completed' : ''}`}>
                     <input type="checkbox" checked={task.completed} readOnly />
                     <span>{task.title}</span>
                   </li>
                 ))}
               </ul>
-            </motion.div>
+            </div>
+          </motion.div>
 
-            <motion.div className="widget-card study-hours-card" variants={widgetVariants}>
-              <div className="card-header">
-                <AccessTime className="card-icon" />
-                <h3>Study Hours This Week</h3>
+          {/* Next Meeting */}
+          <motion.div
+            className="dashboard-card meeting-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.65 }}
+          >
+            <div className="card-header">
+              <h3><Event /> Next Meeting</h3>
+            </div>
+            <div className="card-body">
+              <div className="meeting-info">
+                <div className="meeting-detail">
+                  <span className="meeting-label">Date</span>
+                  <span className="meeting-value">{dashboardData?.nextMeeting.date}</span>
+                </div>
+                <div className="meeting-detail">
+                  <span className="meeting-label">Time</span>
+                  <span className="meeting-value">{dashboardData?.nextMeeting.time}</span>
+                </div>
+                <div className="meeting-detail">
+                  <span className="meeting-label">Venue</span>
+                  <span className="meeting-value">{dashboardData?.nextMeeting.venue}</span>
+                </div>
+                <button className="btn-meeting">Join Meeting</button>
               </div>
-              <div className="hours-value">{studyHoursThisWeek}h</div>
-              <p className="hours-label">Target: 20h</p>
-            </motion.div>
+            </div>
+          </motion.div>
 
-            <motion.div className="widget-card countdown-card" variants={widgetVariants}>
-              <div className="card-header">
-                <Timer className="card-icon" />
-                <h3>Defense Countdown</h3>
+          {/* Proposal Info */}
+          <motion.div
+            className="dashboard-card proposal-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+          >
+            <div className="card-header">
+              <h3><Description /> Proposal Information</h3>
+            </div>
+            <div className="card-body">
+              <div className="proposal-info">
+                <div className="proposal-detail">
+                  <span className="proposal-label">Title</span>
+                  <span className="proposal-value">{dashboardData?.proposalTitle}</span>
+                </div>
+                <div className="proposal-detail">
+                  <span className="proposal-label">Group ID</span>
+                  <span className="proposal-value">{dashboardData?.groupId}</span>
+                </div>
+                <div className="proposal-detail">
+                  <span className="proposal-label">Plagiarism Score</span>
+                  <span className="proposal-value" style={{
+                    color: dashboardData?.plagiarismScore < 20 ? 'var(--success-green)' : 'var(--warning-yellow)'
+                  }}>
+                    {dashboardData?.plagiarismScore}%
+                  </span>
+                </div>
+                <div className="proposal-detail">
+                  <span className="proposal-label">Status</span>
+                  <span className="proposal-badge" style={{
+                    background: getStatusColor(dashboardData?.proposalStatus)
+                  }}>
+                    {dashboardData?.proposalStatus?.toUpperCase()}
+                  </span>
+                </div>
               </div>
-              <div className="countdown-value">{countdown}</div>
-              <p className="countdown-label">Scheduled for {defenseDate}</p>
-            </motion.div>
+            </div>
+          </motion.div>
 
-            <motion.div className="widget-card supervisor-card" variants={widgetVariants}>
-              <div className="card-header">
-                <SupervisorAccount className="card-icon" />
-                <h3>Supervisor</h3>
-              </div>
-              <p className="supervisor-name">{supervisor.name}</p>
-              <p className="supervisor-email">{supervisor.email}</p>
-              <p className="supervisor-office">{supervisor.office}</p>
-            </motion.div>
-
-            <motion.div className="widget-card group-card" variants={widgetVariants}>
-              <div className="card-header">
-                <Group className="card-icon" />
-                <h3>Group Members</h3>
-              </div>
-              <ul className="group-list">
-                {groupMembers.map((member, index) => (
-                  <li key={index}>{member}</li>
-                ))}
-              </ul>
-            </motion.div>
-
-            <motion.div className="widget-card notifications-card" variants={widgetVariants}>
-              <div className="card-header">
-                <NotificationIcon className="card-icon" />
-                <h3>Recent Notifications</h3>
-              </div>
-              <ul className="notifications-list">
-                {notifications.map((notif, index) => (
-                  <li key={index} className={`notif-item ${notif.type}`}>
-                    <span className="notif-message">{notif.message}</span>
-                    <span className="notif-time">{notif.time}</span>
+          {/* Upcoming Deadlines */}
+          <motion.div
+            className="dashboard-card deadlines-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.75 }}
+          >
+            <div className="card-header">
+              <h3><Schedule /> Upcoming Deadlines</h3>
+            </div>
+            <div className="card-body">
+              <ul className="deadlines-list">
+                {dashboardData?.upcomingDeadlines.map((deadline, index) => (
+                  <li key={index} className="deadline-item">
+                    <div className="deadline-info">
+                      <span className="deadline-title">{deadline.title}</span>
+                      <span className="deadline-date">{deadline.date}</span>
+                    </div>
+                    <span
+                      className="deadline-priority"
+                      style={{ background: getPriorityColor(deadline.priority) }}
+                    >
+                      {deadline.priority}
+                    </span>
                   </li>
                 ))}
               </ul>
-            </motion.div>
-
-            <motion.div className="widget-card chart-card" variants={widgetVariants}>
-              <div className="card-header">
-                <AccessTime className="card-icon" />
-                <h3>Weekly Study Hours</h3>
-              </div>
-              <div className="bar-chart-mock">
-                <div className="chart-bars">
-                  {weeklyStudyHours.map((day, index) => (
-                    <div key={index} className="bar-container">
-                      <div 
-                        className="bar" 
-                        style={{ height: `${(day.hours / 5) * 100}%` }}
-                        data-hours={day.hours}
-                      ></div>
-                      <span className="bar-label">{day.day}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div className="widget-card chart-card" variants={widgetVariants}>
-              <div className="card-header">
-                <Assignment className="card-icon" />
-                <h3>Task Completion</h3>
-              </div>
-              <div className="pie-chart-mock">
-                <div className="pie-bg">
-                  <div 
-                    className="pie-fill" 
-                    style={{ 
-                      background: `conic-gradient(var(--success-green) ${taskCompletion.completed / taskCompletion.total * 360}deg, var(--gray-light) 0deg)` 
-                    }}
-                  >
-                    <div className="pie-center">
-                      <span>{Math.round((taskCompletion.completed / taskCompletion.total) * 100)}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p className="chart-label">{taskCompletion.completed}/{taskCompletion.total} tasks</p>
-            </motion.div>
+            </div>
           </motion.div>
-        </main>
-      </div>
+
+          {/* Supervisor Info */}
+          <motion.div
+            className="dashboard-card supervisor-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 }}
+          >
+            <div className="card-header">
+              <h3><SupervisorAccount /> Supervisor</h3>
+            </div>
+            <div className="card-body">
+              <div className="supervisor-info">
+                <div className="supervisor-avatar">
+                  <SupervisorAccount />
+                </div>
+                <div className="supervisor-details">
+                  <h4>{dashboardData?.supervisor.name}</h4>
+                  <p className="supervisor-email">{dashboardData?.supervisor.email}</p>
+                  <p className="supervisor-office">{dashboardData?.supervisor.office}</p>
+                  <button className="btn-contact">Contact Supervisor</button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Group Members */}
+          <motion.div
+            className="dashboard-card group-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+          >
+            <div className="card-header">
+              <h3><Group /> Group Members</h3>
+            </div>
+            <div className="card-body">
+              <ul className="group-list">
+                {dashboardData?.groupMembers.map((member, index) => (
+                  <li key={index} className="group-member">
+                    <div className="member-avatar">
+                      <PersonOutline />
+                    </div>
+                    <span className="member-name">{member}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+
+          {/* Recent Activity */}
+          <motion.div
+            className="dashboard-card activity-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.9 }}
+          >
+            <div className="card-header">
+              <h3><Notifications /> Recent Activity</h3>
+            </div>
+            <div className="card-body">
+              <ul className="activity-list">
+                {dashboardData?.recentActivities.map((activity, index) => (
+                  <li key={index} className={`activity-item ${activity.type}`}>
+                    <div className="activity-icon">
+                      {activity.type === 'success' && <CheckCircle />}
+                      {activity.type === 'info' && <Notifications />}
+                      {activity.type === 'warning' && <Warning />}
+                    </div>
+                    <div className="activity-content">
+                      <p className="activity-message">{activity.message}</p>
+                      <span className="activity-time">{activity.time}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+
+          {/* Quick Actions */}
+          <motion.div
+            className="dashboard-card actions-card"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.0 }}
+          >
+            <div className="card-header">
+              <h3>Quick Actions</h3>
+            </div>
+            <div className="card-body">
+              <div className="actions-grid">
+                <button className="action-btn" onClick={() => navigate('/student/logbook')}>
+                  <Book />
+                  <span>Add Logbook Entry</span>
+                </button>
+                <button className="action-btn" onClick={() => navigate('/student/documents')}>
+                  <CloudUpload />
+                  <span>Upload Document</span>
+                </button>
+                <button className="action-btn" onClick={() => navigate('/student/progress')}>
+                  <BarChart />
+                  <span>View Progress</span>
+                </button>
+                <button className="action-btn" onClick={() => navigate('/student/defense')}>
+                  <Event />
+                  <span>Defense Details</span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </main>
     </div>
   );
 };

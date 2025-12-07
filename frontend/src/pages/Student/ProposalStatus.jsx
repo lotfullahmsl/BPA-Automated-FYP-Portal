@@ -1,455 +1,460 @@
-/**
- * Proposal Status Page
- * Route: /student/proposal/status
- * Purpose: Track proposal evaluation and approval status
- */
-
-// In ProposalStatus.jsx - FIXED imports (top of file)
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion'; // Re-added if needed for animations
-import { 
-  Timeline, TimelineItem, TimelineOppositeContent, TimelineSeparator, 
-  TimelineConnector, TimelineContent, TimelineDot 
-} from '@mui/lab';
-import { 
-  CheckCircle, Schedule, Description as DraftIcon, CloudDownload, Visibility, Edit,  // FIXED: Use 'Description' as 'DraftIcon' (standard MUI icon)
-  Person, Dashboard as DashboardIcon, Description as DescriptionIcon, Logout, 
-  PersonOutline, Settings, Warning, Error as ErrorIcon, Info as InfoIcon
+import {
+  AccessTime,
+  BarChart, Book,
+  CheckCircle, Close, CloudDownload, Dashboard, Description,
+  Edit, Event, Logout, Menu, Notifications, PersonOutline, Settings,
+  Timeline as TimelineIcon, Visibility, Warning
 } from '@mui/icons-material';
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import universityLogo from '../../assets/university-logo.png';
 import './ProposalStatus.css';
 
 const ProposalStatus = () => {
   const navigate = useNavigate();
-  // FIX: Initialize user state with localStorage load directly (avoids setState in useEffect)
-  const [user] = useState(() => {
-    const storedUser = localStorage.getItem('user');
-    return storedUser ? JSON.parse(storedUser) : { name: 'MUHAMMAD HAMZA', id: '01-131232-057', email: '01-131232-057@student.bahria.edu.pk' };
-  });
+  const [user, setUser] = useState(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [currentTime, setCurrentTime] = useState('');
 
-  // Mock proposal data
-  const [proposal, setProposal] = useState({
-    id: 'PROP-1734567890',
-    title: 'AI-Powered Predictive Maintenance System for Industrial IoT',
-    submissionDate: '2025-11-15',
-    deadline: '2025-12-31',
-    status: 'Under Review', // Draft, Submitted, Under Review, Evaluated, Approved, Rejected
-    similarityPercentage: 8.5,
-    panelMembers: [
-      { name: 'Dr. Ahmed Khan', role: 'Supervisor', status: 'Pending' },
-      { name: 'Prof. Sara Ali', role: 'Evaluator 1', status: 'Completed' },
-      { name: 'Dr. Bilal Ahmed', role: 'Evaluator 2', status: 'Pending' }
-    ],
-    scores: [
-      { criteria: 'Originality', score: 8.5, max: 10 },
-      { criteria: 'Feasibility', score: 7.8, max: 10 },
-      { criteria: 'Innovation', score: 9.0, max: 10 },
-      { criteria: 'Clarity', score: 8.2, max: 10 }
+  // Mock proposal data - will be replaced with API call
+  const [proposal] = useState({
+    proposal_id: 1,
+    title: 'AI-Powered Disease Diagnosis System',
+    domain: 'Artificial Intelligence',
+    status: 'under_review',
+    submission_date: '2024-11-15T10:30:00',
+    deadline: '2024-12-15',
+    revision_count: 0,
+    keywords: ['AI', 'Healthcare', 'Machine Learning', 'Diagnosis'],
+    technologies: ['Python', 'TensorFlow', 'React', 'Flask'],
+    plagiarism_score: 8.5,
+    evaluations: [
+      {
+        evaluator_name: 'Dr. Ayesha Khan',
+        evaluator_role: 'Panel Member',
+        status: 'completed',
+        problem_clarity_score: 18,
+        objectives_clarity_score: 14,
+        methodology_soundness_score: 22,
+        innovation_feasibility_score: 18,
+        literature_review_score: 9,
+        presentation_quality_score: 9,
+        total_score: 90,
+        recommendation: 'approve',
+        comments: 'Excellent proposal with clear objectives and sound methodology.',
+        evaluated_at: '2024-11-20T14:30:00'
+      },
+      {
+        evaluator_name: 'Dr. Bilal Ahmed',
+        evaluator_role: 'Panel Member',
+        status: 'pending',
+        total_score: null
+      },
+      {
+        evaluator_name: 'Dr. Fatima Ali',
+        evaluator_role: 'Panel Member',
+        status: 'pending',
+        total_score: null
+      }
     ],
     comments: [
-      { author: 'Prof. Sara Ali', date: '2025-11-20', text: 'Strong methodology section, but expand on ethical considerations.' },
-      { author: 'System', date: '2025-11-15', text: 'Initial plagiarism check completed.' }
-    ],
-    requiresRevision: false
+      {
+        user_name: 'Dr. Ayesha Khan',
+        comment_text: 'Strong methodology section. Consider expanding the literature review.',
+        created_at: '2024-11-20T14:30:00'
+      },
+      {
+        user_name: 'System',
+        comment_text: 'Plagiarism check completed. Similarity score: 8.5%',
+        created_at: '2024-11-15T10:35:00'
+      }
+    ]
   });
 
-  // Close dropdown on outside click
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (showAccountDropdown && !event.target.closest('.welcome-section')) {
-        setShowAccountDropdown(false);
-      }
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showAccountDropdown]);
+    updateTime();
+    const interval = setInterval(updateTime, 60000);
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Approved': return 'var(--success-green)';
-      case 'Under Review':
-      case 'Revision Required': return 'var(--warning-yellow)';
-      case 'Rejected': return 'var(--error-red)';
-      case 'Submitted': return 'var(--secondary-blue)';
-      case 'Draft': return 'var(--gray-medium)';
-      default: return 'var(--gray-medium)';
-    }
-  };
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case 'Approved': return <CheckCircle />;
-      case 'Under Review': return <Schedule />;
-      case 'Submitted': return <InfoIcon />;
-      case 'Draft': return <DraftIcon />;
-      case 'Rejected': return <ErrorIcon />;
-      default: return <InfoIcon />;
-    }
-  };
-
-  const handleDownloadPDF = () => {
-    // Mock download
-    alert('Downloading PDF...');
-  };
-
-  const handleViewReport = () => {
-    // Mock view
-    alert('Opening plagiarism report...');
-  };
-
-  const handleSubmitRevision = () => {
-    // Mock revision
-    alert('Redirecting to revision submission...');
-    navigate('/student/proposal/revise');
-  };
-
-  const goToDashboard = () => {
-    navigate('/student/dashboard');
-  };
+    return () => clearInterval(interval);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    localStorage.removeItem('rememberMe');
     navigate('/login');
   };
 
-  const handleAccountClick = () => {
-    setShowAccountDropdown(!showAccountDropdown);
+  const getStatusInfo = (status) => {
+    const statusMap = {
+      draft: { label: 'Draft', color: '#6c757d', icon: <Description /> },
+      submitted: { label: 'Submitted', color: '#3B82F6', icon: <CheckCircle /> },
+      under_review: { label: 'Under Review', color: '#ffc107', icon: <TimelineIcon /> },
+      approved: { label: 'Approved', color: '#10b981', icon: <CheckCircle /> },
+      rejected: { label: 'Rejected', color: '#ef4444', icon: <Close /> },
+      revision_required: { label: 'Revision Required', color: '#f59e0b', icon: <Edit /> }
+    };
+    return statusMap[status] || statusMap.draft;
   };
 
-  const dropdownVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: -10 },
-    visible: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } }
-  };
+  const statusInfo = getStatusInfo(proposal.status);
 
   const timelineSteps = [
-    { step: 1, label: 'Draft', description: 'Saved as draft', date: '2025-11-10', completed: true },
-    { step: 2, label: 'Submitted', description: 'Proposal submitted', date: '2025-11-15', completed: true },
-    { step: 3, label: 'Under Review', description: 'Assigned to panel', date: '2025-11-16', completed: true },
-    { step: 4, label: 'Evaluated', description: 'Panel evaluation in progress', date: '-', completed: false },
-    { step: 5, label: proposal.status === 'Approved' ? 'Approved' : proposal.status === 'Rejected' ? 'Rejected' : 'Decision Pending', 
-      description: proposal.status === 'Approved' ? 'Proposal approved' : proposal.status === 'Rejected' ? 'Proposal rejected' : 'Awaiting final decision', 
-      date: '-', completed: proposal.status === 'Approved' || proposal.status === 'Rejected' }
+    { label: 'Draft', status: 'completed', date: '2024-11-10' },
+    { label: 'Submitted', status: 'completed', date: proposal.submission_date?.split('T')[0] },
+    { label: 'Under Review', status: proposal.status === 'under_review' || proposal.status === 'approved' || proposal.status === 'rejected' ? 'completed' : 'pending', date: '2024-11-16' },
+    { label: 'Evaluated', status: proposal.evaluations.every(e => e.status === 'completed') ? 'completed' : 'pending', date: proposal.evaluations.some(e => e.evaluated_at) ? proposal.evaluations.find(e => e.evaluated_at)?.evaluated_at.split('T')[0] : '-' },
+    { label: proposal.status === 'approved' ? 'Approved' : proposal.status === 'rejected' ? 'Rejected' : 'Decision Pending', status: proposal.status === 'approved' || proposal.status === 'rejected' ? 'completed' : 'pending', date: proposal.status === 'approved' || proposal.status === 'rejected' ? '2024-11-25' : '-' }
   ];
 
+  const completedEvaluations = proposal.evaluations.filter(e => e.status === 'completed');
+  const averageScore = completedEvaluations.length > 0
+    ? (completedEvaluations.reduce((sum, e) => sum + (e.total_score || 0), 0) / completedEvaluations.length).toFixed(1)
+    : 'N/A';
+
   return (
-    <div className="proposal-status">
-      {/* Enhanced Professional Header */}
-      <header className="proposal-header widget-card">
-        <div className="header-branding">
-          <div className="branding-text">
-            <h1>Proposal Status Tracker</h1>
-            <p className="subtitle">Monitor your FYP proposal's evaluation journey and receive timely updates from the panel.</p>
+    <div className="proposal-status-page">
+      {/* Header - Same as Dashboard */}
+      <header className="dashboard-header">
+        <div className="header-left">
+          <motion.button
+            className="sidebar-toggle"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <Menu />
+          </motion.button>
+          <div className="header-branding">
+            <img src={universityLogo} alt="Bahria University" className="header-logo" />
+            <span className="university-name">Bahria University</span>
           </div>
         </div>
+
+        <div className="header-center">
+          <h1>Final Year Project</h1>
+        </div>
+
         <div className="header-right">
-          <div className="welcome-section" onClick={handleAccountClick}>
-            <Person className="header-icon" />
+          <div className="time-display">
+            <AccessTime className="time-icon" />
+            <span>{currentTime}</span>
           </div>
-          <AnimatePresence>
+
+          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
+            <Notifications />
+            <span className="notification-badge">3</span>
+          </motion.button>
+
+          <div className="account-section">
+            <motion.button
+              className="account-btn"
+              onClick={() => setShowAccountDropdown(!showAccountDropdown)}
+              whileHover={{ scale: 1.05 }}
+              title="Account Menu"
+            >
+              <PersonOutline />
+            </motion.button>
+
             {showAccountDropdown && (
-              <motion.div 
-                className="account-dropdown" 
-                variants={dropdownVariants}
-                initial="hidden"
-                animate="visible"
-                exit="hidden"
+              <motion.div
+                className="account-dropdown"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
               >
-                <div className="user-info">
-                  <h3>{user.name}</h3>
-                  <p className="user-id">{user.id}</p>
-                  <p className="user-email">{user.email}</p>
-                </div>
-                <div className="dropdown-section">
-                  <motion.button 
-                    className="dropdown-item-btn" 
-                    onClick={() => { alert('Profile settings'); setShowAccountDropdown(false); }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <PersonOutline className="item-icon" /> Profile
-                  </motion.button>
-                  <motion.button 
-                    className="dropdown-item-btn" 
-                    onClick={() => { alert('Change password'); setShowAccountDropdown(false); }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <Settings className="item-icon" /> Change Password
-                  </motion.button>
-                  <motion.button 
-                    className="dropdown-item-btn logout-item" 
-                    onClick={handleLogout}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <Logout className="item-icon" /> Sign Out
-                  </motion.button>
-                </div>
+                <button onClick={() => navigate('/student/profile')}>
+                  <PersonOutline /> Profile
+                </button>
+                <button onClick={() => navigate('/student/settings')}>
+                  <Settings /> Settings
+                </button>
+                <button onClick={handleLogout} className="logout-btn">
+                  <Logout /> Logout
+                </button>
               </motion.div>
             )}
-          </AnimatePresence>
+          </div>
         </div>
       </header>
 
-      <div className="dashboard-wrapper">
-        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
-          <div className="sidebar-brand">
-            <h2>Bahria University</h2>
+      {/* Sidebar - Same as Dashboard */}
+      <aside className={`dashboard-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">
+            <PersonOutline />
           </div>
-          <nav className="sidebar-nav">
-            <ul>
-              <li>
-                <button onClick={goToDashboard}>
-                  <DashboardIcon className="nav-icon" />
-                  <span className="nav-text">Dashboard</span>
-                </button>
-              </li>
-              <li className="active">
-                <button>
-                  <DescriptionIcon className="nav-icon" />
-                  <span className="nav-text">Proposal Status</span>
-                </button>
-              </li>
-              <li className="logout-item">
-                <button onClick={handleLogout}>
-                  <Logout className="nav-icon" />
-                  <span className="nav-text">Logout</span>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </aside>
-        <main className="dashboard-main">
-          {/* Current Status Badge */}
-          <motion.div 
-            className="status-badge widget-card"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+          <div className="profile-info">
+            <h3>{user?.first_name} {user?.last_name}</h3>
+            <p>{user?.email}</p>
+            <span className="profile-role">Student</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          <button className="nav-item" onClick={() => navigate('/student/dashboard')}>
+            <Dashboard /> <span>Dashboard</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/submit')}>
+            <Description /> <span>Submit Proposal</span>
+          </button>
+          <button className="nav-item active" onClick={() => navigate('/student/proposal/status')}>
+            <TimelineIcon /> <span>Proposal Status</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/logbook')}>
+            <Book /> <span>Logbook</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/defense')}>
+            <Event /> <span>Defense</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/documents')}>
+            <Description /> <span>Documents</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/progress')}>
+            <BarChart /> <span>Progress</span>
+          </button>
+        </nav>
+      </aside>
+
+      {isSidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setIsSidebarOpen(false)} />
+      )}
+
+      {/* Main Content */}
+      <main className="status-main">
+        <div className="status-header">
+          <h2>Proposal Status Tracker</h2>
+          <p>Monitor your proposal evaluation and approval progress</p>
+        </div>
+
+        {/* Current Status Badge */}
+        <motion.div
+          className="current-status-card"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div className="status-badge" style={{ backgroundColor: statusInfo.color }}>
+            {statusInfo.icon}
+            <span>{statusInfo.label}</span>
+          </div>
+          <div className="status-meta">
+            <span>Last Updated: {new Date().toLocaleDateString()}</span>
+          </div>
+        </motion.div>
+
+        {/* Proposal Details & Plagiarism */}
+        <div className="info-grid">
+          <motion.div
+            className="info-card"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
           >
-            <div className="badge-content">
-              <div className="status-icon" style={{ color: getStatusColor(proposal.status) }}>
-                {getStatusIcon(proposal.status)}
-              </div>
-              <div className="status-details">
-                <h2 className="status-title">{proposal.status}</h2>
-                <p className="status-date">Updated: {new Date().toLocaleDateString()}</p>
-              </div>
+            <div className="card-header">
+              <Description className="card-icon" />
+              <h3>Proposal Details</h3>
+            </div>
+            <div className="detail-row">
+              <span className="label">Proposal ID:</span>
+              <span className="value">PROP-{proposal.proposal_id}</span>
+            </div>
+            <div className="detail-row">
+              <span className="label">Title:</span>
+              <span className="value">{proposal.title}</span>
+            </div>
+            <div className="detail-row">
+              <span className="label">Domain:</span>
+              <span className="value">{proposal.domain}</span>
+            </div>
+            <div className="detail-row">
+              <span className="label">Submission Date:</span>
+              <span className="value">{new Date(proposal.submission_date).toLocaleDateString()}</span>
+            </div>
+            <div className="detail-row">
+              <span className="label">Deadline:</span>
+              <span className="value">{new Date(proposal.deadline).toLocaleDateString()}</span>
+            </div>
+            <div className="detail-row">
+              <span className="label">Revisions:</span>
+              <span className="value">{proposal.revision_count}</span>
             </div>
           </motion.div>
 
-          <div className="content-grid">
-            {/* Proposal Details Card */}
-            <motion.div 
-              className="proposal-details widget-card"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-            >
-              <div className="card-header">
-                <DescriptionIcon className="card-icon" />
-                <h3>Proposal Details</h3>
+          <motion.div
+            className="info-card plagiarism-card"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
+            <div className="card-header">
+              <Warning className="card-icon" />
+              <h3>Plagiarism Report</h3>
+            </div>
+            <div className="plagiarism-score">
+              <div className="score-circle" style={{ background: `conic-gradient(${proposal.plagiarism_score < 15 ? '#10b981' : '#ef4444'} ${proposal.plagiarism_score * 3.6}deg, #e9ecef 0deg)` }}>
+                <div className="score-inner">
+                  <span className="score-value">{proposal.plagiarism_score}%</span>
+                </div>
               </div>
-              <div className="details-list">
-                <p><strong>Proposal ID:</strong> {proposal.id}</p>
-                <p><strong>Title:</strong> {proposal.title}</p>
-                <p><strong>Submission Date:</strong> {proposal.submissionDate}</p>
-                <p><strong>Evaluation Deadline:</strong> {proposal.deadline}</p>
-              </div>
-            </motion.div>
+              <p className="score-status" style={{ color: proposal.plagiarism_score < 15 ? '#10b981' : '#ef4444' }}>
+                {proposal.plagiarism_score < 15 ? 'Acceptable' : 'High Similarity'}
+              </p>
+              <p className="score-threshold">Threshold: 15%</p>
+            </div>
+            <button className="btn-view-report" onClick={() => alert('View full plagiarism report')}>
+              <Visibility /> View Full Report
+            </button>
+          </motion.div>
+        </div>
 
-            {/* Plagiarism Report Card */}
-            <motion.div 
-              className="plagiarism-card widget-card"
+        {/* Timeline */}
+        <motion.div
+          className="timeline-card"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div className="card-header">
+            <TimelineIcon className="card-icon" />
+            <h3>Proposal Journey</h3>
+          </div>
+          <div className="timeline">
+            {timelineSteps.map((step, index) => (
+              <div key={index} className={`timeline-step ${step.status}`}>
+                <div className="step-marker">
+                  {step.status === 'completed' ? <CheckCircle /> : <div className="step-dot" />}
+                </div>
+                {index < timelineSteps.length - 1 && <div className="step-line" />}
+                <div className="step-content">
+                  <h4>{step.label}</h4>
+                  <span className="step-date">{step.date}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Panel Members & Evaluations */}
+        <div className="evaluation-grid">
+          <motion.div
+            className="panel-card"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
+            <div className="card-header">
+              <PersonOutline className="card-icon" />
+              <h3>Panel Members</h3>
+            </div>
+            <div className="panel-list">
+              {proposal.evaluations.map((evaluator, index) => (
+                <div key={index} className="panel-member">
+                  <div className="member-info">
+                    <h4>{evaluator.evaluator_name}</h4>
+                    <span className="member-role">{evaluator.evaluator_role}</span>
+                  </div>
+                  <span className={`member-status ${evaluator.status}`}>
+                    {evaluator.status === 'completed' ? 'Completed' : 'Pending'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {completedEvaluations.length > 0 && (
+            <motion.div
+              className="scores-card"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
             >
               <div className="card-header">
-                <Warning className="card-icon" />
-                <h3>Plagiarism Report</h3>
+                <BarChart className="card-icon" />
+                <h3>Evaluation Scores</h3>
               </div>
-              <div className="plagiarism-content">
-                <div className="similarity-meter">
-                  <div className="meter-fill" style={{ width: `${proposal.similarityPercentage}%` }}></div>
-                </div>
-                <p className="similarity-text"><strong>Similarity:</strong> {proposal.similarityPercentage}%</p>
-                <p className="similarity-status">Acceptable (below 15% threshold)</p>
-                <motion.button 
-                  className="action-btn view-report"
-                  onClick={handleViewReport}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <Visibility /> View Full Report
-                </motion.button>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Status Timeline */}
-          <motion.div 
-            className="timeline-section widget-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-          >
-            <div className="card-header">
-              <Schedule className="card-icon" />
-              <h3>Proposal Journey Timeline</h3>
-            </div>
-            <Timeline position="right">
-              {timelineSteps.map((item, index) => (
-                <TimelineItem key={item.step}>
-                  <TimelineOppositeContent
-                    className={`timeline-date ${item.completed ? 'completed' : ''}`}
-                    date={item.date}
-                  />
-                  <TimelineSeparator>
-                    <TimelineConnector className={index < timelineSteps.length - 1 ? (item.completed ? 'completed' : '') : ''} />
-                    <TimelineDot 
-                      variant={item.completed ? "filled" : "outlined"} 
-                      className={item.completed ? 'completed' : ''}
-                      sx={{ 
-                        backgroundColor: item.completed ? getStatusColor(proposal.status) : 'transparent',
-                        borderColor: getStatusColor(proposal.status)
-                      }}
-                    >
-                      {item.completed && <CheckCircle fontSize="small" />}
-                    </TimelineDot>
-                    {index === timelineSteps.length - 1 && <TimelineConnector />}
-                  </TimelineSeparator>
-                  <TimelineContent className={item.completed ? 'completed' : ''}>
-                    <h4>{item.label}</h4>
-                    <p>{item.description}</p>
-                  </TimelineContent>
-                </TimelineItem>
-              ))}
-            </Timeline>
-          </motion.div>
-
-          <div className="content-grid">
-            {/* Panel Members List */}
-            <motion.div 
-              className="panel-members widget-card"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-            >
-              <div className="card-header">
-                <Person className="card-icon" />
-                <h3>Panel Members</h3>
-              </div>
-              <ul className="members-list">
-                {proposal.panelMembers.map((member, index) => (
-                  <li key={index} className={`member-item ${member.status.toLowerCase().replace(' ', '-')}`}>
-                    <div className="member-info">
-                      <strong>{member.name}</strong>
-                      <span className="member-role">{member.role}</span>
+              {completedEvaluations.map((evaluation, index) => (
+                <div key={index} className="evaluation-section">
+                  <h4 className="evaluator-name">{evaluation.evaluator_name}</h4>
+                  <div className="score-breakdown">
+                    <div className="score-item">
+                      <span>Problem Clarity</span>
+                      <span>{evaluation.problem_clarity_score}/20</span>
                     </div>
-                    <span className={`member-status ${member.status.toLowerCase().replace(' ', '-')}`}>
-                      {member.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-
-            {/* Evaluation Scores Table (if evaluated) */}
-            {proposal.status === 'Evaluated' || proposal.status === 'Approved' || proposal.status === 'Rejected' ? (
-              <motion.div 
-                className="scores-table widget-card"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, delay: 0.5 }}
-              >
-                <div className="card-header">
-                  <InfoIcon className="card-icon" />
-                  <h3>Evaluation Scores</h3>
-                </div>
-                <table className="scores-table">
-                  <thead>
-                    <tr>
-                      <th>Criteria</th>
-                      <th>Score</th>
-                      <th>Max</th>
-                      <th>Percentage</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {proposal.scores.map((score, index) => (
-                      <tr key={index}>
-                        <td>{score.criteria}</td>
-                        <td>{score.score}</td>
-                        <td>/ {score.max}</td>
-                        <td>{((score.score / score.max) * 100).toFixed(1)}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="average-score">
-                  <strong>Average: {proposal.scores.reduce((acc, s) => acc + s.score, 0) / proposal.scores.length.toFixed(1)} / 10</strong>
-                </div>
-              </motion.div>
-            ) : null}
-          </div>
-
-          {/* Comments Section */}
-          <motion.div 
-            className="comments-section widget-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.6 }}
-          >
-            <div className="card-header">
-              <DescriptionIcon className="card-icon" />
-              <h3>Faculty Feedback & Comments</h3>
-            </div>
-            <div className="comments-list">
-              {proposal.comments.map((comment, index) => (
-                <div key={index} className="comment-item">
-                  <div className="comment-header">
-                    <strong>{comment.author}</strong>
-                    <span className="comment-date">{comment.date}</span>
+                    <div className="score-item">
+                      <span>Objectives Clarity</span>
+                      <span>{evaluation.objectives_clarity_score}/15</span>
+                    </div>
+                    <div className="score-item">
+                      <span>Methodology</span>
+                      <span>{evaluation.methodology_soundness_score}/25</span>
+                    </div>
+                    <div className="score-item">
+                      <span>Innovation</span>
+                      <span>{evaluation.innovation_feasibility_score}/20</span>
+                    </div>
+                    <div className="score-item">
+                      <span>Literature Review</span>
+                      <span>{evaluation.literature_review_score}/10</span>
+                    </div>
+                    <div className="score-item">
+                      <span>Presentation</span>
+                      <span>{evaluation.presentation_quality_score}/10</span>
+                    </div>
                   </div>
-                  <p className="comment-text">{comment.text}</p>
+                  <div className="total-score">
+                    <strong>Total Score: {evaluation.total_score}/100</strong>
+                    <span className={`recommendation ${evaluation.recommendation}`}>
+                      {evaluation.recommendation === 'approve' ? 'Approved' : evaluation.recommendation === 'reject' ? 'Rejected' : 'Revision Required'}
+                    </span>
+                  </div>
                 </div>
               ))}
-            </div>
-          </motion.div>
+              <div className="average-score">
+                Average Score: <strong>{averageScore}/100</strong>
+              </div>
+            </motion.div>
+          )}
+        </div>
 
-          {/* Action Buttons */}
-          <motion.div 
-            className="action-buttons"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.7 }}
-          >
-            <motion.button 
-              className="action-btn download"
-              onClick={handleDownloadPDF}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <CloudDownload /> Download Proposal PDF
-            </motion.button>
-            {proposal.requiresRevision && (
-              <motion.button 
-                className="action-btn revision"
-                onClick={handleSubmitRevision}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Edit /> Submit Revision
-              </motion.button>
-            )}
-          </motion.div>
-        </main>
-      </div>
+        {/* Comments Section */}
+        <motion.div
+          className="comments-card"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div className="card-header">
+            <Description className="card-icon" />
+            <h3>Faculty Feedback</h3>
+          </div>
+          <div className="comments-list">
+            {proposal.comments.map((comment, index) => (
+              <div key={index} className="comment-item">
+                <div className="comment-header">
+                  <strong>{comment.user_name}</strong>
+                  <span className="comment-date">{new Date(comment.created_at).toLocaleDateString()}</span>
+                </div>
+                <p className="comment-text">{comment.comment_text}</p>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Action Buttons */}
+        <div className="action-buttons">
+          <button className="btn-action primary" onClick={() => alert('Download PDF')}>
+            <CloudDownload /> Download Proposal
+          </button>
+          {proposal.status === 'revision_required' && (
+            <button className="btn-action warning" onClick={() => navigate('/student/proposal/submit')}>
+              <Edit /> Submit Revision
+            </button>
+          )}
+        </div>
+      </main>
     </div>
   );
 };

@@ -1,591 +1,439 @@
-/**
- * Logbook Page
- * Route: /student/logbook
- * Purpose: Maintain supervisor meeting records
- */
-
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Add, Edit, Delete, Search, FilterList, CalendarToday, AccessTime, Schedule, CheckCircle,
-  Pending, Description, AttachFile, Save, PictureAsPdf, Close, ExpandMore, ExpandLess,
-  Person, Dashboard as DashboardIcon, Description as DescriptionIcon, Book as LogbookIcon,
-  Logout, PersonOutline, Settings, Menu
+  AccessTime,
+  Add,
+  BarChart,
+  Book,
+  Dashboard,
+  Delete,
+  Description,
+  Edit,
+  Event,
+  FilterList,
+  GetApp,
+  Logout,
+  Menu,
+  Notifications,
+  PersonOutline,
+  Search,
+  Settings,
+  Timeline as TimelineIcon,
+  Verified,
+  Warning
 } from '@mui/icons-material';
-import SignatureCanvas from 'react-signature-canvas';
-import universityLogo from '../../assets/university-logo.png';
+import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Logbook.css';
 
 const LogbookPage = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState({ name: 'MUHAMMAD HAMZA', id: '01-131232-057', email: '01-131232-057@student.bahria.edu.pk' });
-  const [entries, setEntries] = useState([
+  const [user, setUser] = useState(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  const [currentTime, setCurrentTime] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Mock logbook entries - will be replaced with API call
+  const [entries] = useState([
     {
-      id: 1,
-      date: '2025-12-01',
-      time: '14:00',
-      duration: 60,
-      agenda: 'Project Proposal Review',
-      summary: 'Discussed the initial proposal structure, feedback on objectives, and next steps for methodology.',
-      actionItems: ['Revise objectives section', 'Update literature review', 'Schedule next meeting'],
-      status: 'Verified',
-      feedback: 'Good progress, focus on references.',
-      attachments: ['meeting_notes.pdf'],
-      signature: 'data:image/png;base64,...' // Mock signature
+      meeting_id: 1,
+      group_id: 1,
+      supervisor_id: 1,
+      meeting_date: '2024-12-05T10:00:00',
+      duration_minutes: 60,
+      location: 'Room 301, CS Department',
+      agenda: 'Project progress review and milestone discussion',
+      status: 'completed',
+      discussion_points: 'Reviewed implementation progress. Discussed database schema design. Addressed authentication concerns.',
+      action_items: '1. Complete user authentication module\n2. Design database schema\n3. Prepare presentation slides',
+      next_meeting_date: '2024-12-12T10:00:00',
+      supervisor_name: 'Dr. Amna Khan',
+      created_by: 1,
+      created_at: '2024-12-05T10:00:00',
+      updated_at: '2024-12-05T11:00:00',
+      verified: true,
+      supervisor_feedback: 'Good progress. Keep up the momentum.'
     },
     {
-      id: 2,
-      date: '2025-11-25',
-      time: '10:30',
-      duration: 45,
-      agenda: 'Initial Kickoff',
-      summary: 'Introduction to project scope and team roles.',
-      actionItems: ['Prepare initial timeline', 'Gather requirements'],
-      status: 'Pending',
-      feedback: '',
-      attachments: [],
-      signature: ''
+      meeting_id: 2,
+      group_id: 1,
+      supervisor_id: 1,
+      meeting_date: '2024-11-28T14:00:00',
+      duration_minutes: 45,
+      location: 'Online - Zoom',
+      agenda: 'Requirements gathering and system design',
+      status: 'completed',
+      discussion_points: 'Finalized system requirements. Discussed technology stack. Reviewed project timeline.',
+      action_items: '1. Document all requirements\n2. Create system architecture diagram\n3. Setup development environment',
+      next_meeting_date: '2024-12-05T10:00:00',
+      supervisor_name: 'Dr. Amna Khan',
+      created_by: 1,
+      created_at: '2024-11-28T14:00:00',
+      updated_at: '2024-11-28T14:45:00',
+      verified: true,
+      supervisor_feedback: 'Excellent requirements documentation.'
+    },
+    {
+      meeting_id: 3,
+      group_id: 1,
+      supervisor_id: 1,
+      meeting_date: '2024-11-21T10:00:00',
+      duration_minutes: 30,
+      location: 'Room 301, CS Department',
+      agenda: 'Initial project kickoff meeting',
+      status: 'completed',
+      discussion_points: 'Introduced project scope. Discussed objectives and deliverables. Set expectations.',
+      action_items: '1. Research similar systems\n2. Prepare initial requirements document\n3. Schedule next meeting',
+      next_meeting_date: '2024-11-28T14:00:00',
+      supervisor_name: 'Dr. Amna Khan',
+      created_by: 1,
+      created_at: '2024-11-21T10:00:00',
+      updated_at: '2024-11-21T10:30:00',
+      verified: false,
+      supervisor_feedback: null
     }
   ]);
-  const [filter, setFilter] = useState('All');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [showModal, setShowModal] = useState(false);
-  const [editingEntry, setEditingEntry] = useState(null);
-  const [formData, setFormData] = useState({
-    date: '',
-    time: '',
-    durationHours: 0,
-    durationMinutes: 0,
-    agenda: '',
-    summary: '',
-    actionItems: [''],
-    attachments: [],
-    signature: ''
-  });
-  const [sigPad, setSigPad] = useState(null);
-  const [showAccountDropdown, setShowAccountDropdown] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [expandedSummary, setExpandedSummary] = useState(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
+
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 60000);
+
+    return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (showAccountDropdown && !event.target.closest('.welcome-section')) {
-        setShowAccountDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showAccountDropdown]);
-
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
-
-  const filteredEntries = entries.filter(entry => {
-    const matchesFilter = filter === 'All' || entry.status === filter;
-    const matchesSearch = searchTerm === '' || 
-      entry.agenda.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.summary.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesFilter && matchesSearch;
-  }).sort((a, b) => new Date(b.date) - new Date(a.date));
-
-  const stats = {
-    total: entries.length,
-    verified: entries.filter(e => e.status === 'Verified').length,
-    pending: entries.filter(e => e.status === 'Pending').length
-  };
-
-  const handleAddEntry = () => {
-    setEditingEntry(null);
-    setFormData({
-      date: '',
-      time: '',
-      durationHours: 0,
-      durationMinutes: 0,
-      agenda: '',
-      summary: '',
-      actionItems: [''],
-      attachments: [],
-      signature: ''
-    });
-    setSigPad(null);
-    setShowModal(true);
-  };
-
-  const handleEditEntry = (entry) => {
-    setEditingEntry(entry);
-    setFormData({
-      date: entry.date,
-      time: entry.time,
-      durationHours: Math.floor(entry.duration / 60),
-      durationMinutes: entry.duration % 60,
-      agenda: entry.agenda,
-      summary: entry.summary,
-      actionItems: entry.actionItems,
-      attachments: entry.attachments,
-      signature: entry.signature
-    });
-    setShowModal(true);
-  };
-
-  const handleDeleteEntry = (id) => {
-    if (window.confirm('Are you sure you want to delete this entry?')) {
-      setEntries(entries.filter(e => e.id !== id));
-    }
-  };
-
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const addActionItem = () => {
-    setFormData(prev => ({ ...prev, actionItems: [...prev.actionItems, ''] }));
-  };
-
-  const removeActionItem = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      actionItems: prev.actionItems.filter((_, i) => i !== index)
-    }));
-  };
-
-  const handleActionItemChange = (index, value) => {
-    const updated = [...formData.actionItems];
-    updated[index] = value;
-    setFormData(prev => ({ ...prev, actionItems: updated }));
-  };
-
-  const clearSignature = () => {
-    if (sigPad) {
-      sigPad.clear();
-      setFormData(prev => ({ ...prev, signature: '' }));
-    }
-  };
-
-  const validateForm = () => {
-    const today = new Date().toISOString().split('T')[0];
-    const errors = {};
-    if (formData.date > today) errors.date = 'Meeting date cannot be in the future';
-    const duration = formData.durationHours * 60 + formData.durationMinutes;
-    if (duration < 15 || duration > 180) errors.duration = 'Duration must be between 15-180 minutes';
-    if (formData.summary.trim().length < 50) errors.summary = 'Discussion summary must be at least 50 characters';
-    if (!formData.signature) errors.signature = 'Signature is required';
-    return errors;
-  };
-
-  const handleSubmitEntry = () => {
-    const errors = validateForm();
-    if (Object.keys(errors).length > 0) {
-      alert(Object.values(errors).join('\n'));
-      return;
-    }
-    const duration = formData.durationHours * 60 + formData.durationMinutes;
-    const signature = sigPad ? sigPad.toDataURL() : formData.signature;
-    const newEntry = {
-      id: editingEntry ? editingEntry.id : Date.now(),
-      date: formData.date,
-      time: formData.time,
-      duration,
-      agenda: formData.agenda,
-      summary: formData.summary,
-      actionItems: formData.actionItems.filter(item => item.trim()),
-      status: editingEntry ? editingEntry.status : 'Pending',
-      feedback: editingEntry ? editingEntry.feedback : '',
-      attachments: formData.attachments,
-      signature
-    };
-    if (editingEntry) {
-      setEntries(entries.map(e => e.id === editingEntry.id ? newEntry : e));
-    } else {
-      setEntries([newEntry, ...entries]);
-    }
-    setShowModal(false);
-  };
-
-  const handleExportPDF = () => {
-    // Mock export - in real app, use jsPDF or similar
-    alert('Exporting to PDF...');
-  };
-
-  const handleToggleSummary = (id) => {
-    setExpandedSummary(expandedSummary === id ? null : id);
-  };
-
-  const goToDashboard = () => navigate('/student/dashboard');
-  const handleProposalStatus = () => navigate('/student/proposal/status');
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    localStorage.removeItem('rememberMe');
     navigate('/login');
   };
 
-  const handleAccountClick = () => setShowAccountDropdown(!showAccountDropdown);
+  const filteredEntries = entries.filter(entry => {
+    const matchesFilter = filterStatus === 'all' ||
+      (filterStatus === 'verified' && entry.verified) ||
+      (filterStatus === 'pending' && !entry.verified);
+    const matchesSearch = entry.agenda.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.discussion_points.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesFilter && matchesSearch;
+  });
 
-  const dropdownVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: -10 },
-    visible: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } }
-  };
+  const totalMeetings = entries.length;
+  const verifiedMeetings = entries.filter(e => e.verified).length;
+  const pendingMeetings = entries.filter(e => !e.verified).length;
+  const totalHours = entries.reduce((sum, e) => sum + (e.duration_minutes || 0), 0) / 60;
 
   return (
-    <div className="logbook-page">
-      {/* Header */}
-      <header className="logbook-header widget-card">
-        <div className="header-branding">
-          <div className="branding-text">
-            <h1>Supervisor Meeting Logbook</h1>
-            <p className="subtitle">Maintain detailed records of your meetings with supervisor for FYP tracking.</p>
-          </div>
-        </div>
-        <div className="header-right">
-          <button className="sidebar-toggle" onClick={toggleSidebar}>
-            <Menu />
-          </button>
-          <div className="welcome-section" onClick={handleAccountClick}>
-            <Person className="header-icon" />
-          </div>
-          <AnimatePresence>
-            {showAccountDropdown && (
-              <motion.div className="account-dropdown" variants={dropdownVariants} initial="hidden" animate="visible" exit="hidden">
-                <div className="user-info">
-                  <h3>{user.name}</h3>
-                  <p className="user-id">{user.id}</p>
-                  <p className="user-email">{user.email}</p>
-                </div>
-                <div className="dropdown-section">
-                  <motion.button className="dropdown-item-btn" onClick={() => { alert('Profile settings'); setShowAccountDropdown(false); }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <PersonOutline className="item-icon" /> Profile
-                  </motion.button>
-                  <motion.button className="dropdown-item-btn" onClick={() => { alert('Change password'); setShowAccountDropdown(false); }} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <Settings className="item-icon" /> Change Password
-                  </motion.button>
-                  <motion.button className="dropdown-item-btn logout-item" onClick={handleLogout} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <Logout className="item-icon" /> Sign Out
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </header>
-
-      {/* Dashboard Wrapper */}
-      <div className="dashboard-wrapper">
-        <aside className={`sidebar ${isSidebarOpen ? 'open' : 'collapsed'}`}>
-          <div className="sidebar-brand">
-            <img src={universityLogo} alt="Bahria University Logo" className="university-logo" />
-            <h2>Bahria University</h2>
-          </div>
-          <nav className="sidebar-nav">
-            <ul>
-              <li>
-                <button onClick={goToDashboard}>
-                  <DashboardIcon className="nav-icon" />
-                  <span className="nav-text">Dashboard</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={handleProposalStatus}>
-                  <DescriptionIcon className="nav-icon" />
-                  <span className="nav-text">Proposal Status</span>
-                </button>
-              </li>
-              <li className="active">
-                <button>
-                  <LogbookIcon className="nav-icon" />
-                  <span className="nav-text">Logbook</span>
-                </button>
-              </li>
-              <li className="logout-item">
-                <button onClick={handleLogout}>
-                  <Logout className="nav-icon" />
-                  <span className="nav-text">Logout</span>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </aside>
-        <main className="dashboard-main">
-          {/* Statistics Card */}
-          <div className="stats-card widget-card">
-            <div className="card-header">
-              <Schedule className="card-icon" />
-              <h3>Meeting Statistics</h3>
-            </div>
-            <div className="stats-grid">
-              <div className="stat-item">
-                <span className="stat-number">{stats.total}</span>
-                <span className="stat-label">Total Meetings</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-number verified">{stats.verified}</span>
-                <span className="stat-label">Verified</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-number pending">{stats.pending}</span>
-                <span className="stat-label">Pending</span>
-              </div>
-            </div>
-            <button className="export-btn" onClick={handleExportPDF}>
-              <PictureAsPdf /> Export to PDF
-            </button>
-          </div>
-
-          {/* Controls */}
-          <div className="controls-section widget-card">
-            <div className="control-group">
-              <div className="search-group">
-                <Search className="search-icon" />
-                <input
-                  type="text"
-                  placeholder="Search entries..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <div className="filter-group">
-                <FilterList />
-                <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-                  <option value="All">All</option>
-                  <option value="Verified">Verified</option>
-                  <option value="Pending">Pending</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Timeline */}
-          <div className="timeline-section widget-card">
-            <div className="card-header">
-              <Schedule className="card-icon" />
-              <h3>Meeting Entries</h3>
-            </div>
-            <div className="timeline">
-              {filteredEntries.length > 0 ? (
-                filteredEntries.map(entry => (
-                  <motion.div
-                    key={entry.id}
-                    className="timeline-item"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 }}
-                  >
-                    <div className="timeline-date">
-                      <CalendarToday fontSize="small" />
-                      <span>{new Date(entry.date).toLocaleDateString()} at {entry.time}</span>
-                    </div>
-                    <div className={`entry-card ${entry.status.toLowerCase()}`}>
-                      <div className="entry-header">
-                        <h4>{entry.agenda}</h4>
-                        <div className="duration-badge">
-                          <AccessTime fontSize="small" />
-                          <span>{entry.duration} min</span>
-                        </div>
-                        <div className={`status-badge ${entry.status.toLowerCase()}`}>
-                          {entry.status === 'Verified' ? <CheckCircle /> : <Pending />}
-                          <span>{entry.status}</span>
-                        </div>
-                        {entry.status === 'Verified' && (
-                          <div className="feedback">
-                            <p><strong>Feedback:</strong> {entry.feedback}</p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="entry-body">
-                        <button
-                          className="toggle-summary"
-                          onClick={() => handleToggleSummary(entry.id)}
-                        >
-                          {expandedSummary === entry.id ? <ExpandLess /> : <ExpandMore />}
-                          Discussion Summary
-                        </button>
-                        <AnimatePresence>
-                          {expandedSummary === entry.id && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              className="summary-content"
-                            >
-                              <p>{entry.summary}</p>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                        <div className="action-items">
-                          <h5>Action Items:</h5>
-                          <ul>
-                            {entry.actionItems.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-                        {entry.attachments.length > 0 && (
-                          <div className="attachments">
-                            <AttachFile fontSize="small" />
-                            <span>{entry.attachments.join(', ')}</span>
-                          </div>
-                        )}
-                      </div>
-                      {entry.status === 'Pending' && (
-                        <div className="entry-actions">
-                          <button className="edit-btn" onClick={() => handleEditEntry(entry)}>
-                            <Edit /> Edit
-                          </button>
-                          <button className="delete-btn" onClick={() => handleDeleteEntry(entry.id)}>
-                            <Delete /> Delete
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                ))
-              ) : (
-                <p className="no-entries">No entries found. Add your first meeting record.</p>
-              )}
-            </div>
-          </div>
-
-          {/* FAB */}
+    <div className="proposal-status-page">
+      {/* Header - Same as Dashboard */}
+      <header className="dashboard-header">
+        <div className="header-left">
           <motion.button
-            className="fab"
-            onClick={handleAddEntry}
+            className="sidebar-toggle"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            <Add />
+            <Menu />
           </motion.button>
-        </main>
-      </div>
+          <div className="header-branding">
+            <span className="university-name">Bahria University</span>
+          </div>
+        </div>
 
-      {/* Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowModal(false)}
-          >
-            <motion.div
-              className="modal-content widget-card"
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
+        <div className="header-center">
+          <h1>Final Year Project</h1>
+        </div>
+
+        <div className="header-right">
+          <div className="time-display">
+            <AccessTime className="time-icon" />
+            <span>{currentTime}</span>
+          </div>
+
+          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
+            <Notifications />
+            <span className="notification-badge">3</span>
+          </motion.button>
+
+          <div className="account-section">
+            <motion.button
+              className="account-btn"
+              onClick={() => setShowAccountDropdown(!showAccountDropdown)}
+              whileHover={{ scale: 1.05 }}
+              title="Account Menu"
             >
-              <div className="modal-header">
-                <h3>{editingEntry ? 'Edit Entry' : 'Add New Entry'}</h3>
-                <Close onClick={() => setShowModal(false)} />
-              </div>
-              <div className="form-grid">
-                <div className="form-group">
-                  <label>Meeting Date</label>
-                  <input
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) => handleInputChange('date', e.target.value)}
-                    max={new Date().toISOString().split('T')[0]}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Meeting Time</label>
-                  <input
-                    type="time"
-                    value={formData.time}
-                    onChange={(e) => handleInputChange('time', e.target.value)}
-                  />
-                </div>
-                <div className="form-group duration-group">
-                  <label>Duration</label>
-                  <div className="duration-inputs">
-                    <input
-                      type="number"
-                      min="0"
-                      max="3"
-                      value={formData.durationHours}
-                      onChange={(e) => handleInputChange('durationHours', parseInt(e.target.value) || 0)}
-                      placeholder="Hours"
-                    />
-                    <span>:</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="59"
-                      value={formData.durationMinutes}
-                      onChange={(e) => handleInputChange('durationMinutes', parseInt(e.target.value) || 0)}
-                      placeholder="Minutes"
-                    />
+              <PersonOutline />
+            </motion.button>
+
+            {showAccountDropdown && (
+              <motion.div
+                className="account-dropdown"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <button onClick={() => navigate('/student/profile')}>
+                  <PersonOutline /> Profile
+                </button>
+                <button onClick={() => navigate('/student/settings')}>
+                  <Settings /> Settings
+                </button>
+                <button onClick={handleLogout} className="logout-btn">
+                  <Logout /> Logout
+                </button>
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Sidebar - Same as Dashboard */}
+      <aside className={`dashboard-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">
+            <PersonOutline />
+          </div>
+          <div className="profile-info">
+            <h3>{user?.first_name} {user?.last_name}</h3>
+            <p>{user?.email}</p>
+            <span className="profile-role">Student</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          <button className="nav-item" onClick={() => navigate('/student/dashboard')}>
+            <Dashboard /> <span>Dashboard</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/submit')}>
+            <Description /> <span>Submit Proposal</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/proposal/status')}>
+            <TimelineIcon /> <span>Proposal Status</span>
+          </button>
+          <button className="nav-item active" onClick={() => navigate('/student/logbook')}>
+            <Book /> <span>Logbook</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/defense')}>
+            <Event /> <span>Defense</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/documents')}>
+            <Description /> <span>Documents</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/progress')}>
+            <BarChart /> <span>Progress</span>
+          </button>
+        </nav>
+      </aside>
+
+      {isSidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setIsSidebarOpen(false)} />
+      )}
+
+      {/* Main Content */}
+      <main className="status-main">
+        <div className="status-header">
+          <h2>Meeting Logbook</h2>
+          <p>Track all supervisor meetings and progress discussions</p>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="logbook-stats">
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="stat-icon" style={{ background: '#3B82F6' }}>
+              <Book />
+            </div>
+            <div className="stat-content">
+              <h3>Total Meetings</h3>
+              <div className="stat-value">{totalMeetings}</div>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            <div className="stat-icon" style={{ background: '#10B981' }}>
+              <Verified />
+            </div>
+            <div className="stat-content">
+              <h3>Verified</h3>
+              <div className="stat-value">{verifiedMeetings}</div>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            <div className="stat-icon" style={{ background: '#F59E0B' }}>
+              <Warning />
+            </div>
+            <div className="stat-content">
+              <h3>Pending</h3>
+              <div className="stat-value">{pendingMeetings}</div>
+            </div>
+          </motion.div>
+
+          <motion.div className="stat-card" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+            <div className="stat-icon" style={{ background: '#8B5CF6' }}>
+              <AccessTime />
+            </div>
+            <div className="stat-content">
+              <h3>Total Hours</h3>
+              <div className="stat-value">{totalHours.toFixed(1)}</div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Controls */}
+        <div className="logbook-controls">
+          <div className="search-bar">
+            <Search className="search-icon" />
+            <input
+              type="text"
+              placeholder="Search meetings..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="filter-buttons">
+            <button
+              className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
+              onClick={() => setFilterStatus('all')}
+            >
+              <FilterList /> All
+            </button>
+            <button
+              className={`filter-btn ${filterStatus === 'verified' ? 'active' : ''}`}
+              onClick={() => setFilterStatus('verified')}
+            >
+              <Verified /> Verified
+            </button>
+            <button
+              className={`filter-btn ${filterStatus === 'pending' ? 'active' : ''}`}
+              onClick={() => setFilterStatus('pending')}
+            >
+              <Warning /> Pending
+            </button>
+          </div>
+
+          <button className="btn-export" onClick={() => alert('Export to PDF')}>
+            <GetApp /> Export PDF
+          </button>
+        </div>
+
+        {/* Entries Timeline */}
+        <div className="logbook-timeline">
+          {filteredEntries.map((entry, index) => (
+            <motion.div
+              key={entry.meeting_id}
+              className="logbook-entry"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: index * 0.1 }}
+            >
+              <div className="entry-header">
+                <div className="entry-date">
+                  <Event className="date-icon" />
+                  <div>
+                    <h3>{new Date(entry.meeting_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h3>
+                    <span>{new Date(entry.meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
                 </div>
-                <div className="form-group full-width">
-                  <label>Agenda</label>
-                  <textarea
-                    value={formData.agenda}
-                    onChange={(e) => handleInputChange('agenda', e.target.value)}
-                    placeholder="Brief agenda for the meeting..."
-                  />
-                </div>
-                <div className="form-group full-width">
-                  <label>Discussion Summary *</label>
-                  <textarea
-                    value={formData.summary}
-                    onChange={(e) => handleInputChange('summary', e.target.value)}
-                    placeholder="Detailed summary of discussions..."
-                    rows={4}
-                  />
-                </div>
-                <div className="form-group full-width">
-                  <label>Action Items</label>
-                  {formData.actionItems.map((item, index) => (
-                    <div key={index} className="action-item-row">
-                      <input
-                        type="text"
-                        value={item}
-                        onChange={(e) => handleActionItemChange(index, e.target.value)}
-                        placeholder={`Action item ${index + 1}`}
-                      />
-                      <button type="button" onClick={() => removeActionItem(index)}>Remove</button>
-                    </div>
-                  ))}
-                  <button type="button" onClick={addActionItem}>Add Action Item</button>
-                </div>
-                <div className="form-group full-width">
-                  <label>Attachments (Optional)</label>
-                  <input
-                    type="file"
-                    multiple
-                    onChange={(e) => handleInputChange('attachments', Array.from(e.target.files).map(f => f.name))}
-                  />
-                </div>
-                <div className="form-group full-width">
-                  <label>Digital Signature *</label>
-                  <SignatureCanvas
-                    ref={ref => setSigPad(ref)}
-                    canvasProps={{ className: 'signature-pad' }}
-                    onEnd={() => {
-                      if (sigPad) {
-                        setFormData(prev => ({ ...prev, signature: sigPad.toDataURL() }));
-                      }
-                    }}
-                  />
-                  <button type="button" onClick={clearSignature}>Clear Signature</button>
+                <div className="entry-status">
+                  {entry.verified ? (
+                    <span className="status-badge verified">
+                      <Verified /> Verified
+                    </span>
+                  ) : (
+                    <span className="status-badge pending">
+                      <Warning /> Pending
+                    </span>
+                  )}
                 </div>
               </div>
-              <div className="modal-actions">
-                <button className="nav-btn prev" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="nav-btn submit" onClick={handleSubmitEntry}>Submit</button>
+
+              <div className="entry-body">
+                <div className="entry-meta">
+                  <div className="meta-item">
+                    <AccessTime />
+                    <span>{entry.duration_minutes} minutes</span>
+                  </div>
+                  <div className="meta-item">
+                    <PersonOutline />
+                    <span>{entry.supervisor_name}</span>
+                  </div>
+                  <div className="meta-item">
+                    <Description />
+                    <span>{entry.location}</span>
+                  </div>
+                </div>
+
+                <div className="entry-section">
+                  <h4>Agenda</h4>
+                  <p>{entry.agenda}</p>
+                </div>
+
+                <div className="entry-section">
+                  <h4>Discussion Points</h4>
+                  <p>{entry.discussion_points}</p>
+                </div>
+
+                <div className="entry-section">
+                  <h4>Action Items</h4>
+                  <p style={{ whiteSpace: 'pre-line' }}>{entry.action_items}</p>
+                </div>
+
+                {entry.next_meeting_date && (
+                  <div className="entry-section">
+                    <h4>Next Meeting</h4>
+                    <p>{new Date(entry.next_meeting_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date(entry.next_meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                  </div>
+                )}
+
+                {entry.supervisor_feedback && (
+                  <div className="entry-section supervisor-feedback">
+                    <h4>Supervisor Feedback</h4>
+                    <p>{entry.supervisor_feedback}</p>
+                  </div>
+                )}
               </div>
+
+              {!entry.verified && (
+                <div className="entry-actions">
+                  <button className="btn-edit" onClick={() => alert('Edit entry')}>
+                    <Edit /> Edit
+                  </button>
+                  <button className="btn-delete" onClick={() => alert('Delete entry')}>
+                    <Delete /> Delete
+                  </button>
+                </div>
+              )}
             </motion.div>
-          </motion.div>
+          ))}
+        </div>
+
+        {filteredEntries.length === 0 && (
+          <div className="no-entries">
+            <Book style={{ fontSize: 64, color: '#CBD5E1' }} />
+            <h3>No meetings found</h3>
+            <p>Try adjusting your search or filter criteria</p>
+          </div>
         )}
-      </AnimatePresence>
+      </main>
+
+      {/* Floating Add Button */}
+      <motion.button
+        className="fab-add"
+        onClick={() => alert('Add new meeting entry')}
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.9 }}
+      >
+        <Add />
+      </motion.button>
     </div>
   );
 };
