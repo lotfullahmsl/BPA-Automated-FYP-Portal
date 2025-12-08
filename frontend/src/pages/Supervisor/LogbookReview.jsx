@@ -7,21 +7,22 @@ import {
     Dashboard,
     Event,
     Group,
-    LocationOn,
     Logout,
     Menu,
-    Notifications,
     PersonOutline,
     Schedule,
     Search,
     Settings,
     SupervisorAccount,
-    Visibility
+    Visibility,
+    Warning
 } from '@mui/icons-material';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
+import logbookService from '../../services/logbookService';
 import './LogbookReview.css';
 
 const LogbookReview = () => {
@@ -37,6 +38,8 @@ const LogbookReview = () => {
     const [selectedEntry, setSelectedEntry] = useState(null);
     const [showVerifyModal, setShowVerifyModal] = useState(false);
     const [supervisorFeedback, setSupervisorFeedback] = useState('');
+    const [supervisorSignature, setSupervisorSignature] = useState('');
+    const [rating, setRating] = useState(5);
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -58,117 +61,45 @@ const LogbookReview = () => {
 
     const fetchLogbookData = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/logbook/supervisor/entries
-            setTimeout(() => {
-                setLogbookData({
-                    totalEntries: 24,
-                    pendingVerification: 5,
-                    verifiedEntries: 19,
-                    verificationRate: 79,
-                    entries: [
-                        {
-                            meeting_id: 1,
-                            group_id: 1,
-                            group_name: 'AI-Powered Disease Diagnosis System',
-                            students: ['Ahmed Khan', 'Sara Ali', 'Hassan Raza'],
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-05T10:00:00',
-                            duration_minutes: 60,
-                            location: 'Room A-205',
-                            agenda: 'Review Chapter 3 progress, discuss implementation challenges, plan next sprint',
-                            status: 'completed',
-                            discussion_points: 'Discussed the implementation of the CNN model for disease classification. Team has completed data preprocessing and is ready to start model training. Addressed concerns about dataset imbalance.',
-                            action_items: '1. Complete model training by Dec 10\n2. Prepare accuracy metrics report\n3. Start working on Chapter 4 documentation',
-                            next_meeting_date: '2025-12-12T10:00:00',
-                            student_signature: 'data:image/png;base64,signature_data',
-                            verification_status: 'pending',
-                            supervisor_feedback: null,
-                            created_at: '2025-12-05T11:30:00'
-                        },
-                        {
-                            meeting_id: 2,
-                            group_id: 2,
-                            group_name: 'Smart Traffic Management System',
-                            students: ['Ali Hassan', 'Fatima Khan'],
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-03T14:00:00',
-                            duration_minutes: 45,
-                            location: 'Online - Zoom',
-                            agenda: 'IoT sensor integration review, database schema discussion',
-                            status: 'completed',
-                            discussion_points: 'Reviewed the IoT sensor integration architecture. Team successfully connected Arduino sensors to the cloud platform. Discussed database optimization strategies.',
-                            action_items: '1. Optimize database queries\n2. Implement real-time data visualization\n3. Test system with multiple sensors',
-                            next_meeting_date: '2025-12-10T14:00:00',
-                            student_signature: 'data:image/png;base64,signature_data',
-                            verification_status: 'verified',
-                            supervisor_feedback: 'Excellent progress on IoT integration. Keep up the good work!',
-                            verified_at: '2025-12-03T15:30:00',
-                            created_at: '2025-12-03T15:00:00'
-                        },
-                        {
-                            meeting_id: 3,
-                            group_id: 3,
-                            group_name: 'E-Learning Platform with Adaptive Learning',
-                            students: ['Usman Ahmed', 'Ayesha Malik', 'Bilal Khan'],
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-01T11:00:00',
-                            duration_minutes: 60,
-                            location: 'Room B-103',
-                            agenda: 'Sprint review, adaptive algorithm discussion, UI/UX feedback',
-                            status: 'completed',
-                            discussion_points: 'Reviewed the adaptive learning algorithm implementation. Discussed user interface improvements based on usability testing feedback.',
-                            action_items: '1. Refine adaptive algorithm\n2. Implement UI improvements\n3. Conduct user testing with 10 participants',
-                            next_meeting_date: '2025-12-08T11:00:00',
-                            student_signature: 'data:image/png;base64,signature_data',
-                            verification_status: 'pending',
-                            supervisor_feedback: null,
-                            created_at: '2025-12-01T12:15:00'
-                        },
-                        {
-                            meeting_id: 4,
-                            group_id: 1,
-                            group_name: 'AI-Powered Disease Diagnosis System',
-                            students: ['Ahmed Khan', 'Sara Ali', 'Hassan Raza'],
-                            supervisor_id: 1,
-                            meeting_date: '2025-11-28T10:00:00',
-                            duration_minutes: 60,
-                            location: 'Room A-205',
-                            agenda: 'Dataset preparation review, model architecture discussion',
-                            status: 'completed',
-                            discussion_points: 'Reviewed dataset preparation methodology. Discussed various CNN architectures suitable for medical image classification.',
-                            action_items: '1. Complete dataset augmentation\n2. Research transfer learning approaches\n3. Prepare literature review section',
-                            next_meeting_date: '2025-12-05T10:00:00',
-                            student_signature: 'data:image/png;base64,signature_data',
-                            verification_status: 'verified',
-                            supervisor_feedback: 'Good progress on dataset preparation. Consider using VGG16 for transfer learning.',
-                            verified_at: '2025-11-28T11:00:00',
-                            created_at: '2025-11-28T10:45:00'
-                        },
-                        {
-                            meeting_id: 5,
-                            group_id: 2,
-                            group_name: 'Smart Traffic Management System',
-                            students: ['Ali Hassan', 'Fatima Khan'],
-                            supervisor_id: 1,
-                            meeting_date: '2025-11-26T14:00:00',
-                            duration_minutes: 45,
-                            location: 'Online - Zoom',
-                            agenda: 'Hardware setup review, initial testing results',
-                            status: 'completed',
-                            discussion_points: 'Reviewed hardware setup and initial sensor readings. Discussed data accuracy and calibration requirements.',
-                            action_items: '1. Calibrate all sensors\n2. Set up cloud database\n3. Implement data logging',
-                            next_meeting_date: '2025-12-03T14:00:00',
-                            student_signature: 'data:image/png;base64,signature_data',
-                            verification_status: 'verified',
-                            supervisor_feedback: 'Hardware setup looks good. Focus on data accuracy.',
-                            verified_at: '2025-11-26T15:00:00',
-                            created_at: '2025-11-26T14:50:00'
-                        }
-                    ]
-                });
+            setIsLoading(true);
+            const storedUser = JSON.parse(localStorage.getItem('user'));
+
+            if (!storedUser || !storedUser.faculty_id) {
+                console.error('No faculty_id found');
                 setIsLoading(false);
-            }, 1000);
+                return;
+            }
+
+            // Fetch logbook entries for this supervisor
+            const response = await logbookService.getSupervisorEntries(storedUser.faculty_id);
+
+            if (response.success) {
+                const entriesList = response.entries || [];
+
+                // Calculate stats
+                const totalEntries = entriesList.length;
+                const pendingVerification = entriesList.filter(e => e.status === 'pending').length;
+                const verifiedEntries = entriesList.filter(e => e.status === 'verified').length;
+                const verificationRate = totalEntries > 0 ? Math.round((verifiedEntries / totalEntries) * 100) : 0;
+
+                setLogbookData({
+                    totalEntries,
+                    pendingVerification,
+                    verifiedEntries,
+                    verificationRate,
+                    entries: entriesList
+                });
+            } else {
+                setLogbookData({
+                    totalEntries: 0,
+                    pendingVerification: 0,
+                    verifiedEntries: 0,
+                    verificationRate: 0,
+                    entries: []
+                });
+            }
+
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching logbook data:', error);
             setIsLoading(false);
@@ -223,41 +154,106 @@ const LogbookReview = () => {
 
     const handleVerifyEntry = (entry) => {
         setSelectedEntry(entry);
-        setSupervisorFeedback('');
+        setSupervisorFeedback(entry.supervisor_feedback || '');
+        setSupervisorSignature('');
+        setRating(5);
         setShowVerifyModal(true);
     };
 
     const handleSubmitVerification = async () => {
         try {
-            // TODO: Replace with actual API call
-            // POST /api/logbook/entries/:id/verify
-            console.log('Verifying entry:', selectedEntry.meeting_id);
-            console.log('Feedback:', supervisorFeedback);
+            if (supervisorFeedback.length < 20) {
+                alert('Feedback must be at least 20 characters');
+                return;
+            }
 
-            // Update local state
-            setLogbookData(prev => ({
-                ...prev,
-                pendingVerification: prev.pendingVerification - 1,
-                verifiedEntries: prev.verifiedEntries + 1,
-                entries: prev.entries.map(entry =>
-                    entry.meeting_id === selectedEntry.meeting_id
-                        ? { ...entry, verification_status: 'verified', supervisor_feedback: supervisorFeedback }
-                        : entry
-                )
-            }));
+            if (!supervisorSignature.trim()) {
+                alert('Signature is required');
+                return;
+            }
 
-            setShowVerifyModal(false);
-            setSelectedEntry(null);
-            setSupervisorFeedback('');
+            const response = await logbookService.verifyEntry(selectedEntry.entry_id, {
+                feedback: supervisorFeedback,
+                signature: supervisorSignature,
+                rating: rating
+            });
+
+            if (response.success) {
+                alert('Logbook entry verified successfully!');
+                setShowVerifyModal(false);
+                setSelectedEntry(null);
+                setSupervisorFeedback('');
+                setSupervisorSignature('');
+                fetchLogbookData();
+            } else {
+                alert(response.error || 'Failed to verify entry');
+            }
         } catch (error) {
             console.error('Error verifying entry:', error);
+            alert(error.response?.data?.error || 'Failed to verify entry');
+        }
+    };
+
+    const handleRequestRevision = async () => {
+        try {
+            if (supervisorFeedback.length < 20) {
+                alert('Feedback must be at least 20 characters');
+                return;
+            }
+
+            const response = await logbookService.requestRevision(selectedEntry.entry_id, supervisorFeedback);
+
+            if (response.success) {
+                alert('Revision requested successfully!');
+                setShowVerifyModal(false);
+                setSelectedEntry(null);
+                setSupervisorFeedback('');
+                fetchLogbookData();
+            } else {
+                alert(response.error || 'Failed to request revision');
+            }
+        } catch (error) {
+            console.error('Error requesting revision:', error);
+            alert(error.response?.data?.error || 'Failed to request revision');
+        }
+    };
+
+    const handleRejectEntry = async () => {
+        try {
+            if (supervisorFeedback.length < 20) {
+                alert('Feedback must be at least 20 characters');
+                return;
+            }
+
+            if (!window.confirm('Are you sure you want to reject this entry?')) {
+                return;
+            }
+
+            const response = await logbookService.rejectEntry(selectedEntry.entry_id, supervisorFeedback);
+
+            if (response.success) {
+                alert('Entry rejected successfully!');
+                setShowVerifyModal(false);
+                setSelectedEntry(null);
+                setSupervisorFeedback('');
+                fetchLogbookData();
+            } else {
+                alert(response.error || 'Failed to reject entry');
+            }
+        } catch (error) {
+            console.error('Error rejecting entry:', error);
+            alert(error.response?.data?.error || 'Failed to reject entry');
         }
     };
 
     const filteredEntries = logbookData?.entries.filter(entry => {
-        const matchesStatus = filterStatus === 'all' || entry.verification_status === filterStatus;
-        const matchesSearch = entry.group_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            entry.students.some(s => s.toLowerCase().includes(searchQuery.toLowerCase()));
+        const matchesStatus = filterStatus === 'all' || entry.status === filterStatus;
+        const matchesSearch =
+            (entry.project_title && entry.project_title.toLowerCase().includes(searchQuery.toLowerCase())) ||
+            (entry.students && entry.students.some(s =>
+                (typeof s === 'string' && s.toLowerCase().includes(searchQuery.toLowerCase())) ||
+                (s.name && s.name.toLowerCase().includes(searchQuery.toLowerCase()))
+            ));
         return matchesStatus && matchesSearch;
     }) || [];
 
@@ -298,10 +294,7 @@ const LogbookReview = () => {
                         <span>{currentTime}</span>
                     </div>
 
-                    <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-                        <Notifications />
-                        <span className="notification-badge">5</span>
-                    </motion.button>
+                    <NotificationBell />
 
                     <div className="account-section">
                         <motion.button
@@ -440,13 +433,13 @@ const LogbookReview = () => {
                             className={`filter-btn ${filterStatus === 'pending' ? 'active' : ''}`}
                             onClick={() => setFilterStatus('pending')}
                         >
-                            Pending ({logbookData?.entries.filter(e => e.verification_status === 'pending').length})
+                            Pending ({logbookData?.entries.filter(e => e.status === 'pending').length})
                         </button>
                         <button
                             className={`filter-btn ${filterStatus === 'verified' ? 'active' : ''}`}
                             onClick={() => setFilterStatus('verified')}
                         >
-                            Verified ({logbookData?.entries.filter(e => e.verification_status === 'verified').length})
+                            Verified ({logbookData?.entries.filter(e => e.status === 'verified').length})
                         </button>
                     </div>
                 </div>
@@ -455,7 +448,7 @@ const LogbookReview = () => {
                 <div className="entries-timeline">
                     {filteredEntries.map((entry, index) => (
                         <motion.div
-                            key={entry.meeting_id}
+                            key={entry.entry_id}
                             className="entry-card"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -463,59 +456,56 @@ const LogbookReview = () => {
                         >
                             <div className="entry-header">
                                 <div className="entry-title-section">
-                                    <h3>{entry.group_name}</h3>
+                                    <h3>{entry.project_title || `Group ${entry.group_id}`}</h3>
                                     <div className="entry-meta">
                                         <span className="entry-date">
-                                            <Event /> {formatDate(entry.meeting_date)}
+                                            <Event /> {formatDateOnly(entry.entry_date)}
                                         </span>
                                         <span className="entry-duration">
-                                            <AccessTime /> {entry.duration_minutes} min
-                                        </span>
-                                        <span className="entry-location">
-                                            <LocationOn /> {entry.location}
+                                            <AccessTime /> {entry.hours_worked} hours
                                         </span>
                                     </div>
                                 </div>
                                 <span
                                     className="status-badge"
-                                    style={{ background: getStatusColor(entry.verification_status) }}
+                                    style={{ background: getStatusColor(entry.status) }}
                                 >
-                                    {getStatusLabel(entry.verification_status)}
+                                    {getStatusLabel(entry.status)}
                                 </span>
                             </div>
 
                             <div className="entry-students">
                                 <PersonOutline />
-                                <span>{entry.students.join(', ')}</span>
+                                <span>
+                                    {entry.students && entry.students.length > 0
+                                        ? entry.students.map(s => typeof s === 'string' ? s : s.name).join(', ')
+                                        : 'No students listed'}
+                                </span>
                             </div>
 
                             <div className="entry-content">
                                 <div className="entry-section">
-                                    <h4>Agenda</h4>
-                                    <p>{entry.agenda}</p>
+                                    <h4>Discussion Summary</h4>
+                                    <p>{entry.discussion_summary}</p>
                                 </div>
 
                                 <div className="entry-section">
-                                    <h4>Discussion Points</h4>
-                                    <p>{entry.discussion_points}</p>
+                                    <h4>Tasks Completed</h4>
+                                    <p style={{ whiteSpace: 'pre-line' }}>{entry.tasks_completed}</p>
                                 </div>
 
                                 <div className="entry-section">
-                                    <h4>Action Items</h4>
-                                    <pre className="action-items">{entry.action_items}</pre>
+                                    <h4>Next Steps</h4>
+                                    <p style={{ whiteSpace: 'pre-line' }}>{entry.next_steps}</p>
                                 </div>
-
-                                {entry.next_meeting_date && (
-                                    <div className="entry-section">
-                                        <h4>Next Meeting</h4>
-                                        <p><Schedule /> {formatDateOnly(entry.next_meeting_date)}</p>
-                                    </div>
-                                )}
 
                                 {entry.supervisor_feedback && (
                                     <div className="entry-section feedback-section">
                                         <h4>Supervisor Feedback</h4>
                                         <p>{entry.supervisor_feedback}</p>
+                                        {entry.rating && (
+                                            <p>Rating: {'⭐'.repeat(entry.rating)}</p>
+                                        )}
                                         {entry.verified_at && (
                                             <span className="verified-date">Verified on {formatDate(entry.verified_at)}</span>
                                         )}
@@ -524,12 +514,12 @@ const LogbookReview = () => {
                             </div>
 
                             <div className="entry-actions">
-                                {entry.verification_status === 'pending' ? (
+                                {entry.status === 'pending' || entry.status === 'revision_requested' ? (
                                     <button
                                         className="btn-verify"
                                         onClick={() => handleVerifyEntry(entry)}
                                     >
-                                        <CheckCircle /> Verify Entry
+                                        <CheckCircle /> Review Entry
                                     </button>
                                 ) : (
                                     <button
@@ -571,55 +561,93 @@ const LogbookReview = () => {
 
                             <div className="modal-body">
                                 <div className="modal-section">
-                                    <h4>{selectedEntry.group_name}</h4>
+                                    <h4>{selectedEntry.project_title || `Group ${selectedEntry.group_id}`}</h4>
                                     <p className="modal-meta">
-                                        {formatDate(selectedEntry.meeting_date)} • {selectedEntry.duration_minutes} min • {selectedEntry.location}
+                                        {formatDateOnly(selectedEntry.entry_date)} • {selectedEntry.hours_worked} hours worked
                                     </p>
                                 </div>
 
                                 <div className="modal-section">
                                     <label>Students</label>
-                                    <p>{selectedEntry.students.join(', ')}</p>
+                                    <p>
+                                        {selectedEntry.students && selectedEntry.students.length > 0
+                                            ? selectedEntry.students.map(s => typeof s === 'string' ? s : s.name).join(', ')
+                                            : 'No students listed'}
+                                    </p>
                                 </div>
 
                                 <div className="modal-section">
-                                    <label>Agenda</label>
-                                    <p>{selectedEntry.agenda}</p>
+                                    <label>Discussion Summary</label>
+                                    <p>{selectedEntry.discussion_summary}</p>
                                 </div>
 
                                 <div className="modal-section">
-                                    <label>Discussion Points</label>
-                                    <p>{selectedEntry.discussion_points}</p>
+                                    <label>Tasks Completed</label>
+                                    <p style={{ whiteSpace: 'pre-line' }}>{selectedEntry.tasks_completed}</p>
                                 </div>
 
                                 <div className="modal-section">
-                                    <label>Action Items</label>
-                                    <pre>{selectedEntry.action_items}</pre>
+                                    <label>Next Steps</label>
+                                    <p style={{ whiteSpace: 'pre-line' }}>{selectedEntry.next_steps}</p>
                                 </div>
 
-                                {selectedEntry.verification_status === 'pending' && (
-                                    <div className="modal-section">
-                                        <label>Supervisor Feedback *</label>
-                                        <textarea
-                                            value={supervisorFeedback}
-                                            onChange={(e) => setSupervisorFeedback(e.target.value)}
-                                            placeholder="Provide your feedback on this meeting..."
-                                            rows="4"
-                                        />
-                                    </div>
+                                {(selectedEntry.status === 'pending' || selectedEntry.status === 'revision_requested') && (
+                                    <>
+                                        <div className="modal-section">
+                                            <label>Supervisor Feedback * (minimum 20 characters)</label>
+                                            <textarea
+                                                value={supervisorFeedback}
+                                                onChange={(e) => setSupervisorFeedback(e.target.value)}
+                                                placeholder="Provide your feedback on this logbook entry..."
+                                                rows="4"
+                                            />
+                                            <small>{supervisorFeedback.length} / 20 characters</small>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <label>Digital Signature *</label>
+                                            <input
+                                                type="text"
+                                                value={supervisorSignature}
+                                                onChange={(e) => setSupervisorSignature(e.target.value)}
+                                                placeholder="Type your full name as signature"
+                                            />
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <label>Rating (1-5 stars)</label>
+                                            <div className="rating-selector">
+                                                {[1, 2, 3, 4, 5].map(star => (
+                                                    <button
+                                                        key={star}
+                                                        type="button"
+                                                        className={`star-btn ${rating >= star ? 'active' : ''}`}
+                                                        onClick={() => setRating(star)}
+                                                    >
+                                                        ⭐
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </>
                                 )}
 
-                                {selectedEntry.supervisor_feedback && (
+                                {selectedEntry.supervisor_feedback && selectedEntry.status === 'verified' && (
                                     <div className="modal-section feedback-section">
                                         <label>Supervisor Feedback</label>
                                         <p>{selectedEntry.supervisor_feedback}</p>
-                                        <span className="verified-date">Verified on {formatDate(selectedEntry.verified_at)}</span>
+                                        {selectedEntry.rating && (
+                                            <p>Rating: {'⭐'.repeat(selectedEntry.rating)}</p>
+                                        )}
+                                        {selectedEntry.verified_at && (
+                                            <span className="verified-date">Verified on {formatDate(selectedEntry.verified_at)}</span>
+                                        )}
                                     </div>
                                 )}
                             </div>
 
                             <div className="modal-footer">
-                                {selectedEntry.verification_status === 'pending' ? (
+                                {(selectedEntry.status === 'pending' || selectedEntry.status === 'revision_requested') ? (
                                     <>
                                         <button
                                             className="btn-cancel"
@@ -628,9 +656,25 @@ const LogbookReview = () => {
                                             Cancel
                                         </button>
                                         <button
+                                            className="btn-reject"
+                                            onClick={handleRejectEntry}
+                                            disabled={supervisorFeedback.length < 20}
+                                            style={{ background: '#EF4444', marginRight: '8px' }}
+                                        >
+                                            <Close /> Reject
+                                        </button>
+                                        <button
+                                            className="btn-revision"
+                                            onClick={handleRequestRevision}
+                                            disabled={supervisorFeedback.length < 20}
+                                            style={{ background: '#F59E0B', marginRight: '8px' }}
+                                        >
+                                            <Warning /> Request Revision
+                                        </button>
+                                        <button
                                             className="btn-submit"
                                             onClick={handleSubmitVerification}
-                                            disabled={!supervisorFeedback.trim()}
+                                            disabled={supervisorFeedback.length < 20 || !supervisorSignature.trim()}
                                         >
                                             <CheckCircle /> Verify Entry
                                         </button>

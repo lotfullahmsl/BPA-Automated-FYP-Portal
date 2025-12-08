@@ -4,7 +4,6 @@ import {
   BarChart,
   Book,
   Dashboard,
-  Delete,
   Description,
   Edit,
   Event,
@@ -12,7 +11,6 @@ import {
   GetApp,
   Logout,
   Menu,
-  Notifications,
   PersonOutline,
   Search,
   Settings,
@@ -23,6 +21,9 @@ import {
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import NotificationBell from '../../components/NotificationBell';
+import logbookService from '../../services/logbookService';
+import meetingService from '../../services/meetingService';
 import './Logbook.css';
 
 const LogbookPage = () => {
@@ -33,73 +34,26 @@ const LogbookPage = () => {
   const [currentTime, setCurrentTime] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Mock logbook entries - will be replaced with API call
-  const [entries] = useState([
-    {
-      meeting_id: 1,
-      group_id: 1,
-      supervisor_id: 1,
-      meeting_date: '2024-12-05T10:00:00',
-      duration_minutes: 60,
-      location: 'Room 301, CS Department',
-      agenda: 'Project progress review and milestone discussion',
-      status: 'completed',
-      discussion_points: 'Reviewed implementation progress. Discussed database schema design. Addressed authentication concerns.',
-      action_items: '1. Complete user authentication module\n2. Design database schema\n3. Prepare presentation slides',
-      next_meeting_date: '2024-12-12T10:00:00',
-      supervisor_name: 'Dr. Amna Khan',
-      created_by: 1,
-      created_at: '2024-12-05T10:00:00',
-      updated_at: '2024-12-05T11:00:00',
-      verified: true,
-      supervisor_feedback: 'Good progress. Keep up the momentum.'
-    },
-    {
-      meeting_id: 2,
-      group_id: 1,
-      supervisor_id: 1,
-      meeting_date: '2024-11-28T14:00:00',
-      duration_minutes: 45,
-      location: 'Online - Zoom',
-      agenda: 'Requirements gathering and system design',
-      status: 'completed',
-      discussion_points: 'Finalized system requirements. Discussed technology stack. Reviewed project timeline.',
-      action_items: '1. Document all requirements\n2. Create system architecture diagram\n3. Setup development environment',
-      next_meeting_date: '2024-12-05T10:00:00',
-      supervisor_name: 'Dr. Amna Khan',
-      created_by: 1,
-      created_at: '2024-11-28T14:00:00',
-      updated_at: '2024-11-28T14:45:00',
-      verified: true,
-      supervisor_feedback: 'Excellent requirements documentation.'
-    },
-    {
-      meeting_id: 3,
-      group_id: 1,
-      supervisor_id: 1,
-      meeting_date: '2024-11-21T10:00:00',
-      duration_minutes: 30,
-      location: 'Room 301, CS Department',
-      agenda: 'Initial project kickoff meeting',
-      status: 'completed',
-      discussion_points: 'Introduced project scope. Discussed objectives and deliverables. Set expectations.',
-      action_items: '1. Research similar systems\n2. Prepare initial requirements document\n3. Schedule next meeting',
-      next_meeting_date: '2024-11-28T14:00:00',
-      supervisor_name: 'Dr. Amna Khan',
-      created_by: 1,
-      created_at: '2024-11-21T10:00:00',
-      updated_at: '2024-11-21T10:30:00',
-      verified: false,
-      supervisor_feedback: null
-    }
-  ]);
+  const [entries, setEntries] = useState([]);
+  const [meetings, setMeetings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addForm, setAddForm] = useState({
+    entry_date: new Date().toISOString().split('T')[0],
+    meeting_id: '',
+    discussion_summary: '',
+    tasks_completed: '',
+    next_steps: '',
+    hours_worked: 1
+  });
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
+
+    fetchLogbookData();
 
     const updateTime = () => {
       const now = new Date();
@@ -111,25 +65,112 @@ const LogbookPage = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const fetchLogbookData = async () => {
+    try {
+      setIsLoading(true);
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+
+      if (!storedUser || !storedUser.group_id) {
+        console.error('Student not in a group');
+        setIsLoading(false);
+        return;
+      }
+
+      const groupId = storedUser.group_id;
+
+      // Fetch logbook entries
+      const entriesResponse = await logbookService.getGroupEntries(groupId);
+      setEntries(entriesResponse.success ? entriesResponse.entries : []);
+
+      // Fetch completed meetings for dropdown
+      const meetingsResponse = await meetingService.getGroupMeetings(groupId);
+      const completedMeetings = meetingsResponse.success ?
+        meetingsResponse.meetings.filter(m => m.status === 'completed') : [];
+      setMeetings(completedMeetings);
+
+      setIsLoading(false);
+    } catch (error) {
+      console.error('Error fetching logbook data:', error);
+      setEntries([]);
+      setMeetings([]);
+      setIsLoading(false);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
   };
 
+  const handleAddEntry = async (e) => {
+    e.preventDefault();
+    try {
+      if (!addForm.discussion_summary || !addForm.tasks_completed || !addForm.next_steps) {
+        alert('Please fill all required fields');
+        return;
+      }
+
+      if (addForm.discussion_summary.length < 50) {
+        alert('Discussion summary must be at least 50 characters');
+        return;
+      }
+
+      if (addForm.tasks_completed.length < 20) {
+        alert('Tasks completed must be at least 20 characters');
+        return;
+      }
+
+      if (addForm.next_steps.length < 20) {
+        alert('Next steps must be at least 20 characters');
+        return;
+      }
+
+      const response = await logbookService.createEntry(addForm);
+
+      if (response.success) {
+        alert('Logbook entry created successfully!');
+        setShowAddModal(false);
+        setAddForm({
+          entry_date: new Date().toISOString().split('T')[0],
+          meeting_id: '',
+          discussion_summary: '',
+          tasks_completed: '',
+          next_steps: '',
+          hours_worked: 1
+        });
+        fetchLogbookData();
+      } else {
+        alert(response.error || 'Failed to create logbook entry');
+      }
+    } catch (error) {
+      console.error('Error creating logbook entry:', error);
+      alert(error.response?.data?.error || 'Failed to create logbook entry');
+    }
+  };
+
   const filteredEntries = entries.filter(entry => {
     const matchesFilter = filterStatus === 'all' ||
-      (filterStatus === 'verified' && entry.verified) ||
-      (filterStatus === 'pending' && !entry.verified);
-    const matchesSearch = entry.agenda.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      entry.discussion_points.toLowerCase().includes(searchQuery.toLowerCase());
+      (filterStatus === 'verified' && entry.status === 'verified') ||
+      (filterStatus === 'pending' && entry.status === 'pending');
+    const matchesSearch = entry.discussion_summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.tasks_completed.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesFilter && matchesSearch;
   });
 
-  const totalMeetings = entries.length;
-  const verifiedMeetings = entries.filter(e => e.verified).length;
-  const pendingMeetings = entries.filter(e => !e.verified).length;
-  const totalHours = entries.reduce((sum, e) => sum + (e.duration_minutes || 0), 0) / 60;
+  const totalEntries = entries.length;
+  const verifiedEntries = entries.filter(e => e.status === 'verified').length;
+  const pendingEntries = entries.filter(e => e.status === 'pending').length;
+  const totalHours = entries.reduce((sum, e) => sum + (e.hours_worked || 0), 0);
+
+  if (isLoading) {
+    return (
+      <div className="dashboard-loading">
+        <div className="spinner"></div>
+        <p>Loading logbook...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="proposal-status-page">
@@ -159,10 +200,7 @@ const LogbookPage = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button
@@ -251,8 +289,8 @@ const LogbookPage = () => {
               <Book />
             </div>
             <div className="stat-content">
-              <h3>Total Meetings</h3>
-              <div className="stat-value">{totalMeetings}</div>
+              <h3>Total Entries</h3>
+              <div className="stat-value">{totalEntries}</div>
             </div>
           </motion.div>
 
@@ -262,7 +300,7 @@ const LogbookPage = () => {
             </div>
             <div className="stat-content">
               <h3>Verified</h3>
-              <div className="stat-value">{verifiedMeetings}</div>
+              <div className="stat-value">{verifiedEntries}</div>
             </div>
           </motion.div>
 
@@ -272,7 +310,7 @@ const LogbookPage = () => {
             </div>
             <div className="stat-content">
               <h3>Pending</h3>
-              <div className="stat-value">{pendingMeetings}</div>
+              <div className="stat-value">{pendingEntries}</div>
             </div>
           </motion.div>
 
@@ -282,7 +320,7 @@ const LogbookPage = () => {
             </div>
             <div className="stat-content">
               <h3>Total Hours</h3>
-              <div className="stat-value">{totalHours.toFixed(1)}</div>
+              <div className="stat-value">{totalHours}</div>
             </div>
           </motion.div>
         </div>
@@ -329,7 +367,7 @@ const LogbookPage = () => {
         <div className="logbook-timeline">
           {filteredEntries.map((entry, index) => (
             <motion.div
-              key={entry.meeting_id}
+              key={entry.entry_id}
               className="logbook-entry"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -339,14 +377,24 @@ const LogbookPage = () => {
                 <div className="entry-date">
                   <Event className="date-icon" />
                   <div>
-                    <h3>{new Date(entry.meeting_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h3>
-                    <span>{new Date(entry.meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <h3>{new Date(entry.entry_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h3>
+                    {entry.meeting_date && (
+                      <span>Meeting: {new Date(entry.meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    )}
                   </div>
                 </div>
                 <div className="entry-status">
-                  {entry.verified ? (
+                  {entry.status === 'verified' ? (
                     <span className="status-badge verified">
                       <Verified /> Verified
+                    </span>
+                  ) : entry.status === 'revision_requested' ? (
+                    <span className="status-badge pending">
+                      <Warning /> Revision Requested
+                    </span>
+                  ) : entry.status === 'rejected' ? (
+                    <span className="status-badge pending">
+                      <Warning /> Rejected
                     </span>
                   ) : (
                     <span className="status-badge pending">
@@ -360,55 +408,46 @@ const LogbookPage = () => {
                 <div className="entry-meta">
                   <div className="meta-item">
                     <AccessTime />
-                    <span>{entry.duration_minutes} minutes</span>
+                    <span>{entry.hours_worked} hours worked</span>
                   </div>
-                  <div className="meta-item">
-                    <PersonOutline />
-                    <span>{entry.supervisor_name}</span>
-                  </div>
-                  <div className="meta-item">
-                    <Description />
-                    <span>{entry.location}</span>
-                  </div>
+                  {entry.meeting_location && (
+                    <div className="meta-item">
+                      <Description />
+                      <span>{entry.meeting_location}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="entry-section">
-                  <h4>Agenda</h4>
-                  <p>{entry.agenda}</p>
+                  <h4>Discussion Summary</h4>
+                  <p>{entry.discussion_summary}</p>
                 </div>
 
                 <div className="entry-section">
-                  <h4>Discussion Points</h4>
-                  <p>{entry.discussion_points}</p>
+                  <h4>Tasks Completed</h4>
+                  <p style={{ whiteSpace: 'pre-line' }}>{entry.tasks_completed}</p>
                 </div>
 
                 <div className="entry-section">
-                  <h4>Action Items</h4>
-                  <p style={{ whiteSpace: 'pre-line' }}>{entry.action_items}</p>
+                  <h4>Next Steps</h4>
+                  <p style={{ whiteSpace: 'pre-line' }}>{entry.next_steps}</p>
                 </div>
-
-                {entry.next_meeting_date && (
-                  <div className="entry-section">
-                    <h4>Next Meeting</h4>
-                    <p>{new Date(entry.next_meeting_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at {new Date(entry.next_meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                  </div>
-                )}
 
                 {entry.supervisor_feedback && (
                   <div className="entry-section supervisor-feedback">
                     <h4>Supervisor Feedback</h4>
                     <p>{entry.supervisor_feedback}</p>
+                    {entry.rating && (
+                      <p>Rating: {'⭐'.repeat(entry.rating)}</p>
+                    )}
                   </div>
                 )}
               </div>
 
-              {!entry.verified && (
+              {(entry.status === 'pending' || entry.status === 'revision_requested') && (
                 <div className="entry-actions">
-                  <button className="btn-edit" onClick={() => alert('Edit entry')}>
+                  <button className="btn-edit" onClick={() => alert('Edit entry - Coming soon')}>
                     <Edit /> Edit
-                  </button>
-                  <button className="btn-delete" onClick={() => alert('Delete entry')}>
-                    <Delete /> Delete
                   </button>
                 </div>
               )}
@@ -428,12 +467,113 @@ const LogbookPage = () => {
       {/* Floating Add Button */}
       <motion.button
         className="fab-add"
-        onClick={() => alert('Add new meeting entry')}
+        onClick={() => setShowAddModal(true)}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
       >
         <Add />
       </motion.button>
+
+      {/* Add Entry Modal */}
+      {showAddModal && (
+        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+          <motion.div
+            className="modal-content"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Add Logbook Entry</h3>
+              <button className="modal-close" onClick={() => setShowAddModal(false)}>×</button>
+            </div>
+            <form onSubmit={handleAddEntry} className="schedule-form">
+              <div className="form-group">
+                <label>Entry Date *</label>
+                <input
+                  type="date"
+                  value={addForm.entry_date}
+                  onChange={(e) => setAddForm({ ...addForm, entry_date: e.target.value })}
+                  max={new Date().toISOString().split('T')[0]}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Related Meeting (Optional)</label>
+                <select
+                  value={addForm.meeting_id}
+                  onChange={(e) => setAddForm({ ...addForm, meeting_id: e.target.value })}
+                >
+                  <option value="">No meeting selected</option>
+                  {meetings.map(meeting => (
+                    <option key={meeting.meeting_id} value={meeting.meeting_id}>
+                      {new Date(meeting.meeting_date).toLocaleDateString()} - {meeting.location}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Discussion Summary * (minimum 50 characters)</label>
+                <textarea
+                  value={addForm.discussion_summary}
+                  onChange={(e) => setAddForm({ ...addForm, discussion_summary: e.target.value })}
+                  placeholder="Summarize what was discussed..."
+                  rows="4"
+                  required
+                />
+                <small>{addForm.discussion_summary.length} / 50 characters</small>
+              </div>
+
+              <div className="form-group">
+                <label>Tasks Completed * (minimum 20 characters)</label>
+                <textarea
+                  value={addForm.tasks_completed}
+                  onChange={(e) => setAddForm({ ...addForm, tasks_completed: e.target.value })}
+                  placeholder="List tasks you completed..."
+                  rows="3"
+                  required
+                />
+                <small>{addForm.tasks_completed.length} / 20 characters</small>
+              </div>
+
+              <div className="form-group">
+                <label>Next Steps * (minimum 20 characters)</label>
+                <textarea
+                  value={addForm.next_steps}
+                  onChange={(e) => setAddForm({ ...addForm, next_steps: e.target.value })}
+                  placeholder="What are your next steps..."
+                  rows="3"
+                  required
+                />
+                <small>{addForm.next_steps.length} / 20 characters</small>
+              </div>
+
+              <div className="form-group">
+                <label>Hours Worked * (1-40 hours)</label>
+                <input
+                  type="number"
+                  value={addForm.hours_worked}
+                  onChange={(e) => setAddForm({ ...addForm, hours_worked: parseInt(e.target.value) })}
+                  min="1"
+                  max="40"
+                  required
+                />
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="btn-cancel-modal" onClick={() => setShowAddModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-submit">
+                  <Add /> Add Entry
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

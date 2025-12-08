@@ -1,6 +1,7 @@
 import {
     AccessTime,
     Assignment,
+    AutoAwesome,
     CheckCircle,
     Close,
     Dashboard,
@@ -19,6 +20,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import supervisionService from '../../services/supervisionService';
 import './SupervisorAllocation.css';
 
 const SupervisorAllocation = () => {
@@ -34,6 +36,9 @@ const SupervisorAllocation = () => {
     const [selectedGroup, setSelectedGroup] = useState(null);
     const [selectedSupervisor, setSelectedSupervisor] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
+    const [showAutoAssignModal, setShowAutoAssignModal] = useState(false);
+    const [autoAssignResults, setAutoAssignResults] = useState(null);
+    const [isAutoAssigning, setIsAutoAssigning] = useState(false);
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -56,47 +61,26 @@ const SupervisorAllocation = () => {
 
     const fetchGroups = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/coordinator/groups
-            setTimeout(() => {
-                setGroups([
-                    {
-                        group_id: 1,
-                        proposal_id: 1,
-                        title: 'AI-Based Healthcare System',
-                        status: 'approved',
-                        supervisor_assigned: true,
-                        supervisor_name: 'Dr. Amna Khan',
-                        supervisor_id: 1,
-                        students: [
-                            { name: 'Ali Ahmed', registration: 'BU-2020-001' },
-                            { name: 'Sara Khan', registration: 'BU-2020-002' }
-                        ]
-                    },
-                    {
-                        group_id: 2,
-                        proposal_id: 2,
-                        title: 'E-Commerce Platform',
-                        status: 'approved',
-                        supervisor_assigned: false,
-                        students: [
-                            { name: 'Hassan Ali', registration: 'BU-2020-003' },
-                            { name: 'Fatima Noor', registration: 'BU-2020-004' }
-                        ]
-                    },
-                    {
-                        group_id: 3,
-                        proposal_id: 3,
-                        title: 'Smart Home Automation',
-                        status: 'approved',
-                        supervisor_assigned: false,
-                        students: [
-                            { name: 'Usman Tariq', registration: 'BU-2020-005' }
-                        ]
-                    }
-                ]);
-                setIsLoading(false);
-            }, 1000);
+            setIsLoading(true);
+            const response = await supervisionService.getUnassignedGroups();
+
+            if (response.success) {
+                // Format groups for display
+                const formattedGroups = response.groups.map(group => ({
+                    group_id: group.group_id,
+                    proposal_id: group.proposal_id,
+                    title: group.project_title,
+                    domain: group.domain,
+                    status: group.proposal_status || 'approved',
+                    proposal_status: group.proposal_status,
+                    supervisor_assigned: false,
+                    students: group.members,
+                    members_count: group.members_count,
+                    approval_date: group.approval_date
+                }));
+                setGroups(formattedGroups);
+            }
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching groups:', error);
             setIsLoading(false);
@@ -105,20 +89,35 @@ const SupervisorAllocation = () => {
 
     const fetchSupervisors = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:5000/api/coordinator/faculty', {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
+            const response = await supervisionService.getAvailableFaculty();
 
-            const data = await response.json();
-
-            if (data.success) {
-                setSupervisors(data.faculty);
+            if (response.success) {
+                setSupervisors(response.faculty);
             }
         } catch (error) {
             console.error('Error fetching supervisors:', error);
+        }
+    };
+
+    const handleAutoAssign = async () => {
+        try {
+            setIsAutoAssigning(true);
+            const response = await supervisionService.autoAssign('expertise_match');
+
+            if (response.success) {
+                setAutoAssignResults(response);
+                setShowAutoAssignModal(true);
+                // Refresh groups list
+                fetchGroups();
+                fetchSupervisors();
+            } else {
+                alert(response.error || 'Auto-assignment failed');
+            }
+        } catch (error) {
+            console.error('Auto-assign error:', error);
+            alert(error.response?.data?.error || 'Auto-assignment failed');
+        } finally {
+            setIsAutoAssigning(false);
         }
     };
 
@@ -129,32 +128,24 @@ const SupervisorAllocation = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:5000/api/supervisor/assign', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    group_id: selectedGroup.group_id,
-                    supervisor_id: parseInt(selectedSupervisor)
-                })
-            });
+            const response = await supervisionService.assignSupervisor(
+                selectedGroup.group_id,
+                parseInt(selectedSupervisor)
+            );
 
-            const data = await response.json();
-
-            if (data.success) {
+            if (response.success) {
                 alert('Supervisor assigned successfully!');
                 setShowAssignModal(false);
                 setSelectedSupervisor('');
+                setSelectedGroup(null);
                 fetchGroups();
+                fetchSupervisors();
             } else {
-                alert(data.error || 'Failed to assign supervisor');
+                alert(response.error || 'Failed to assign supervisor');
             }
         } catch (error) {
             console.error('Error assigning supervisor:', error);
-            alert('Failed to assign supervisor');
+            alert(error.response?.data?.error || 'Failed to assign supervisor');
         }
     };
 
@@ -283,6 +274,13 @@ const SupervisorAllocation = () => {
                         <h2>Supervisor Allocation</h2>
                         <p>Assign supervisors to approved project groups</p>
                     </div>
+                    <button
+                        className="btn-auto-assign"
+                        onClick={handleAutoAssign}
+                        disabled={isAutoAssigning || groups.length === 0}
+                    >
+                        <AutoAwesome /> {isAutoAssigning ? 'Running...' : 'Auto-Assign Supervisors'}
+                    </button>
                 </div>
 
                 <div className="filter-bar">
@@ -319,6 +317,11 @@ const SupervisorAllocation = () => {
                                     <h3>{group.title}</h3>
                                     <p className="group-info">
                                         <Group /> Group {group.group_id}
+                                        {group.proposal_status === 'not_submitted' && (
+                                            <span style={{ marginLeft: '10px', fontSize: '12px', color: '#F59E0B' }}>
+                                                (No proposal yet)
+                                            </span>
+                                        )}
                                     </p>
                                 </div>
                                 {group.supervisor_assigned ? (
@@ -449,6 +452,78 @@ const SupervisorAllocation = () => {
                                 disabled={!selectedSupervisor}
                             >
                                 <PersonAdd /> Assign Supervisor
+                            </button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+
+            {/* Auto-Assign Results Modal */}
+            {showAutoAssignModal && autoAssignResults && (
+                <div className="modal-overlay" onClick={() => setShowAutoAssignModal(false)}>
+                    <motion.div
+                        className="modal-content modal-large"
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                    >
+                        <div className="modal-header">
+                            <h3>Auto-Assignment Results</h3>
+                            <button className="close-btn" onClick={() => setShowAutoAssignModal(false)}>
+                                <Close />
+                            </button>
+                        </div>
+
+                        <div className="modal-body">
+                            <div className="results-summary">
+                                <CheckCircle style={{ color: '#10B981', fontSize: 48 }} />
+                                <h4>Successfully Assigned {autoAssignResults.count} Groups</h4>
+                                <p>{autoAssignResults.message}</p>
+                            </div>
+
+                            <div className="assignments-list">
+                                {autoAssignResults.assignments && autoAssignResults.assignments.map((assignment, index) => (
+                                    <motion.div
+                                        key={assignment.group_id}
+                                        className="assignment-card"
+                                        initial={{ opacity: 0, x: -20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ delay: index * 0.1 }}
+                                    >
+                                        <div className="assignment-info">
+                                            <div className="assignment-group">
+                                                <Group />
+                                                <div>
+                                                    <h5>Group {assignment.group_id}</h5>
+                                                    <p>{assignment.project_title}</p>
+                                                </div>
+                                            </div>
+                                            <div className="assignment-arrow">→</div>
+                                            <div className="assignment-supervisor">
+                                                <SupervisorAccount />
+                                                <div>
+                                                    <h5>{assignment.supervisor_name}</h5>
+                                                    <p>Match Score: {assignment.match_score}%</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="match-score-bar">
+                                            <div
+                                                className="match-score-fill"
+                                                style={{
+                                                    width: `${assignment.match_score}%`,
+                                                    background: assignment.match_score >= 80 ? '#10B981' : assignment.match_score >= 60 ? '#F59E0B' : '#EF4444'
+                                                }}
+                                            />
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="modal-footer">
+                            <button className="btn-primary" onClick={() => setShowAutoAssignModal(false)}>
+                                <CheckCircle /> Done
                             </button>
                         </div>
                     </motion.div>

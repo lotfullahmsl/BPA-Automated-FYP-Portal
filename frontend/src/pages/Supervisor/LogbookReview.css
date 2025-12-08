@@ -822,6 +822,82 @@
     transform: none;
 }
 
+.btn-reject,
+.btn-revision {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--white);
+}
+
+.btn-reject:hover,
+.btn-revision:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.btn-reject:disabled,
+.btn-revision:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.modal-section input[type="text"] {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--gray-light);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--gray-dark);
+    transition: var(--transition);
+}
+
+.modal-section input[type="text"]:focus {
+    outline: none;
+    border-color: var(--secondary-blue);
+}
+
+.modal-section small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--gray-medium);
+}
+
+.rating-selector {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.star-btn {
+    background: none;
+    border: none;
+    font-size: 32px;
+    cursor: pointer;
+    transition: var(--transition);
+    padding: 4px;
+    opacity: 0.3;
+}
+
+.star-btn.active {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.star-btn:hover {
+    transform: scale(1.2);
+}
+
 /* Responsive */
 @media (max-width: 1200px) {
     .stats-grid {

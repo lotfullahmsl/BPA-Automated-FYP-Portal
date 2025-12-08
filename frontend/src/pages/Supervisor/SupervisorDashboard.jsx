@@ -22,6 +22,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
 import './SupervisorDashboard.css';
 
 const SupervisorDashboard = () => {
@@ -298,10 +299,7 @@ const SupervisorDashboard = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">5</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button

@@ -565,6 +565,20 @@
     transform: translateY(-2px);
 }
 
+.btn-complete {
+    background: linear-gradient(135deg, #10B981, #34D399);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-complete:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
 /* Modal Styles */
 .modal-overlay {
     position: fixed;
@@ -745,6 +759,80 @@
 .detail-section strong {
     color: #6B7280;
     font-weight: 600;
+}
+
+/* Complete Meeting Modal */
+.complete-modal {
+    max-width: 700px;
+}
+
+.complete-form {
+    padding: 1.5rem;
+}
+
+.meeting-summary {
+    background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    border-left: 4px solid #3B82F6;
+}
+
+.meeting-summary h4 {
+    margin: 0 0 0.5rem 0;
+    color: #1E3A8A;
+    font-size: 1.1rem;
+}
+
+.meeting-summary p {
+    margin: 0;
+    color: #6B7280;
+    font-size: 0.9rem;
+}
+
+.complete-form .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.complete-form .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #1F2937;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.complete-form .form-group textarea,
+.complete-form .form-group input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #E5E7EB;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: all 0.3s ease;
+}
+
+.complete-form .form-group textarea:focus,
+.complete-form .form-group input:focus {
+    outline: none;
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.complete-form .form-group small {
+    display: block;
+    margin-top: 0.5rem;
+    color: #6B7280;
+    font-size: 0.85rem;
+}
+
+.char-count {
+    display: block;
+    margin-top: 0.5rem;
+    color: #6B7280;
+    font-size: 0.85rem;
+    text-align: right;
 }
 
 /* Loading State */

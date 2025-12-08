@@ -23,6 +23,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
 import './SupervisorStudents.css';
 
 const SupervisorStudents = () => {
@@ -36,6 +37,15 @@ const SupervisorStudents = () => {
   const [currentTime, setCurrentTime] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [processingRequest, setProcessingRequest] = useState(null);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [meetingForm, setMeetingForm] = useState({
+    meeting_date: '',
+    meeting_time: '',
+    duration_minutes: 60,
+    location: '',
+    agenda: ''
+  });
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -311,6 +321,52 @@ const SupervisorStudents = () => {
     navigate('/login');
   };
 
+  const handleScheduleMeeting = (group) => {
+    setSelectedGroup(group);
+    setMeetingForm({
+      meeting_date: '',
+      meeting_time: '',
+      duration_minutes: 60,
+      location: '',
+      agenda: ''
+    });
+    setShowScheduleModal(true);
+  };
+
+  const handleSubmitMeeting = async () => {
+    try {
+      if (!meetingForm.meeting_date || !meetingForm.meeting_time || !meetingForm.location || !meetingForm.agenda) {
+        alert('Please fill all required fields');
+        return;
+      }
+
+      // Combine date and time
+      const meetingDateTime = `${meetingForm.meeting_date}T${meetingForm.meeting_time}:00`;
+
+      const meetingData = {
+        group_id: selectedGroup.group_id,
+        supervisor_id: user.faculty_id || user.supervisor_id,
+        meeting_date: meetingDateTime,
+        duration_minutes: parseInt(meetingForm.duration_minutes),
+        location: meetingForm.location,
+        agenda: meetingForm.agenda
+      };
+
+      const response = await meetingService.scheduleMeeting(meetingData);
+
+      if (response.success) {
+        alert('Meeting scheduled successfully!');
+        setShowScheduleModal(false);
+        fetchStudentsData(); // Refresh data
+      } else {
+        alert(response.error || 'Failed to schedule meeting');
+      }
+    } catch (error) {
+      console.error('Schedule meeting error:', error);
+      alert(error.response?.data?.error || 'Failed to schedule meeting');
+    }
+  };
+
   const getProgressColor = (percentage) => {
     if (percentage >= 75) return '#10B981';
     if (percentage >= 50) return '#F59E0B';
@@ -388,10 +444,7 @@ const SupervisorStudents = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">5</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button
@@ -723,7 +776,7 @@ const SupervisorStudents = () => {
                 <button className="btn-action secondary" onClick={() => navigate(`/supervisor/logbook?group=${group.group_id}`)}>
                   <Book /> Logbook
                 </button>
-                <button className="btn-action secondary" onClick={() => navigate(`/supervisor/meetings?group=${group.group_id}`)}>
+                <button className="btn-action secondary" onClick={() => handleScheduleMeeting(group)}>
                   <Event /> Schedule Meeting
                 </button>
               </div>
@@ -731,6 +784,111 @@ const SupervisorStudents = () => {
           ))}
         </div>
       </main>
+
+      {/* Schedule Meeting Modal */}
+      {showScheduleModal && selectedGroup && (
+        <div className="modal-overlay" onClick={() => setShowScheduleModal(false)}>
+          <motion.div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
+            <div className="modal-header">
+              <h3>Schedule Meeting</h3>
+              <button className="close-btn" onClick={() => setShowScheduleModal(false)}>
+                <Close />
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <p className="modal-description">
+                Schedule a meeting with: <strong>{selectedGroup.proposal.title}</strong>
+              </p>
+
+              <div className="form-group">
+                <label>Meeting Date *</label>
+                <input
+                  type="date"
+                  value={meetingForm.meeting_date}
+                  onChange={(e) => setMeetingForm({ ...meetingForm, meeting_date: e.target.value })}
+                  min={new Date().toISOString().split('T')[0]}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Meeting Time *</label>
+                <input
+                  type="time"
+                  value={meetingForm.meeting_time}
+                  onChange={(e) => setMeetingForm({ ...meetingForm, meeting_time: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Duration (minutes) *</label>
+                <select
+                  value={meetingForm.duration_minutes}
+                  onChange={(e) => setMeetingForm({ ...meetingForm, duration_minutes: e.target.value })}
+                >
+                  <option value="15">15 minutes</option>
+                  <option value="30">30 minutes</option>
+                  <option value="45">45 minutes</option>
+                  <option value="60">60 minutes</option>
+                  <option value="90">90 minutes</option>
+                  <option value="120">120 minutes</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Location * (min 3 characters)</label>
+                <input
+                  type="text"
+                  value={meetingForm.location}
+                  onChange={(e) => setMeetingForm({ ...meetingForm, location: e.target.value })}
+                  placeholder="e.g., Office 305, Zoom Link, etc."
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Agenda * (min 10 characters)</label>
+                <textarea
+                  value={meetingForm.agenda}
+                  onChange={(e) => setMeetingForm({ ...meetingForm, agenda: e.target.value })}
+                  placeholder="What will be discussed in this meeting?"
+                  rows="4"
+                  required
+                />
+              </div>
+
+              <div className="group-details">
+                <h4>Group Members</h4>
+                {selectedGroup.students.map((student) => (
+                  <div key={student.student_id} className="detail-item">
+                    <PersonOutline />
+                    <span>{student.name} ({student.registration})</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button className="btn-secondary" onClick={() => setShowScheduleModal(false)}>
+                Cancel
+              </button>
+              <button
+                className="btn-primary"
+                onClick={handleSubmitMeeting}
+              >
+                <Event /> Schedule Meeting
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

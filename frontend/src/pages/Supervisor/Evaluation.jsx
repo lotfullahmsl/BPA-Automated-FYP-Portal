@@ -12,7 +12,6 @@ import {
     Menu,
     NavigateBefore,
     NavigateNext,
-    Notifications,
     PersonOutline,
     Settings,
     SupervisorAccount,
@@ -23,6 +22,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
 import evaluationService from '../../services/evaluationService';
 import proposalService from '../../services/proposalService';
 import './Evaluation.css';
@@ -338,10 +338,7 @@ const Evaluation = () => {
                         <span>{currentTime}</span>
                     </div>
 
-                    <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-                        <Notifications />
-                        <span className="notification-badge">5</span>
-                    </motion.button>
+                    <NotificationBell />
 
                     <div className="account-section">
                         <motion.button

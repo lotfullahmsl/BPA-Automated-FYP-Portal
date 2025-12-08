@@ -12,7 +12,6 @@ import {
     LocationOn,
     Logout,
     Menu,
-    Notifications,
     PersonOutline,
     Schedule,
     Settings,
@@ -23,6 +22,9 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
+import meetingService from '../../services/meetingService';
+import supervisionService from '../../services/supervisionService';
 import './Meetings.css';
 
 const Meetings = () => {
@@ -36,6 +38,7 @@ const Meetings = () => {
     const [filterStatus, setFilterStatus] = useState('all'); // all, scheduled, completed, cancelled
     const [showScheduleModal, setShowScheduleModal] = useState(false);
     const [showDetailsModal, setShowDetailsModal] = useState(false);
+    const [showCompleteModal, setShowCompleteModal] = useState(false);
     const [selectedMeeting, setSelectedMeeting] = useState(null);
     const [scheduleForm, setScheduleForm] = useState({
         group_id: '',
@@ -43,6 +46,11 @@ const Meetings = () => {
         duration_minutes: 60,
         location: '',
         agenda: ''
+    });
+    const [completeForm, setCompleteForm] = useState({
+        discussion_points: '',
+        action_items: '',
+        next_meeting_date: ''
     });
 
     useEffect(() => {
@@ -65,128 +73,56 @@ const Meetings = () => {
 
     const fetchMeetingsData = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/meetings/supervisor/:id
-            setTimeout(() => {
-                setMeetingsData({
-                    totalMeetings: 45,
-                    upcomingMeetings: 3,
-                    completedMeetings: 40,
-                    cancelledMeetings: 2,
-                    groups: [
-                        { group_id: 1, group_name: 'AI-Powered Disease Diagnosis System' },
-                        { group_id: 2, group_name: 'Smart Traffic Management System' },
-                        { group_id: 3, group_name: 'E-Learning Platform with Adaptive Learning' }
-                    ],
-                    meetings: [
-                        {
-                            meeting_id: 1,
-                            group_id: 1,
-                            group_name: 'AI-Powered Disease Diagnosis System',
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-15T10:00:00',
-                            duration_minutes: 60,
-                            location: 'Room A-205',
-                            agenda: 'Midterm defense preparation and documentation review',
-                            status: 'scheduled',
-                            discussion_points: null,
-                            action_items: null,
-                            next_meeting_date: null,
-                            created_by: 1,
-                            created_at: '2025-12-01T09:00:00',
-                            students: ['Ahmed Khan', 'Sara Ali', 'Hassan Raza']
-                        },
-                        {
-                            meeting_id: 2,
-                            group_id: 3,
-                            group_name: 'E-Learning Platform with Adaptive Learning',
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-12T11:00:00',
-                            duration_minutes: 45,
-                            location: 'Online - Zoom',
-                            agenda: 'Discuss UI/UX improvements and testing strategy',
-                            status: 'scheduled',
-                            discussion_points: null,
-                            action_items: null,
-                            next_meeting_date: null,
-                            created_by: 1,
-                            created_at: '2025-11-28T10:00:00',
-                            students: ['Usman Ahmed', 'Ayesha Malik', 'Bilal Khan']
-                        },
-                        {
-                            meeting_id: 3,
-                            group_id: 2,
-                            group_name: 'Smart Traffic Management System',
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-18T14:00:00',
-                            duration_minutes: 60,
-                            location: 'Room B-301',
-                            agenda: 'Final implementation review and deployment planning',
-                            status: 'scheduled',
-                            discussion_points: null,
-                            action_items: null,
-                            next_meeting_date: null,
-                            created_by: 1,
-                            created_at: '2025-12-05T09:00:00',
-                            students: ['Ali Hassan', 'Fatima Khan']
-                        },
-                        {
-                            meeting_id: 4,
-                            group_id: 1,
-                            group_name: 'AI-Powered Disease Diagnosis System',
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-01T10:00:00',
-                            duration_minutes: 60,
-                            location: 'Room A-205',
-                            agenda: 'Discuss implementation progress and database design',
-                            status: 'completed',
-                            discussion_points: 'Reviewed database schema, discussed API endpoints, analyzed ML model accuracy',
-                            action_items: 'Complete database migration, Implement authentication module, Train model with new dataset',
-                            next_meeting_date: '2025-12-15T10:00:00',
-                            created_by: 1,
-                            created_at: '2025-11-24T09:00:00',
-                            students: ['Ahmed Khan', 'Sara Ali', 'Hassan Raza']
-                        },
-                        {
-                            meeting_id: 5,
-                            group_id: 2,
-                            group_name: 'Smart Traffic Management System',
-                            supervisor_id: 1,
-                            meeting_date: '2025-12-05T14:00:00',
-                            duration_minutes: 45,
-                            location: 'Room B-301',
-                            agenda: 'Review sensor integration and data collection',
-                            status: 'completed',
-                            discussion_points: 'Tested sensor accuracy, reviewed data pipeline, discussed visualization dashboard',
-                            action_items: 'Fix sensor calibration issues, Optimize data storage, Add real-time alerts',
-                            next_meeting_date: '2025-12-18T14:00:00',
-                            created_by: 1,
-                            created_at: '2025-11-28T09:00:00',
-                            students: ['Ali Hassan', 'Fatima Khan']
-                        },
-                        {
-                            meeting_id: 6,
-                            group_id: 3,
-                            group_name: 'E-Learning Platform with Adaptive Learning',
-                            supervisor_id: 1,
-                            meeting_date: '2025-11-20T11:00:00',
-                            duration_minutes: 60,
-                            location: 'Online - Zoom',
-                            agenda: 'Progress review and milestone discussion',
-                            status: 'cancelled',
-                            discussion_points: null,
-                            action_items: null,
-                            next_meeting_date: null,
-                            created_by: 1,
-                            created_at: '2025-11-13T10:00:00',
-                            students: ['Usman Ahmed', 'Ayesha Malik', 'Bilal Khan']
-                        }
-                    ]
-                });
+            setIsLoading(true);
+            const storedUser = JSON.parse(localStorage.getItem('user'));
+
+            if (!storedUser || !storedUser.faculty_id) {
+                console.error('No faculty_id found');
                 setIsLoading(false);
-            }, 1000);
+                return;
+            }
+
+            // Fetch supervisor's groups
+            const groupsResponse = await supervisionService.getSupervisorStudents();
+            const groups = groupsResponse.success ? groupsResponse.groups : [];
+
+            // Fetch supervisor's meetings
+            const meetingsResponse = await meetingService.getSupervisorMeetings(storedUser.faculty_id);
+            const meetings = meetingsResponse.success ? meetingsResponse.meetings : [];
+
+            // Calculate stats
+            const totalMeetings = meetings.length;
+            const upcomingMeetings = meetings.filter(m => m.status === 'scheduled' && new Date(m.meeting_date) > new Date()).length;
+            const completedMeetings = meetings.filter(m => m.status === 'completed').length;
+            const cancelledMeetings = meetings.filter(m => m.status === 'cancelled').length;
+
+            setMeetingsData({
+                totalMeetings,
+                upcomingMeetings,
+                completedMeetings,
+                cancelledMeetings,
+                groups: groups.map(g => ({
+                    group_id: g.supervision.group_id,
+                    group_name: g.proposal?.title || `Group ${g.supervision.group_id}`
+                })),
+                meetings: meetings.map(m => ({
+                    ...m,
+                    group_name: m.project_title || `Group ${m.group_id}`,
+                    students: m.students?.map(s => s.name) || []
+                }))
+            });
+
+            setIsLoading(false);
         } catch (error) {
-            console.error('Error fetching meetings data:', error);
+            console.error('Error fetching meetings:', error);
+            setMeetingsData({
+                totalMeetings: 0,
+                upcomingMeetings: 0,
+                completedMeetings: 0,
+                cancelledMeetings: 0,
+                groups: [],
+                meetings: []
+            });
             setIsLoading(false);
         }
     };
@@ -200,44 +136,129 @@ const Meetings = () => {
     const handleScheduleMeeting = async (e) => {
         e.preventDefault();
         try {
-            // TODO: Replace with actual API call
-            // POST /api/meetings
-            console.log('Scheduling meeting:', scheduleForm);
-            setShowScheduleModal(false);
-            setScheduleForm({
-                group_id: '',
-                meeting_date: '',
-                duration_minutes: 60,
-                location: '',
-                agenda: ''
-            });
-            fetchMeetingsData();
+            const storedUser = JSON.parse(localStorage.getItem('user'));
+
+            if (!scheduleForm.group_id || !scheduleForm.meeting_date || !scheduleForm.location || !scheduleForm.agenda) {
+                alert('Please fill all required fields');
+                return;
+            }
+
+            const meetingData = {
+                group_id: parseInt(scheduleForm.group_id),
+                supervisor_id: storedUser.faculty_id,
+                meeting_date: scheduleForm.meeting_date,
+                duration_minutes: parseInt(scheduleForm.duration_minutes),
+                location: scheduleForm.location,
+                agenda: scheduleForm.agenda
+            };
+
+            const response = await meetingService.scheduleMeeting(meetingData);
+
+            if (response.success) {
+                alert('Meeting scheduled successfully!');
+                setShowScheduleModal(false);
+                setScheduleForm({
+                    group_id: '',
+                    meeting_date: '',
+                    duration_minutes: 60,
+                    location: '',
+                    agenda: ''
+                });
+                fetchMeetingsData();
+            } else {
+                alert(response.error || 'Failed to schedule meeting');
+            }
         } catch (error) {
             console.error('Error scheduling meeting:', error);
+            alert(error.response?.data?.error || 'Failed to schedule meeting');
         }
     };
 
     const handleUpdateMeeting = async (meetingId, updates) => {
         try {
-            // TODO: Replace with actual API call
-            // PUT /api/meetings/:id
-            console.log('Updating meeting:', meetingId, updates);
-            fetchMeetingsData();
+            const response = await meetingService.updateMeeting(meetingId, updates);
+            if (response.success) {
+                alert('Meeting updated successfully!');
+                fetchMeetingsData();
+            } else {
+                alert(response.error || 'Failed to update meeting');
+            }
         } catch (error) {
             console.error('Error updating meeting:', error);
+            alert(error.response?.data?.error || 'Failed to update meeting');
         }
     };
 
     const handleCancelMeeting = async (meetingId) => {
         if (window.confirm('Are you sure you want to cancel this meeting?')) {
             try {
-                // TODO: Replace with actual API call
-                // PUT /api/meetings/:id with status: 'cancelled'
-                console.log('Cancelling meeting:', meetingId);
-                fetchMeetingsData();
+                const response = await meetingService.updateMeeting(meetingId, { status: 'cancelled' });
+                if (response.success) {
+                    alert('Meeting cancelled successfully!');
+                    fetchMeetingsData();
+                } else {
+                    alert(response.error || 'Failed to cancel meeting');
+                }
             } catch (error) {
                 console.error('Error cancelling meeting:', error);
+                alert(error.response?.data?.error || 'Failed to cancel meeting');
             }
+        }
+    };
+
+    const handleOpenCompleteModal = (meeting) => {
+        setSelectedMeeting(meeting);
+        setCompleteForm({
+            discussion_points: '',
+            action_items: '',
+            next_meeting_date: ''
+        });
+        setShowCompleteModal(true);
+    };
+
+    const handleCompleteMeeting = async () => {
+        try {
+            if (!completeForm.discussion_points || !completeForm.action_items) {
+                alert('Please fill all required fields');
+                return;
+            }
+
+            if (completeForm.discussion_points.length < 50) {
+                alert('Discussion points must be at least 50 characters');
+                return;
+            }
+
+            if (completeForm.action_items.length < 10) {
+                alert('Action items must be at least 10 characters');
+                return;
+            }
+
+            const completionData = {
+                discussion_points: completeForm.discussion_points,
+                action_items: completeForm.action_items
+            };
+
+            if (completeForm.next_meeting_date) {
+                completionData.next_meeting_date = completeForm.next_meeting_date;
+            }
+
+            const response = await meetingService.completeMeeting(selectedMeeting.meeting_id, completionData);
+
+            if (response.success) {
+                alert('Meeting marked as completed successfully!');
+                setShowCompleteModal(false);
+                setCompleteForm({
+                    discussion_points: '',
+                    action_items: '',
+                    next_meeting_date: ''
+                });
+                fetchMeetingsData();
+            } else {
+                alert(response.error || 'Failed to complete meeting');
+            }
+        } catch (error) {
+            console.error('Error completing meeting:', error);
+            alert(error.response?.data?.error || 'Failed to complete meeting');
         }
     };
 
@@ -319,10 +340,7 @@ const Meetings = () => {
                         <span>{currentTime}</span>
                     </div>
 
-                    <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-                        <Notifications />
-                        <span className="notification-badge">5</span>
-                    </motion.button>
+                    <NotificationBell />
 
                     <div className="account-section">
                         <motion.button
@@ -547,6 +565,12 @@ const Meetings = () => {
                                 {meeting.status === 'scheduled' && (
                                     <>
                                         <button
+                                            className="btn-complete"
+                                            onClick={() => handleOpenCompleteModal(meeting)}
+                                        >
+                                            <CheckCircle /> Mark Complete
+                                        </button>
+                                        <button
                                             className="btn-edit"
                                             onClick={() => {
                                                 setSelectedMeeting(meeting);
@@ -737,6 +761,84 @@ const Meetings = () => {
                             <button className="btn-close" onClick={() => setShowDetailsModal(false)}>
                                 Close
                             </button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+
+            {/* Complete Meeting Modal */}
+            {showCompleteModal && selectedMeeting && (
+                <div className="modal-overlay" onClick={() => setShowCompleteModal(false)}>
+                    <motion.div
+                        className="modal-content complete-modal"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="modal-header">
+                            <h3>Complete Meeting</h3>
+                            <button className="modal-close" onClick={() => setShowCompleteModal(false)}>×</button>
+                        </div>
+                        <div className="complete-form">
+                            <div className="meeting-summary">
+                                <h4>{selectedMeeting.group_name}</h4>
+                                <p>{formatDateTime(selectedMeeting.meeting_date)} • {selectedMeeting.location}</p>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Discussion Points * (minimum 50 characters)</label>
+                                <textarea
+                                    value={completeForm.discussion_points}
+                                    onChange={(e) => setCompleteForm({ ...completeForm, discussion_points: e.target.value })}
+                                    placeholder="Summarize what was discussed in the meeting..."
+                                    rows="6"
+                                    required
+                                />
+                                <span className="char-count">
+                                    {completeForm.discussion_points.length} / 50 characters
+                                </span>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Action Items * (minimum 10 characters)</label>
+                                <textarea
+                                    value={completeForm.action_items}
+                                    onChange={(e) => setCompleteForm({ ...completeForm, action_items: e.target.value })}
+                                    placeholder="List action items and tasks for students..."
+                                    rows="4"
+                                    required
+                                />
+                                <span className="char-count">
+                                    {completeForm.action_items.length} / 10 characters
+                                </span>
+                            </div>
+
+                            <div className="form-group">
+                                <label>Next Meeting Date (optional)</label>
+                                <input
+                                    type="datetime-local"
+                                    value={completeForm.next_meeting_date}
+                                    onChange={(e) => setCompleteForm({ ...completeForm, next_meeting_date: e.target.value })}
+                                />
+                                <small>If you want to schedule the next meeting immediately</small>
+                            </div>
+
+                            <div className="modal-actions">
+                                <button
+                                    type="button"
+                                    className="btn-cancel-modal"
+                                    onClick={() => setShowCompleteModal(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn-submit"
+                                    onClick={handleCompleteMeeting}
+                                >
+                                    <CheckCircle /> Save & Complete
+                                </button>
+                            </div>
                         </div>
                     </motion.div>
                 </div>

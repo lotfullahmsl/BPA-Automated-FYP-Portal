@@ -66,6 +66,7 @@ def create_app(config_name='development'):
     from routes.grade_routes import bp as grade_bp
     from routes.partner_routes import partner_bp
     from routes.notification_routes import bp as notification_bp
+    from routes.logbook_routes import bp as logbook_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(student_bp, url_prefix='/api/students')
@@ -74,13 +75,14 @@ def create_app(config_name='development'):
     app.register_blueprint(coordinator_bp, url_prefix='/api/coordinator')
     app.register_blueprint(evaluation_bp, url_prefix='/api/evaluations')
     app.register_blueprint(defense_bp, url_prefix='/api/defenses')
-    app.register_blueprint(supervisor_bp, url_prefix='/api/supervisor')
+    app.register_blueprint(supervisor_bp, url_prefix='/api/supervision')
     app.register_blueprint(milestone_bp, url_prefix='/api/milestones')
     app.register_blueprint(progress_bp, url_prefix='/api/progress')
     app.register_blueprint(meeting_bp, url_prefix='/api/meetings')
     app.register_blueprint(grade_bp, url_prefix='/api/grades')
     app.register_blueprint(partner_bp, url_prefix='/api/partners')
     app.register_blueprint(notification_bp, url_prefix='/api/notifications')
+    app.register_blueprint(logbook_bp, url_prefix='/api/logbook')
     
     # JWT error handlers
     @jwt.expired_token_loader
