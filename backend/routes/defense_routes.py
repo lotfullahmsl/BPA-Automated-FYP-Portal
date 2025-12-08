@@ -87,6 +87,66 @@ def schedule_defense():
         except:
             return jsonify({'success': False, 'error': 'Invalid date/time format'}), 400
         
+        # CONFLICT CHECKING
+        conflicts = []
+        
+        # Check 1: Room conflict
+        room_conflict = ProposalDefense.query.filter_by(
+            location=data['location'],
+            defense_date=defense_date,
+            defense_time=defense_time_obj,
+            status='scheduled'
+        ).first()
+        
+        if room_conflict:
+            conflicts.append({
+                'type': 'room',
+                'message': f"Room {data['location']} already booked at this time"
+            })
+        
+        # Check 2: Student group conflict (same group can't have multiple defenses at same time)
+        student_conflict = ProposalDefense.query.filter_by(
+            proposal_id=data['proposal_id'],
+            defense_date=defense_date,
+            defense_time=defense_time_obj,
+            status='scheduled'
+        ).first()
+        
+        if student_conflict:
+            conflicts.append({
+                'type': 'student',
+                'message': 'This group already has a defense scheduled at this time'
+            })
+        
+        # Check 3: Faculty conflicts (if panel_members provided)
+        if 'panel_members' in data and data['panel_members']:
+            for member in data['panel_members']:
+                faculty_id = member.get('faculty_id')
+                if faculty_id:
+                    # Check if faculty has another defense at same time
+                    faculty_conflict = db.session.query(DefensePanel).join(ProposalDefense).filter(
+                        DefensePanel.faculty_id == faculty_id,
+                        ProposalDefense.defense_date == defense_date,
+                        ProposalDefense.defense_time == defense_time_obj,
+                        ProposalDefense.status == 'scheduled'
+                    ).first()
+                    
+                    if faculty_conflict:
+                        faculty = Faculty.query.get(faculty_id)
+                        faculty_name = f"{faculty.user.first_name} {faculty.user.last_name}" if faculty and faculty.user else f"Faculty {faculty_id}"
+                        conflicts.append({
+                            'type': 'faculty',
+                            'message': f'{faculty_name} has another defense at this time'
+                        })
+        
+        # Return conflicts if any found
+        if conflicts:
+            return jsonify({
+                'success': False,
+                'error': 'Scheduling conflicts detected',
+                'conflicts': conflicts
+            }), 409
+        
         # Set weight based on defense type
         weight_map = {
             'proposal': None,  # Not used in final grade
@@ -108,6 +168,24 @@ def schedule_defense():
         )
         
         db.session.add(defense)
+        db.session.flush()  # Get defense_id
+        
+        # Create notifications for students
+        from models.notification import Notification
+        students = Student.query.filter_by(group_id=proposal.group_id).all()
+        
+        for student in students:
+            if student.user:
+                notification = Notification(
+                    user_id=student.user_id,
+                    notification_type='defense_scheduled',
+                    title=f'{defense_type.title()} Defense Scheduled',
+                    message=f'Your {defense_type} defense has been scheduled for {defense_date.strftime("%B %d, %Y")} at {defense_time_obj.strftime("%I:%M %p")} in {data["location"]}',
+                    link_url=f'/student/defense',
+                    priority='high'
+                )
+                db.session.add(notification)
+        
         db.session.commit()
         
         return jsonify({
@@ -169,6 +247,8 @@ def assign_defense_panel(defense_id):
         
         # Validate all faculty members exist
         assigned_panel = []
+        from models.notification import Notification
+        
         for member in panel_members:
             faculty = Faculty.query.get(member['faculty_id'])
             if not faculty:
@@ -187,15 +267,17 @@ def assign_defense_panel(defense_id):
                 'role': member.get('role', 'member')
             })
             
-            # Send invitation email
-            send_defense_invitation_email(
-                faculty.user.email,
-                faculty.user.first_name,
-                defense.proposal.title,
-                defense.defense_date,
-                defense.defense_time,
-                defense.location
-            )
+            # Create notification for panel member
+            if faculty.user:
+                notification = Notification(
+                    user_id=faculty.user_id,
+                    notification_type='defense_invitation',
+                    title='Defense Panel Assignment',
+                    message=f'You have been assigned as {member.get("role", "member")} for defense of "{defense.proposal.title}" on {defense.defense_date.strftime("%B %d, %Y")} at {defense.defense_time.strftime("%I:%M %p")}',
+                    link_url=f'/panel/defenses',
+                    priority='high'
+                )
+                db.session.add(notification)
         
         db.session.commit()
         
@@ -436,18 +518,23 @@ def finalize_defense(defense_id):
         defense.result = result
         defense.status = 'completed'
         
-        db.session.commit()
-        
-        # Send result to students
+        # Create notifications for students
+        from models.notification import Notification
         students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
-        student_emails = [s.user.email for s in students if s.user]
         
-        send_defense_result_email(
-            student_emails,
-            defense.proposal.title,
-            result,
-            average_score
-        )
+        for student in students:
+            if student.user:
+                notification = Notification(
+                    user_id=student.user_id,
+                    notification_type='defense_result',
+                    title=f'Defense Result: {result.upper()}',
+                    message=f'Your {defense.defense_type} defense result is {result.upper()} with an average score of {round(average_score, 2)}/100',
+                    link_url=f'/student/defense',
+                    priority='high'
+                )
+                db.session.add(notification)
+        
+        db.session.commit()
         
         return jsonify({
             'success': True,

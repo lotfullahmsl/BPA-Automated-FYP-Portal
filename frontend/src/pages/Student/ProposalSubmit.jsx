@@ -9,7 +9,6 @@ import {
   Dashboard, Description, Event,
   Logout,
   Menu,
-  Notifications,
   PersonOutline,
   Save, Send,
   Settings
@@ -18,6 +17,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
 import proposalService from '../../services/proposalService';
 import './ProposalSubmit.css';
 
@@ -327,10 +327,7 @@ const ProposalSubmit = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button

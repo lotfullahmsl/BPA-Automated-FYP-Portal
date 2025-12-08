@@ -21,6 +21,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
 import './StudentDashboard.css';
 
 const StudentDashboard = () => {
@@ -50,7 +51,9 @@ const StudentDashboard = () => {
     updateTime();
     const interval = setInterval(updateTime, 60000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+    };
   }, []);
 
   const fetchDashboardData = async () => {
@@ -181,10 +184,7 @@ const StudentDashboard = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button

@@ -11,7 +11,6 @@ import {
   Gavel,
   Logout,
   Menu,
-  Notifications,
   PersonOutline,
   Place,
   Settings,
@@ -20,6 +19,8 @@ import {
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import NotificationBell from '../../components/NotificationBell';
+import defenseService from '../../services/defenseService';
 import './StudentDefense.css';
 
 const StudentDefense = () => {
@@ -28,10 +29,11 @@ const StudentDefense = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
+  const [defenses, setDefenses] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Mock defense data - will be replaced with API call
-  // All fields from ProposalDefense, DefensePanel, and DefenseEvaluation models
-  const [defenses] = useState([
+  // Removed mock data - will fetch from API
+  const [mockDefenses] = useState([
     {
       defense_id: 1,
       proposal_id: 1,
@@ -149,7 +151,15 @@ const StudentDefense = () => {
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      const userData = JSON.parse(storedUser);
+      setUser(userData);
+
+      // Fetch defenses for student's group
+      if (userData.group_id) {
+        fetchDefenses(userData.group_id);
+      } else {
+        setIsLoading(false);
+      }
     }
 
     const updateTime = () => {
@@ -161,6 +171,25 @@ const StudentDefense = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  const fetchDefenses = async (groupId) => {
+    try {
+      setIsLoading(true);
+      const response = await defenseService.getGroupDefenses(groupId);
+
+      if (response.success) {
+        setDefenses(response.defenses || []);
+      } else {
+        console.error('Failed to fetch defenses:', response.error);
+        setDefenses([]);
+      }
+    } catch (error) {
+      console.error('Error fetching defenses:', error);
+      setDefenses([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -190,6 +219,15 @@ const StudentDefense = () => {
   const upcomingDefense = defenses.find(d => d.status === 'scheduled');
   const completedDefenses = defenses.filter(d => d.status === 'completed');
 
+  if (isLoading) {
+    return (
+      <div className="dashboard-loading">
+        <div className="spinner"></div>
+        <p>Loading defenses...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="proposal-status-page">
       {/* Header - Same as Dashboard */}
@@ -218,10 +256,7 @@ const StudentDefense = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button
@@ -405,20 +440,24 @@ const StudentDefense = () => {
             <div className="panel-section">
               <h4>Panel Members</h4>
               <div className="panel-grid">
-                {upcomingDefense.panel_members.map((member) => (
-                  <div key={member.panel_member_id} className="panel-member-card">
-                    <div className="panel-member-avatar">
-                      <PersonOutline />
+                {upcomingDefense.panel_members && upcomingDefense.panel_members.length > 0 ? (
+                  upcomingDefense.panel_members.map((member) => (
+                    <div key={member.panel_member_id} className="panel-member-card">
+                      <div className="panel-member-avatar">
+                        <PersonOutline />
+                      </div>
+                      <div className="panel-member-info">
+                        <h5>{member.faculty_name}</h5>
+                        <span className="panel-role-badge">{member.role.toUpperCase()}</span>
+                        <span className={`invitation-status ${member.invitation_status}`}>
+                          {member.invitation_status === 'accepted' ? '✓ Accepted' : '⏳ Pending'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="panel-member-info">
-                      <h5>{member.faculty_name}</h5>
-                      <span className="panel-role-badge">{member.role.toUpperCase()}</span>
-                      <span className={`invitation-status ${member.invitation_status}`}>
-                        {member.invitation_status === 'accepted' ? '✓ Accepted' : '⏳ Pending'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <p className="no-data-message">Panel members not yet assigned</p>
+                )}
               </div>
             </div>
           </motion.div>
@@ -469,7 +508,7 @@ const StudentDefense = () => {
               </div>
 
               {/* Evaluations */}
-              {defense.evaluations.length > 0 && (
+              {defense.evaluations && defense.evaluations.length > 0 && (
                 <div className="evaluations-section">
                   <h5>Evaluation Breakdown</h5>
                   {defense.evaluations.map((evaluation) => (

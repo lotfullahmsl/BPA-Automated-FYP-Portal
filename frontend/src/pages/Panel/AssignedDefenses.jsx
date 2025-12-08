@@ -74,87 +74,30 @@ const AssignedDefenses = () => {
 
     const fetchDefenses = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/panel/defenses
-            const token = localStorage.getItem('token');
+            setIsLoading(true);
+            const response = await defenseService.getMyDefenses();
 
-            setTimeout(() => {
-                const mockDefenses = [
-                    {
-                        defense_id: 1,
-                        proposal_id: 1,
-                        group_id: 1,
-                        title: 'AI-Based Healthcare System',
-                        defense_type: 'proposal',
-                        defense_date: '2025-12-20',
-                        defense_time: '10:00',
-                        location: 'Room D-201',
-                        duration_minutes: 60,
-                        status: 'scheduled',
-                        result: null,
-                        average_score: null,
-                        weight_percentage: null,
-                        role: 'chair',
-                        invitation_status: 'accepted',
-                        panel_count: 3,
-                        students: [
-                            { name: 'Ahmed Ali', registration: 'BCS-19-001' },
-                            { name: 'Sara Khan', registration: 'BCS-19-002' }
-                        ],
-                        has_evaluated: false
-                    },
-                    {
-                        defense_id: 2,
-                        proposal_id: 2,
-                        group_id: 2,
-                        title: 'E-Commerce Platform',
-                        defense_type: 'initial',
-                        defense_date: '2025-12-22',
-                        defense_time: '14:00',
-                        location: 'Lab A-101',
-                        duration_minutes: 60,
-                        status: 'scheduled',
-                        result: null,
-                        average_score: null,
-                        weight_percentage: 30,
-                        role: 'member',
-                        invitation_status: 'accepted',
-                        panel_count: 4,
-                        students: [
-                            { name: 'Bilal Hassan', registration: 'BCS-19-003' }
-                        ],
-                        has_evaluated: false
-                    },
-                    {
-                        defense_id: 3,
-                        proposal_id: 3,
-                        group_id: 3,
-                        title: 'Smart Home Automation',
-                        defense_type: 'midterm',
-                        defense_date: '2025-12-15',
-                        defense_time: '11:00',
-                        location: 'Room D-205',
-                        duration_minutes: 60,
-                        status: 'completed',
-                        result: 'pass',
-                        average_score: 87.5,
-                        weight_percentage: 30,
-                        role: 'member',
-                        invitation_status: 'accepted',
-                        panel_count: 3,
-                        students: [
-                            { name: 'Fatima Noor', registration: 'BCS-19-004' },
-                            { name: 'Hassan Raza', registration: 'BCS-19-005' }
-                        ],
-                        has_evaluated: true
-                    }
-                ];
+            if (response.success) {
+                // Transform data to include has_evaluated flag
+                const defensesWithEvalStatus = response.defenses.map(defense => ({
+                    ...defense,
+                    title: defense.proposal?.title || 'Untitled Proposal',
+                    group_id: defense.proposal?.group_id,
+                    role: defense.my_role,
+                    panel_count: defense.proposal?.panel?.length || 0,
+                    has_evaluated: false // TODO: Check if current user has evaluated
+                }));
 
-                setDefenses(mockDefenses);
-                setIsLoading(false);
-            }, 1000);
+                setDefenses(defensesWithEvalStatus);
+            } else {
+                console.error('Failed to fetch defenses:', response.error);
+                setDefenses([]);
+            }
+
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching defenses:', error);
+            setDefenses([]);
             setIsLoading(false);
         }
     };

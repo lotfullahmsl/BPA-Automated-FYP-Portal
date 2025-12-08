@@ -20,6 +20,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import defenseService from '../../services/defenseService';
 import './DefenseManagement.css';
 
 const DefenseManagement = () => {
@@ -78,46 +79,59 @@ const DefenseManagement = () => {
 
     const fetchDefenses = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/defenses
-            setTimeout(() => {
-                setDefenses([
-                    {
-                        defense_id: 1,
-                        proposal_id: 1,
-                        group_id: 1,
-                        title: 'AI-Based Healthcare System',
-                        defense_type: 'initial',
-                        defense_date: '2025-12-15',
-                        defense_time: '10:00',
-                        location: 'Room D-201',
-                        duration_minutes: 60,
-                        status: 'scheduled',
-                        panel_count: 3
-                    },
-                    {
-                        defense_id: 2,
-                        proposal_id: 2,
-                        group_id: 2,
-                        title: 'E-Commerce Platform',
-                        defense_type: 'midterm',
-                        defense_date: '2025-12-16',
-                        defense_time: '14:00',
-                        location: 'Lab A-101',
-                        duration_minutes: 60,
-                        status: 'scheduled',
-                        panel_count: 4
+            setIsLoading(true);
+
+            // Fetch ALL proposals (not just approved) from coordinator endpoint
+            const token = localStorage.getItem('token');
+            const response = await fetch('http://localhost:5000/api/coordinator/proposals', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            const proposalsData = await response.json();
+
+            if (proposalsData.success) {
+                const allProposals = proposalsData.proposals || [];
+
+                // Fetch defenses for each proposal
+                const defensesData = [];
+                const unscheduled = [];
+
+                for (const proposal of allProposals) {
+                    try {
+                        const defenseResponse = await defenseService.getProposalDefense(proposal.proposal_id);
+
+                        if (defenseResponse.success && defenseResponse.defense) {
+                            defensesData.push({
+                                ...defenseResponse.defense,
+                                title: proposal.title,
+                                group_id: proposal.group_id,
+                                panel_count: defenseResponse.defense.panel?.length || 0
+                            });
+                        } else {
+                            // No defense scheduled for this proposal
+                            unscheduled.push({
+                                group_id: proposal.group_id,
+                                proposal_id: proposal.proposal_id,
+                                title: proposal.title
+                            });
+                        }
+                    } catch (err) {
+                        // No defense found - add to unscheduled
+                        unscheduled.push({
+                            group_id: proposal.group_id,
+                            proposal_id: proposal.proposal_id,
+                            title: proposal.title
+                        });
                     }
-                ]);
+                }
 
-                setUnscheduledGroups([
-                    { group_id: 3, proposal_id: 3, title: 'Smart Home Automation' },
-                    { group_id: 4, proposal_id: 4, title: 'Blockchain Voting System' },
-                    { group_id: 5, proposal_id: 5, title: 'Mobile Learning App' }
-                ]);
+                setDefenses(defensesData);
+                setUnscheduledGroups(unscheduled);
+            }
 
-                setIsLoading(false);
-            }, 1000);
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching defenses:', error);
             setIsLoading(false);
@@ -150,19 +164,9 @@ const DefenseManagement = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:5000/api/defenses/schedule', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(formData)
-            });
+            const response = await defenseService.scheduleDefense(formData);
 
-            const data = await response.json();
-
-            if (data.success) {
+            if (response.success) {
                 alert('Defense scheduled successfully!');
                 setShowScheduleModal(false);
                 setFormData({
@@ -175,7 +179,13 @@ const DefenseManagement = () => {
                 });
                 fetchDefenses();
             } else {
-                alert(data.error || 'Failed to schedule defense');
+                // Check for conflicts
+                if (response.conflicts && response.conflicts.length > 0) {
+                    const conflictMessages = response.conflicts.map(c => c.message).join('\n');
+                    alert(`Scheduling conflicts detected:\n\n${conflictMessages}`);
+                } else {
+                    alert(response.error || 'Failed to schedule defense');
+                }
             }
         } catch (error) {
             console.error('Error scheduling defense:', error);
@@ -190,32 +200,21 @@ const DefenseManagement = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
             const panelData = selectedPanelMembers.map((facultyId, index) => ({
                 faculty_id: facultyId,
-                role: index === 0 ? 'chair' : 'member'
+                role: index === 0 ? 'chair' : 'internal_examiner'
             }));
 
-            const response = await fetch(`http://localhost:5000/api/defenses/${selectedDefense.defense_id}/assign-panel`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    panel_members: panelData
-                })
-            });
+            const response = await defenseService.assignPanel(selectedDefense.defense_id, panelData);
 
-            const data = await response.json();
-
-            if (data.success) {
-                alert('Panel assigned successfully!');
+            if (response.success) {
+                alert('Panel assigned successfully! Notifications sent to panel members.');
                 setShowPanelModal(false);
                 setSelectedPanelMembers([]);
+                setSelectedDefense(null);
                 fetchDefenses();
             } else {
-                alert(data.error || 'Failed to assign panel');
+                alert(response.error || 'Failed to assign panel');
             }
         } catch (error) {
             console.error('Error assigning panel:', error);

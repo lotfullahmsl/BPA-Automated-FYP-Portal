@@ -2,13 +2,15 @@ import {
   AccessTime,
   BarChart, Book,
   CheckCircle, Close, CloudDownload, Dashboard, Description,
-  Edit, Event, Logout, Menu, Notifications, PersonOutline, Settings,
+  Edit, Event, Logout, Menu,
+  PersonOutline, Settings,
   Timeline as TimelineIcon, Visibility, Warning
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
 import evaluationService from '../../services/evaluationService';
 import proposalService from '../../services/proposalService';
 import './ProposalStatus.css';
@@ -309,10 +311,7 @@ const ProposalStatus = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button

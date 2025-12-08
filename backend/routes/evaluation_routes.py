@@ -9,6 +9,7 @@ from flask_jwt_extended import decode_token
 from models.proposal import db, Proposal, ProposalEvaluation
 from models.user import Faculty, Student
 from models.document import Document
+from models.notification import Notification
 from datetime import datetime
 
 bp = Blueprint('evaluations', __name__)
@@ -184,9 +185,8 @@ def submit_evaluation(evaluation_id):
         if not faculty or evaluation.evaluator_id != faculty.faculty_id:
             return jsonify({'success': False, 'error': 'Access denied. Not your evaluation.'}), 403
         
-        # Check if already evaluated
-        if evaluation.evaluated_at:
-            return jsonify({'success': False, 'error': 'Evaluation already submitted'}), 400
+        # ALLOW RE-EVALUATION: Remove the check that prevents updating scores
+        # Supervisors/coordinators can update their evaluation multiple times
         
         # Validate scores
         problem_clarity = data.get('problem_clarity', 0)
@@ -232,12 +232,73 @@ def submit_evaluation(evaluation_id):
         evaluation.recommendation = data.get('recommendation', 'approve')
         evaluation.evaluated_at = datetime.utcnow()
         
+        # AUTO-APPROVE PROPOSAL LOGIC
+        # Check if all evaluations are complete
+        proposal = Proposal.query.get(evaluation.proposal_id)
+        all_evaluations = ProposalEvaluation.query.filter_by(proposal_id=evaluation.proposal_id).all()
+        
+        # Check if all evaluations are submitted
+        all_complete = all(e.evaluated_at is not None for e in all_evaluations)
+        
+        if all_complete and len(all_evaluations) > 0:
+            # Calculate average score
+            scores = [e.total_score for e in all_evaluations if e.total_score]
+            average_score = sum(scores) / len(scores) if scores else 0
+            
+            # Check recommendations
+            approve_count = sum(1 for e in all_evaluations if e.recommendation == 'approve')
+            reject_count = sum(1 for e in all_evaluations if e.recommendation == 'reject')
+            
+            print(f"[AUTO-APPROVE] Proposal {proposal.proposal_id}: Avg Score={average_score}, Approve={approve_count}, Reject={reject_count}")
+            
+            # Auto-approve if:
+            # 1. Average score >= 60 (passing grade)
+            # 2. Majority recommend approval
+            if average_score >= 60 and approve_count > reject_count:
+                proposal.status = 'approved'
+                proposal.approval_date = datetime.utcnow()
+                proposal.approved_by = faculty.user_id  # Fixed: Use user_id not faculty_id
+                print(f"[AUTO-APPROVE] ✅ Proposal {proposal.proposal_id} APPROVED (Score: {average_score})")
+                
+                # Create notification for students
+                students = Student.query.filter_by(group_id=proposal.group_id).all()
+                for student in students:
+                    if student.user:
+                        notification = Notification(
+                            user_id=student.user_id,
+                            notification_type='proposal_approved',
+                            title='Proposal Approved!',
+                            message=f'Your proposal "{proposal.title}" has been approved with an average score of {average_score:.1f}/100. You can now proceed to defense scheduling.',
+                            link_url='/student/proposal/status',
+                            priority='high'
+                        )
+                        db.session.add(notification)
+            elif average_score < 60 or reject_count >= approve_count:
+                proposal.status = 'rejected'
+                proposal.rejection_reason = f'Average score: {average_score:.1f}/100. Does not meet minimum requirement of 60/100.'
+                print(f"[AUTO-APPROVE] ❌ Proposal {proposal.proposal_id} REJECTED (Score: {average_score})")
+                
+                # Create notification for students
+                students = Student.query.filter_by(group_id=proposal.group_id).all()
+                for student in students:
+                    if student.user:
+                        notification = Notification(
+                            user_id=student.user_id,
+                            notification_type='proposal_rejected',
+                            title='Proposal Needs Revision',
+                            message=f'Your proposal "{proposal.title}" requires revision. Average score: {average_score:.1f}/100. Please review feedback and resubmit.',
+                            link_url='/student/proposal/status',
+                            priority='high'
+                        )
+                        db.session.add(notification)
+        
         db.session.commit()
         
         return jsonify({
             'success': True,
             'message': 'Evaluation submitted successfully',
-            'evaluation': evaluation.to_dict()
+            'evaluation': evaluation.to_dict(),
+            'proposal_status': proposal.status if all_complete else 'under_review'
         }), 200
     
     except Exception as e:
