@@ -35,14 +35,14 @@ import GradeManagement from '../pages/Coordinator/GradeManagement.jsx';
 import ProposalManagement from '../pages/Coordinator/ProposalManagement.jsx';
 import SupervisorAllocation from '../pages/Coordinator/SupervisorAllocation.jsx';
 
-// Placeholder dashboards
+// Panel Pages
+import AssignedDefenses from '../pages/Panel/AssignedDefenses.jsx';
+import DefenseEvaluation from '../pages/Panel/DefenseEvaluation.jsx';
+import EvaluationsListPanel from '../pages/Panel/EvaluationsList.jsx';
+import PanelDashboard from '../pages/Panel/PanelDashboard.jsx';
+import ProposalReview from '../pages/Panel/ProposalReview.jsx';
 
-const PanelDashboard = () => (
-  <div>
-    <h1>Panel Dashboard</h1>
-    <p>Review submissions, score presentations, provide panel feedback, and contribute to final assessments.</p>
-  </div>
-);
+// Placeholder dashboards
 
 const FacultyDashboard = () => (
   <div>
@@ -165,6 +165,22 @@ const AppRoutes = () => {
       <Route
         path="/panel/dashboard"
         element={<ProtectedRoute><PanelDashboard /></ProtectedRoute>}
+      />
+      <Route
+        path="/panel/defenses"
+        element={<ProtectedRoute><AssignedDefenses /></ProtectedRoute>}
+      />
+      <Route
+        path="/panel/evaluations"
+        element={<ProtectedRoute><EvaluationsListPanel /></ProtectedRoute>}
+      />
+      <Route
+        path="/panel/evaluations/:defenseId"
+        element={<ProtectedRoute><DefenseEvaluation /></ProtectedRoute>}
+      />
+      <Route
+        path="/panel/proposals"
+        element={<ProtectedRoute><ProposalReview /></ProtectedRoute>}
       />
 
       {/* Faculty Routes */}
