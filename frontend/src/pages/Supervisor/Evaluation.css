@@ -566,6 +566,68 @@
     font-style: italic;
 }
 
+/* Proposal Content Viewer */
+.proposal-content-viewer {
+    background: var(--white);
+    padding: 0;
+    overflow-y: auto;
+    max-height: calc(100vh - 300px);
+}
+
+.proposal-content {
+    padding: 24px;
+}
+
+.content-section {
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.content-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.content-section h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--primary-blue);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.content-section p {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--gray-dark);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.btn-download-doc {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--secondary-blue);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.btn-download-doc:hover {
+    background: var(--primary-blue);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
 /* Evaluation Form Section */
 .evaluation-form-section {
     background: var(--white);

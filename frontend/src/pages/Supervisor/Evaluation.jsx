@@ -23,6 +23,8 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import evaluationService from '../../services/evaluationService';
+import proposalService from '../../services/proposalService';
 import './Evaluation.css';
 
 const Evaluation = () => {
@@ -59,6 +61,7 @@ const Evaluation = () => {
         }
 
         fetchProposalData();
+        fetchExistingEvaluation();
 
         const updateTime = () => {
             const now = new Date();
@@ -72,43 +75,85 @@ const Evaluation = () => {
 
     const fetchProposalData = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/proposals/:id
-            setTimeout(() => {
-                setProposalData({
-                    proposal_id: 1,
-                    title: 'AI-Powered Disease Diagnosis System Using Deep Learning',
-                    group_id: 1,
-                    group_name: 'Group Alpha',
-                    students: [
-                        { student_id: 1, name: 'Ahmed Khan', registration: '01-131-192-036' },
-                        { student_id: 2, name: 'Sara Ali', registration: '01-131-192-037' },
-                        { student_id: 3, name: 'Hassan Raza', registration: '01-131-192-038' }
-                    ],
-                    supervisor: {
-                        faculty_id: 1,
-                        name: 'Dr. Amna Tariq',
-                        email: 'amna.tariq@bahria.edu.pk'
-                    },
-                    domain: 'Artificial Intelligence',
-                    submission_date: '2025-09-20T10:00:00',
-                    status: 'pending_evaluation',
-                    document_url: '/uploads/proposals/proposal_1.pdf',
-                    plagiarism_score: 15,
-                    abstract: 'This project aims to develop an AI-powered system for automated disease diagnosis using deep learning techniques. The system will analyze medical images and patient data to provide accurate diagnostic predictions.',
-                    objectives: [
-                        'Develop a CNN-based image classification model',
-                        'Integrate patient history analysis',
-                        'Achieve 95% accuracy in disease detection',
-                        'Create user-friendly interface for medical professionals'
-                    ],
-                    existing_evaluation: null // or existing evaluation data if already evaluated
-                });
-                setIsLoading(false);
-            }, 1000);
+            setIsLoading(true);
+
+            // Get proposal details
+            const proposalResponse = await proposalService.getProposal(proposalId);
+
+            if (!proposalResponse.success) {
+                alert('Failed to load proposal: ' + (proposalResponse.error || 'Unknown error'));
+                navigate('/supervisor/evaluate');
+                return;
+            }
+
+            const proposal = proposalResponse.proposal;
+
+            // Get document for download and plagiarism score
+            let documentUrl = null;
+            let plagiarismScore = null;
+            try {
+                const docsResponse = await proposalService.getGroupDocuments(proposal.group_id, 'proposal');
+                if (docsResponse.success && docsResponse.documents.length > 0) {
+                    documentUrl = docsResponse.documents[0].file_path;
+                    if (docsResponse.documents[0].plagiarism_report) {
+                        plagiarismScore = docsResponse.documents[0].plagiarism_report.similarity_score;
+                    }
+                }
+            } catch (err) {
+                console.log('No document found:', err);
+            }
+
+            setProposalData({
+                ...proposal,
+                students: proposal.students || [],
+                document_url: documentUrl,
+                plagiarism_score: plagiarismScore,
+                domain: proposal.domain || 'Not specified',
+                group_name: `Group ${proposal.group_id}`
+            });
+
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching proposal data:', error);
+            alert('Failed to load proposal data');
             setIsLoading(false);
+        }
+    };
+
+    const fetchExistingEvaluation = async () => {
+        try {
+            // Get evaluation_id from URL params
+            const evaluationId = new URLSearchParams(window.location.search).get('evaluation_id');
+
+            if (!evaluationId) {
+                console.log('No evaluation_id in URL, starting with empty form');
+                return;
+            }
+
+            // Fetch existing evaluation data
+            const response = await evaluationService.getEvaluation(evaluationId);
+
+            if (response.success && response.evaluation) {
+                const evalData = response.evaluation;
+
+                // Only pre-fill if evaluation has been submitted (has scores)
+                if (evalData.total_score !== null && evalData.total_score > 0) {
+                    setEvaluation({
+                        problem_clarity_score: evalData.problem_clarity_score || 0,
+                        objectives_clarity_score: evalData.objectives_clarity_score || 0,
+                        methodology_soundness_score: evalData.methodology_soundness_score || 0,
+                        innovation_feasibility_score: evalData.innovation_feasibility_score || 0,
+                        literature_review_score: evalData.literature_review_score || 0,
+                        presentation_quality_score: evalData.presentation_quality_score || 0,
+                        comments: evalData.comments || '',
+                        recommendation: evalData.recommendation || 'approve'
+                    });
+                    console.log('Loaded existing evaluation with total score:', evalData.total_score);
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching existing evaluation:', error);
+            // Don't show alert, just log - it's okay if evaluation doesn't exist yet
         }
     };
 
@@ -146,21 +191,69 @@ const Evaluation = () => {
 
     const handleSubmitEvaluation = async () => {
         try {
+            // Validate scores
             const totalScore = calculateTotalScore();
 
-            // TODO: Replace with actual API call
-            // POST /api/proposals/:id/evaluate
-            console.log('Submitting evaluation:', {
-                proposal_id: proposalId,
-                ...evaluation,
-                total_score: totalScore
+            if (totalScore === 0) {
+                alert('Please enter evaluation scores before submitting');
+                return;
+            }
+
+            // Validate individual score ranges
+            if (evaluation.problem_clarity_score < 0 || evaluation.problem_clarity_score > 20) {
+                alert('Problem Clarity score must be between 0 and 20');
+                return;
+            }
+            if (evaluation.objectives_clarity_score < 0 || evaluation.objectives_clarity_score > 15) {
+                alert('Objectives Clarity score must be between 0 and 15');
+                return;
+            }
+            if (evaluation.methodology_soundness_score < 0 || evaluation.methodology_soundness_score > 25) {
+                alert('Methodology Soundness score must be between 0 and 25');
+                return;
+            }
+            if (evaluation.innovation_feasibility_score < 0 || evaluation.innovation_feasibility_score > 20) {
+                alert('Innovation/Feasibility score must be between 0 and 20');
+                return;
+            }
+            if (evaluation.literature_review_score < 0 || evaluation.literature_review_score > 10) {
+                alert('Literature Review score must be between 0 and 10');
+                return;
+            }
+            if (evaluation.presentation_quality_score < 0 || evaluation.presentation_quality_score > 10) {
+                alert('Presentation Quality score must be between 0 and 10');
+                return;
+            }
+
+            // Get evaluation_id from URL params (passed from EvaluationsList)
+            const evaluationId = new URLSearchParams(window.location.search).get('evaluation_id');
+
+            if (!evaluationId) {
+                alert('Evaluation ID not found. Please return to evaluations list.');
+                return;
+            }
+
+            // Submit evaluation
+            const response = await evaluationService.submitEvaluation(evaluationId, {
+                problem_clarity: evaluation.problem_clarity_score,
+                objectives_clarity: evaluation.objectives_clarity_score,
+                methodology_soundness: evaluation.methodology_soundness_score,
+                innovation_feasibility: evaluation.innovation_feasibility_score,
+                literature_review: evaluation.literature_review_score,
+                presentation_quality: evaluation.presentation_quality_score,
+                comments: evaluation.comments,
+                recommendation: evaluation.recommendation
             });
 
-            alert('Evaluation submitted successfully!');
-            navigate('/supervisor/dashboard');
+            if (response.success) {
+                alert('Evaluation submitted successfully!');
+                navigate('/supervisor/evaluate');
+            } else {
+                alert('Failed to submit evaluation: ' + (response.error || 'Unknown error'));
+            }
         } catch (error) {
             console.error('Error submitting evaluation:', error);
-            alert('Failed to submit evaluation');
+            alert('Failed to submit evaluation: ' + (error.response?.data?.error || error.message));
         }
     };
 
@@ -180,9 +273,30 @@ const Evaluation = () => {
         setCurrentPage(prev => Math.min(prev + 1, totalPages));
     };
 
-    const handleDownload = () => {
-        // TODO: Implement actual download
-        console.log('Downloading document:', proposalData?.document_url);
+    const handleDownload = async () => {
+        try {
+            if (!proposalData?.document_url) {
+                alert('No document available for download');
+                return;
+            }
+
+            // Download using the document service
+            const groupId = proposalData.group_id;
+            const response = await proposalService.getGroupDocuments(groupId, 'proposal');
+
+            if (response.success && response.documents.length > 0) {
+                const doc = response.documents[0];
+                const downloadUrl = await evaluationService.downloadProposalDocument(doc.document_id);
+
+                // Open in new tab
+                window.open(downloadUrl, '_blank');
+            } else {
+                alert('Document not found');
+            }
+        } catch (error) {
+            console.error('Error downloading document:', error);
+            alert('Failed to download document');
+        }
     };
 
     if (isLoading) {
@@ -317,7 +431,7 @@ const Evaluation = () => {
                     </div>
                     <div className="info-item">
                         <span className="info-label">Students:</span>
-                        <span className="info-value">{proposalData?.students.length} members</span>
+                        <span className="info-value">{proposalData?.students?.length || 0} members</span>
                     </div>
                     <div className="info-item">
                         <span className="info-label">Plagiarism:</span>
@@ -357,13 +471,38 @@ const Evaluation = () => {
                                 </button>
                             </div>
                         </div>
-                        <div className="pdf-viewer" style={{ transform: `scale(${pdfZoom / 100})` }}>
-                            {/* TODO: Integrate actual PDF viewer library (react-pdf or pdf.js) */}
-                            <div className="pdf-placeholder">
-                                <Description style={{ fontSize: 64, color: '#64748B' }} />
-                                <p>PDF Document Viewer</p>
-                                <p className="pdf-filename">{proposalData?.document_url}</p>
-                                <p className="pdf-note">Integrate react-pdf library for actual PDF viewing</p>
+                        <div className="pdf-viewer proposal-content-viewer">
+                            <div className="proposal-content">
+                                <section className="content-section">
+                                    <h3>Problem Statement</h3>
+                                    <p>{proposalData?.problem_statement || 'No problem statement provided'}</p>
+                                </section>
+
+                                <section className="content-section">
+                                    <h3>Objectives</h3>
+                                    <p>{proposalData?.objectives || 'No objectives provided'}</p>
+                                </section>
+
+                                <section className="content-section">
+                                    <h3>Methodology</h3>
+                                    <p>{proposalData?.methodology || 'No methodology provided'}</p>
+                                </section>
+
+                                {proposalData?.expected_outcomes && (
+                                    <section className="content-section">
+                                        <h3>Expected Outcomes</h3>
+                                        <p>{proposalData.expected_outcomes}</p>
+                                    </section>
+                                )}
+
+                                {proposalData?.document_url && (
+                                    <section className="content-section">
+                                        <h3>Attached Document</h3>
+                                        <button className="btn-download-doc" onClick={handleDownload}>
+                                            <Download /> Download Full Proposal PDF
+                                        </button>
+                                    </section>
+                                )}
                             </div>
                         </div>
                     </div>

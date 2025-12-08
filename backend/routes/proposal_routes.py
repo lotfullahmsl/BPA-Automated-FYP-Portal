@@ -47,16 +47,24 @@ def create_proposal():
         
         data = request.get_json()
         
+        print(f"DEBUG: Received data: {data}")
+        print(f"DEBUG: User ID: {user_id}")
+        
         if not data:
             return jsonify({'success': False, 'error': 'No data provided'}), 400
         
         # Get student's group_id
         student = Student.query.filter_by(user_id=user_id).first()
+        print(f"DEBUG: Student found: {student}, group_id: {student.group_id if student else 'N/A'}")
         if not student:
             return jsonify({'success': False, 'error': 'Student not found'}), 404
         
         if not student.group_id:
             return jsonify({'success': False, 'error': 'You must be in a group to create a proposal'}), 400
+        
+        # Check if proposal exists (for status code determination)
+        existing_proposal = Proposal.query.filter_by(group_id=student.group_id).first()
+        is_new = existing_proposal is None
         
         # Validate proposal data if submitting
         status = data.get('status', 'draft')
@@ -71,6 +79,11 @@ def create_proposal():
         if error:
             return jsonify({'success': False, 'error': f'Failed to save proposal: {error}'}), 500
         
+        if not proposal:
+            return jsonify({'success': False, 'error': 'Failed to create proposal - no proposal returned'}), 500
+        
+        print(f"DEBUG: Proposal created/updated successfully: {proposal.proposal_id}")
+        
         # If submitting, send notifications
         if status == 'submitted' and proposal.status == 'submitted':
             # Get group members
@@ -83,14 +96,37 @@ def create_proposal():
             # TODO: Get coordinator email and send notification
             # send_coordinator_notification(coordinator_email, proposal.title, student.group_id, student_names)
         
+        # Convert proposal to dict
+        try:
+            proposal_dict = proposal.to_dict()
+            print(f"DEBUG: Proposal dict created successfully")
+        except Exception as dict_error:
+            print(f"DEBUG ERROR: Failed to convert proposal to dict: {dict_error}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': f'Failed to serialize proposal: {str(dict_error)}'}), 500
+        
         return jsonify({
             'success': True,
             'message': 'Proposal saved successfully' if status == 'draft' else 'Proposal submitted successfully',
-            'proposal': proposal.to_dict()
-        }), 201 if not Proposal.query.filter_by(group_id=student.group_id).first() else 200
+            'proposal': proposal_dict
+        }), 201 if is_new else 200
     
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        import traceback
+        import sys
+        print("=" * 60, file=sys.stderr)
+        print("ERROR in create_proposal:", file=sys.stderr)
+        print(f"Error type: {type(e).__name__}", file=sys.stderr)
+        print(f"Error message: {str(e)}", file=sys.stderr)
+        print(f"User ID: {user_id if 'user_id' in locals() else 'N/A'}", file=sys.stderr)
+        print(f"Student: {student if 'student' in locals() else 'N/A'}", file=sys.stderr)
+        print(f"Data: {data if 'data' in locals() else 'N/A'}", file=sys.stderr)
+        print("Traceback:", file=sys.stderr)
+        print(traceback.format_exc(), file=sys.stderr)
+        print("=" * 60, file=sys.stderr)
+        db.session.rollback()
+        return jsonify({'success': False, 'error': f'{type(e).__name__}: {str(e)}'}), 500
 
 
 @bp.route('/<int:proposal_id>', methods=['GET'])
@@ -113,9 +149,23 @@ def get_proposal(proposal_id):
         if not proposal:
             return jsonify({'success': False, 'error': 'Proposal not found'}), 404
         
+        # Get students in the group
+        students = Student.query.filter_by(group_id=proposal.group_id).all()
+        students_data = [
+            {
+                'student_id': s.student_id,
+                'name': f"{s.user.first_name} {s.user.last_name}",
+                'registration': s.registration_number,
+                'program': s.program
+            } for s in students if s.user
+        ]
+        
+        proposal_dict = proposal.to_dict()
+        proposal_dict['students'] = students_data
+        
         return jsonify({
             'success': True,
-            'proposal': proposal.to_dict()
+            'proposal': proposal_dict
         }), 200
     
     except Exception as e:

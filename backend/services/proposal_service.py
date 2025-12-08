@@ -23,43 +23,83 @@ def create_or_update_proposal(group_id, data, user_id):
         tuple: (proposal, error_message)
     """
     try:
+        print(f"DEBUG create_or_update_proposal: group_id={group_id}, user_id={user_id}")
+        print(f"DEBUG data keys: {data.keys()}")
+        
         # Check if proposal already exists for this group
         proposal = Proposal.query.filter_by(group_id=group_id).first()
+        print(f"DEBUG existing proposal: {proposal}")
         
         if proposal:
             # Update existing proposal
-            proposal.title = data.get('title', proposal.title)
-            proposal.problem_statement = data.get('problem_statement', proposal.problem_statement)
-            proposal.objectives = data.get('objectives', proposal.objectives)
-            proposal.methodology = data.get('methodology', proposal.methodology)
-            proposal.expected_outcomes = data.get('expected_outcomes', proposal.expected_outcomes)
-            proposal.domain = data.get('domain', proposal.domain)
-            proposal.keywords = data.get('keywords', proposal.keywords)
-            proposal.technologies = data.get('technologies', proposal.technologies)
-            proposal.document_path = data.get('document_path', proposal.document_path)
-            proposal.status = data.get('status', proposal.status)
+            # Only update fields that are provided and not empty
+            if 'title' in data and data['title']:
+                proposal.title = data['title']
+            if 'problem_statement' in data and data['problem_statement']:
+                proposal.problem_statement = data['problem_statement']
+            if 'objectives' in data and data['objectives']:
+                proposal.objectives = data['objectives']
+            if 'methodology' in data and data['methodology']:
+                proposal.methodology = data['methodology']
+            if 'expected_outcomes' in data:
+                proposal.expected_outcomes = data['expected_outcomes']
+            if 'domain' in data:
+                proposal.domain = data['domain']
+            # Note: keywords and technologies not in database schema
+            if 'status' in data:
+                proposal.status = data['status']
             proposal.updated_at = datetime.utcnow()
         else:
             # Create new proposal
+            # For drafts, use placeholder text if fields are empty
+            status = data.get('status', 'draft')
+            
+            # Set deadline: 30 days from now if not provided
+            from datetime import timedelta
+            deadline = data.get('deadline')
+            if not deadline and status == 'submitted':
+                deadline = (datetime.utcnow() + timedelta(days=30)).date()
+            
             proposal = Proposal(
                 group_id=group_id,
-                title=data.get('title'),
-                problem_statement=data.get('problem_statement'),
-                objectives=data.get('objectives'),
-                methodology=data.get('methodology'),
+                title=data.get('title') or 'Untitled Proposal',
+                problem_statement=data.get('problem_statement') or 'Draft in progress',
+                objectives=data.get('objectives') or 'Draft in progress',
+                methodology=data.get('methodology') or 'Draft in progress',
                 expected_outcomes=data.get('expected_outcomes'),
                 domain=data.get('domain'),
-                keywords=data.get('keywords'),
-                technologies=data.get('technologies'),
-                document_path=data.get('document_path'),
-                status=data.get('status', 'draft')
+                deadline=deadline,
+                # Note: keywords and technologies not in database schema
+                status=status
             )
             db.session.add(proposal)
         
-        db.session.commit()
-        return proposal, None
+        print(f"DEBUG: About to commit proposal: {proposal}")
+        print(f"DEBUG: Proposal attributes: title={proposal.title}, group_id={proposal.group_id}, status={proposal.status}")
+        
+        try:
+            db.session.commit()
+            print(f"DEBUG: Commit successful, proposal_id: {proposal.proposal_id}")
+            return proposal, None
+        except Exception as commit_error:
+            import traceback
+            print("=" * 80)
+            print(f"DEBUG COMMIT ERROR: {type(commit_error).__name__}")
+            print(f"Error message: {str(commit_error)}")
+            print(f"Error args: {commit_error.args}")
+            print("Full traceback:")
+            print(traceback.format_exc())
+            print("=" * 80)
+            db.session.rollback()
+            return None, f"Database commit failed: {str(commit_error)}"
     
     except Exception as e:
+        import traceback
+        print("=" * 80)
+        print(f"DEBUG ERROR in create_or_update_proposal: {type(e).__name__}: {str(e)}")
+        print("Full traceback:")
+        print(traceback.format_exc())
+        print("=" * 80)
         db.session.rollback()
         return None, str(e)
 

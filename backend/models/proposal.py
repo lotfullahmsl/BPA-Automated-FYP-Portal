@@ -27,9 +27,8 @@ class Proposal(db.Model):
     methodology = db.Column(db.Text, nullable=False)
     expected_outcomes = db.Column(db.Text, nullable=True)
     domain = db.Column(db.String(100), nullable=True)  # For supervisor matching
-    keywords = db.Column(db.JSON, nullable=True)  # Array of keywords
-    technologies = db.Column(db.JSON, nullable=True)  # Array of technologies
-    document_path = db.Column(db.String(500), nullable=True)  # PDF file path
+    # Note: keywords and technologies are not in the database schema
+    # Note: Documents are stored in separate 'documents' table linked by group_id
     status = db.Column(
         db.Enum('draft', 'submitted', 'under_review', 'approved', 'rejected', 'revision_required'),
         default='draft',
@@ -68,9 +67,6 @@ class Proposal(db.Model):
             'methodology': self.methodology,
             'expected_outcomes': self.expected_outcomes,
             'domain': self.domain,
-            'keywords': self.keywords,
-            'technologies': self.technologies,
-            'document_path': self.document_path,
             'status': self.status,
             'submission_date': self.submission_date.isoformat() if self.submission_date else None,
             'approval_date': self.approval_date.isoformat() if self.approval_date else None,

@@ -9,6 +9,8 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import evaluationService from '../../services/evaluationService';
+import proposalService from '../../services/proposalService';
 import './ProposalStatus.css';
 
 const ProposalStatus = () => {
@@ -17,66 +19,28 @@ const ProposalStatus = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
-
-  // Mock proposal data - will be replaced with API call
-  const [proposal] = useState({
-    proposal_id: 1,
-    title: 'AI-Powered Disease Diagnosis System',
-    domain: 'Artificial Intelligence',
-    status: 'under_review',
-    submission_date: '2024-11-15T10:30:00',
-    deadline: '2024-12-15',
-    revision_count: 0,
-    keywords: ['AI', 'Healthcare', 'Machine Learning', 'Diagnosis'],
-    technologies: ['Python', 'TensorFlow', 'React', 'Flask'],
-    plagiarism_score: 8.5,
-    evaluations: [
-      {
-        evaluator_name: 'Dr. Ayesha Khan',
-        evaluator_role: 'Panel Member',
-        status: 'completed',
-        problem_clarity_score: 18,
-        objectives_clarity_score: 14,
-        methodology_soundness_score: 22,
-        innovation_feasibility_score: 18,
-        literature_review_score: 9,
-        presentation_quality_score: 9,
-        total_score: 90,
-        recommendation: 'approve',
-        comments: 'Excellent proposal with clear objectives and sound methodology.',
-        evaluated_at: '2024-11-20T14:30:00'
-      },
-      {
-        evaluator_name: 'Dr. Bilal Ahmed',
-        evaluator_role: 'Panel Member',
-        status: 'pending',
-        total_score: null
-      },
-      {
-        evaluator_name: 'Dr. Fatima Ali',
-        evaluator_role: 'Panel Member',
-        status: 'pending',
-        total_score: null
-      }
-    ],
-    comments: [
-      {
-        user_name: 'Dr. Ayesha Khan',
-        comment_text: 'Strong methodology section. Consider expanding the literature review.',
-        created_at: '2024-11-20T14:30:00'
-      },
-      {
-        user_name: 'System',
-        comment_text: 'Plagiarism check completed. Similarity score: 8.5%',
-        created_at: '2024-11-15T10:35:00'
-      }
-    ]
-  });
+  const [proposal, setProposal] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      const userData = JSON.parse(storedUser);
+      setUser(userData);
+
+      // Check if user has group_id
+      if (!userData.group_id) {
+        setError('You are not part of a group yet. Please form a group first.');
+        setIsLoading(false);
+        return;
+      }
+
+      // Fetch proposal data
+      fetchProposalData(userData.group_id);
+    } else {
+      setError('User not found. Please login again.');
+      setIsLoading(false);
     }
 
     const updateTime = () => {
@@ -88,6 +52,69 @@ const ProposalStatus = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  const fetchProposalData = async (groupId) => {
+    try {
+      setIsLoading(true);
+
+      // Validate groupId
+      if (!groupId || groupId === 'undefined' || groupId === 'null') {
+        setError('Invalid group ID. Please ensure you are part of a group.');
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await proposalService.getGroupProposal(groupId);
+
+      if (response.success) {
+        let proposalData = response.proposal;
+
+        // Fetch documents to get plagiarism report
+        const docsResponse = await proposalService.getGroupDocuments(groupId, 'proposal');
+        if (docsResponse.success && docsResponse.documents.length > 0) {
+          const doc = docsResponse.documents[0];
+          if (doc.plagiarism_report) {
+            proposalData = {
+              ...proposalData,
+              plagiarism_score: doc.plagiarism_report.similarity_score,
+              plagiarism_status: doc.plagiarism_report.status
+            };
+          }
+        }
+
+        // Fetch evaluations for this proposal
+        try {
+          const evalResponse = await evaluationService.getProposalEvaluations(proposalData.proposal_id);
+          console.log('📊 Evaluation Response:', evalResponse);
+          if (evalResponse.success) {
+            console.log('✅ Evaluations:', evalResponse.evaluations);
+            console.log('📈 Average Score:', evalResponse.average_score);
+            proposalData = {
+              ...proposalData,
+              evaluations: evalResponse.evaluations || [],
+              average_score: evalResponse.average_score
+            };
+          }
+        } catch (evalErr) {
+          console.log('No evaluations yet:', evalErr);
+          proposalData = {
+            ...proposalData,
+            evaluations: [],
+            average_score: null
+          };
+        }
+
+        setProposal(proposalData);
+      } else {
+        setError(response.error || 'No proposal found');
+      }
+    } catch (err) {
+      console.error('Error fetching proposal:', err);
+      setError('Failed to load proposal data');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -107,20 +134,151 @@ const ProposalStatus = () => {
     return statusMap[status] || statusMap.draft;
   };
 
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="proposal-status-page">
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div className="spinner" style={{ margin: '0 auto 20px' }}></div>
+            <p>Loading proposal data...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    const isGroupError = error.includes('group') || error.includes('Group');
+
+    return (
+      <div className="proposal-status-page">
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column' }}>
+          <Warning style={{ fontSize: 64, color: '#EF4444', marginBottom: 20 }} />
+          <h2>{isGroupError ? 'No Group Found' : 'No Proposal Found'}</h2>
+          <p style={{ textAlign: 'center', maxWidth: '500px', marginBottom: 20 }}>{error}</p>
+          {isGroupError ? (
+            <>
+              <button
+                onClick={() => navigate('/student/partner-matching')}
+                style={{ marginTop: 10, padding: '10px 20px', background: '#1E3A8A', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+              >
+                Find Partner
+              </button>
+              <button
+                onClick={() => {
+                  localStorage.removeItem('token');
+                  localStorage.removeItem('user');
+                  navigate('/login');
+                }}
+                style={{ marginTop: 10, padding: '10px 20px', background: '#6c757d', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+              >
+                Re-login to Refresh Data
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => navigate('/student/proposal/submit')}
+              style={{ marginTop: 20, padding: '10px 20px', background: '#1E3A8A', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+            >
+              Submit Proposal
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // No proposal state
+  if (!proposal) {
+    return (
+      <div className="proposal-status-page">
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column' }}>
+          <Description style={{ fontSize: 64, color: '#6c757d', marginBottom: 20 }} />
+          <h2>No Proposal Submitted</h2>
+          <p>You haven't submitted a proposal yet.</p>
+          <button
+            onClick={() => navigate('/student/proposal/submit')}
+            style={{ marginTop: 20, padding: '10px 20px', background: '#1E3A8A', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+          >
+            Submit Proposal
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Proposal-dependent variables (only calculated when proposal exists)
   const statusInfo = getStatusInfo(proposal.status);
 
+  // Get evaluations and comments from proposal data
+  const evaluations = proposal.evaluations || [];
+  const comments = proposal.comments || [];
+
+  // Transform evaluations to match expected format
+  const transformedEvaluations = evaluations.map(e => {
+    console.log('📝 Raw evaluation object:', e);
+    console.log('   total_score value:', e.total_score, 'type:', typeof e.total_score);
+    return {
+      evaluator_name: e.evaluator?.name || 'Panel Member',
+      evaluator_role: e.evaluator?.designation || 'Evaluator',
+      status: e.evaluated_at ? 'completed' : 'pending',
+      evaluated_at: e.evaluated_at,
+      problem_clarity_score: e.problem_clarity_score || 0,
+      objectives_clarity_score: e.objectives_clarity_score || 0,
+      methodology_soundness_score: e.methodology_soundness_score || 0,
+      innovation_feasibility_score: e.innovation_feasibility_score || 0,
+      literature_review_score: e.literature_review_score || 0,
+      presentation_quality_score: e.presentation_quality_score || 0,
+      total_score: e.total_score || 0,
+      recommendation: e.recommendation || 'pending',
+      comments: e.comments || ''
+    };
+  });
+
   const timelineSteps = [
-    { label: 'Draft', status: 'completed', date: '2024-11-10' },
-    { label: 'Submitted', status: 'completed', date: proposal.submission_date?.split('T')[0] },
-    { label: 'Under Review', status: proposal.status === 'under_review' || proposal.status === 'approved' || proposal.status === 'rejected' ? 'completed' : 'pending', date: '2024-11-16' },
-    { label: 'Evaluated', status: proposal.evaluations.every(e => e.status === 'completed') ? 'completed' : 'pending', date: proposal.evaluations.some(e => e.evaluated_at) ? proposal.evaluations.find(e => e.evaluated_at)?.evaluated_at.split('T')[0] : '-' },
-    { label: proposal.status === 'approved' ? 'Approved' : proposal.status === 'rejected' ? 'Rejected' : 'Decision Pending', status: proposal.status === 'approved' || proposal.status === 'rejected' ? 'completed' : 'pending', date: proposal.status === 'approved' || proposal.status === 'rejected' ? '2024-11-25' : '-' }
+    {
+      label: 'Draft',
+      status: 'completed',
+      date: proposal.created_at ? new Date(proposal.created_at).toLocaleDateString() : '-'
+    },
+    {
+      label: 'Submitted',
+      status: proposal.status !== 'draft' ? 'completed' : 'pending',
+      date: proposal.submission_date
+        ? new Date(proposal.submission_date).toLocaleDateString()
+        : proposal.created_at
+          ? new Date(proposal.created_at).toLocaleDateString()
+          : '-'
+    },
+    {
+      label: 'Under Review',
+      status: (proposal.status === 'under_review' || proposal.status === 'approved' || proposal.status === 'rejected') || (transformedEvaluations.length > 0) ? 'completed' : 'pending',
+      date: transformedEvaluations.length > 0
+        ? new Date(Math.min(...transformedEvaluations.map(e => e.evaluated_at ? new Date(e.evaluated_at) : new Date()))).toLocaleDateString()
+        : '-'
+    },
+    {
+      label: 'Evaluated',
+      status: transformedEvaluations.some(e => e.status === 'completed') ? 'completed' : 'pending',
+      date: transformedEvaluations.some(e => e.evaluated_at)
+        ? new Date(transformedEvaluations.find(e => e.evaluated_at)?.evaluated_at).toLocaleDateString()
+        : '-'
+    },
+    {
+      label: proposal.status === 'approved' ? 'Approved' : proposal.status === 'rejected' ? 'Rejected' : 'Decision Pending',
+      status: proposal.status === 'approved' || proposal.status === 'rejected' ? 'completed' : 'pending',
+      date: (proposal.status === 'approved' || proposal.status === 'rejected') && proposal.approval_date
+        ? new Date(proposal.approval_date).toLocaleDateString()
+        : '-'
+    }
   ];
 
-  const completedEvaluations = proposal.evaluations.filter(e => e.status === 'completed');
-  const averageScore = completedEvaluations.length > 0
+  const completedEvaluations = transformedEvaluations.filter(e => e.status === 'completed');
+  const averageScore = proposal.average_score || (completedEvaluations.length > 0
     ? (completedEvaluations.reduce((sum, e) => sum + (e.total_score || 0), 0) / completedEvaluations.length).toFixed(1)
-    : 'N/A';
+    : 'N/A');
 
   return (
     <div className="proposal-status-page">
@@ -276,11 +434,21 @@ const ProposalStatus = () => {
             </div>
             <div className="detail-row">
               <span className="label">Submission Date:</span>
-              <span className="value">{new Date(proposal.submission_date).toLocaleDateString()}</span>
+              <span className="value">
+                {proposal.submission_date
+                  ? new Date(proposal.submission_date).toLocaleDateString()
+                  : proposal.created_at
+                    ? new Date(proposal.created_at).toLocaleDateString()
+                    : 'Not submitted'}
+              </span>
             </div>
             <div className="detail-row">
               <span className="label">Deadline:</span>
-              <span className="value">{new Date(proposal.deadline).toLocaleDateString()}</span>
+              <span className="value">
+                {proposal.deadline
+                  ? new Date(proposal.deadline).toLocaleDateString()
+                  : 'Not set'}
+              </span>
             </div>
             <div className="detail-row">
               <span className="label">Revisions:</span>
@@ -352,17 +520,23 @@ const ProposalStatus = () => {
               <h3>Panel Members</h3>
             </div>
             <div className="panel-list">
-              {proposal.evaluations.map((evaluator, index) => (
-                <div key={index} className="panel-member">
-                  <div className="member-info">
-                    <h4>{evaluator.evaluator_name}</h4>
-                    <span className="member-role">{evaluator.evaluator_role}</span>
+              {transformedEvaluations.length > 0 ? (
+                transformedEvaluations.map((evaluator, index) => (
+                  <div key={index} className="panel-member">
+                    <div className="member-info">
+                      <h4>{evaluator.evaluator_name}</h4>
+                      <span className="member-role">{evaluator.evaluator_role}</span>
+                    </div>
+                    <span className={`member-status ${evaluator.status}`}>
+                      {evaluator.status === 'completed' ? 'Completed' : 'Pending'}
+                    </span>
                   </div>
-                  <span className={`member-status ${evaluator.status}`}>
-                    {evaluator.status === 'completed' ? 'Completed' : 'Pending'}
-                  </span>
+                ))
+              ) : (
+                <div style={{ textAlign: 'center', padding: '20px', color: '#6c757d' }}>
+                  <p>Panel members will be assigned soon</p>
                 </div>
-              ))}
+              )}
             </div>
           </motion.div>
 
@@ -431,15 +605,21 @@ const ProposalStatus = () => {
             <h3>Faculty Feedback</h3>
           </div>
           <div className="comments-list">
-            {proposal.comments.map((comment, index) => (
-              <div key={index} className="comment-item">
-                <div className="comment-header">
-                  <strong>{comment.user_name}</strong>
-                  <span className="comment-date">{new Date(comment.created_at).toLocaleDateString()}</span>
+            {comments.length > 0 ? (
+              comments.map((comment, index) => (
+                <div key={index} className="comment-item">
+                  <div className="comment-header">
+                    <strong>{comment.user_name}</strong>
+                    <span className="comment-date">{new Date(comment.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <p className="comment-text">{comment.comment_text}</p>
                 </div>
-                <p className="comment-text">{comment.comment_text}</p>
+              ))
+            ) : (
+              <div style={{ textAlign: 'center', padding: '20px', color: '#6c757d' }}>
+                <p>No feedback yet</p>
               </div>
-            ))}
+            )}
           </div>
         </motion.div>
 

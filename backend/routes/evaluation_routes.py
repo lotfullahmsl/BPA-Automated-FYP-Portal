@@ -34,9 +34,16 @@ def get_my_assignments():
             user_id = int(decoded['sub'])
             user_role = decoded.get('role')
             
-            if user_role not in ['supervisor', 'panel_member']:
-                return jsonify({'success': False, 'error': 'Access denied. Faculty only.'}), 403
+            print(f"[EVALUATION] User ID: {user_id}, Role: {user_role}")
+            
+            # Allow supervisor, panel_member, and faculty roles
+            if user_role not in ['supervisor', 'panel_member', 'faculty']:
+                return jsonify({
+                    'success': False, 
+                    'error': f'Access denied. Faculty only. Your role: {user_role}'
+                }), 403
         except Exception as e:
+            print(f"[EVALUATION] Token decode error: {str(e)}")
             return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
         
         # Get faculty record
@@ -44,14 +51,39 @@ def get_my_assignments():
         if not faculty:
             return jsonify({'success': False, 'error': 'Faculty record not found'}), 404
         
-        # Get assigned evaluations
-        evaluations = ProposalEvaluation.query.filter_by(evaluator_id=faculty.faculty_id).all()
+        print(f"[EVALUATION] Faculty ID: {faculty.faculty_id}")
+        
+        # Get proposals from supervised groups
+        from models.group import Group
+        supervised_groups = Group.query.filter_by(supervisor_id=faculty.faculty_id).all()
+        supervised_group_ids = [g.group_id for g in supervised_groups]
+        
+        print(f"[EVALUATION] Supervised groups: {supervised_group_ids}")
+        
+        # Get proposals from supervised groups
+        supervised_proposals = Proposal.query.filter(Proposal.group_id.in_(supervised_group_ids)).all() if supervised_group_ids else []
+        
+        print(f"[EVALUATION] Found {len(supervised_proposals)} proposals from supervised groups")
         
         assignments = []
-        for evaluation in evaluations:
-            proposal = Proposal.query.get(evaluation.proposal_id)
-            if not proposal:
-                continue
+        
+        # Add proposals from supervised groups
+        for proposal in supervised_proposals:
+            # Check if evaluation record exists, create if not
+            evaluation = ProposalEvaluation.query.filter_by(
+                proposal_id=proposal.proposal_id,
+                evaluator_id=faculty.faculty_id
+            ).first()
+            
+            if not evaluation:
+                # Create evaluation record for supervisor
+                evaluation = ProposalEvaluation(
+                    proposal_id=proposal.proposal_id,
+                    evaluator_id=faculty.faculty_id
+                )
+                db.session.add(evaluation)
+                db.session.flush()
+                print(f"[EVALUATION] Created evaluation record {evaluation.evaluation_id} for proposal {proposal.proposal_id}")
             
             # Get group members
             students = Student.query.filter_by(group_id=proposal.group_id).all()
@@ -83,6 +115,9 @@ def get_my_assignments():
             }
             
             assignments.append(assignment)
+        
+        # Commit any new evaluation records
+        db.session.commit()
         
         return jsonify({
             'success': True,
@@ -122,9 +157,16 @@ def submit_evaluation(evaluation_id):
             user_id = int(decoded['sub'])
             user_role = decoded.get('role')
             
-            if user_role not in ['supervisor', 'panel_member']:
-                return jsonify({'success': False, 'error': 'Access denied. Faculty only.'}), 403
+            print(f"[EVALUATION SUBMIT] User ID: {user_id}, Role: {user_role}")
+            
+            # Allow supervisor, panel_member, and faculty roles
+            if user_role not in ['supervisor', 'panel_member', 'faculty']:
+                return jsonify({
+                    'success': False, 
+                    'error': f'Access denied. Faculty only. Your role: {user_role}'
+                }), 403
         except Exception as e:
+            print(f"[EVALUATION SUBMIT] Token decode error: {str(e)}")
             return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
         
         data = request.get_json()
@@ -178,15 +220,16 @@ def submit_evaluation(evaluation_id):
             presentation_quality
         )
         
-        # Update evaluation
-        evaluation.problem_clarity = problem_clarity
-        evaluation.objectives_clarity = objectives_clarity
-        evaluation.methodology_soundness = methodology_soundness
-        evaluation.innovation_feasibility = innovation_feasibility
-        evaluation.literature_review = literature_review
-        evaluation.presentation_quality = presentation_quality
+        # Update evaluation (note: model columns have _score suffix)
+        evaluation.problem_clarity_score = problem_clarity
+        evaluation.objectives_clarity_score = objectives_clarity
+        evaluation.methodology_soundness_score = methodology_soundness
+        evaluation.innovation_feasibility_score = innovation_feasibility
+        evaluation.literature_review_score = literature_review
+        evaluation.presentation_quality_score = presentation_quality
         evaluation.total_score = total_score
         evaluation.comments = data.get('comments', '')
+        evaluation.recommendation = data.get('recommendation', 'approve')
         evaluation.evaluated_at = datetime.utcnow()
         
         db.session.commit()

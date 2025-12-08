@@ -18,6 +18,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import proposalService from '../../services/proposalService';
 import './ProposalSubmit.css';
 
 const ProposalSubmit = () => {
@@ -60,6 +61,33 @@ const ProposalSubmit = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  // Auto-save draft every 30 seconds (as per SRS requirement)
+  useEffect(() => {
+    const autoSaveInterval = setInterval(async () => {
+      // Only auto-save if there's meaningful content
+      if (formData.title && formData.problemStatement) {
+        try {
+          const proposalData = {
+            title: formData.title,
+            problem_statement: formData.problemStatement,
+            objectives: formData.objectives,
+            methodology: formData.methodology,
+            expected_outcomes: formData.expectedOutcomes,
+            domain: formData.domain
+            // Note: keywords and technologies not in database schema
+          };
+
+          await proposalService.saveProposal(proposalData, 'draft');
+          console.log('Auto-saved draft at', new Date().toLocaleTimeString());
+        } catch (error) {
+          console.error('Auto-save failed:', error);
+        }
+      }
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(autoSaveInterval);
+  }, [formData]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -158,8 +186,43 @@ const ProposalSubmit = () => {
   };
 
   const handleSaveDraft = async () => {
-    // TODO: Implement save draft API call
-    alert('Draft saved successfully!');
+    try {
+      // Prepare proposal data
+      const proposalData = {
+        title: formData.title,
+        problem_statement: formData.problemStatement,
+        objectives: formData.objectives,
+        methodology: formData.methodology,
+        expected_outcomes: formData.expectedOutcomes,
+        domain: formData.domain,
+        keywords: formData.keywords,
+        technologies: formData.technologies
+      };
+
+      // Save as draft
+      const response = await proposalService.saveProposal(proposalData, 'draft');
+
+      if (response.success) {
+        alert('Draft saved successfully!');
+      } else {
+        console.error('Save draft failed:', response);
+        alert(response.error || 'Failed to save draft');
+      }
+    } catch (error) {
+      console.error('Save draft error:', error);
+      console.error('Error response:', error.response?.data);
+
+      // Get detailed error message
+      let errorMessage = 'Failed to save draft. Please try again.';
+      if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      console.error('Final error message:', errorMessage);
+      alert(errorMessage);
+    }
   };
 
   const handleSubmit = async () => {
@@ -167,12 +230,50 @@ const ProposalSubmit = () => {
 
     setIsSubmitting(true);
     try {
-      // TODO: Implement submit API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      alert('Proposal submitted successfully!');
-      navigate('/student/proposal/status');
+      // Step 1: Upload PDF document
+      const uploadResponse = await proposalService.uploadDocument(
+        uploadedFile,
+        'proposal',
+        user.group_id
+      );
+
+      if (!uploadResponse.success) {
+        throw new Error('Document upload failed');
+      }
+
+      // Step 2: Submit proposal (document is already linked via group_id)
+      const proposalData = {
+        title: formData.title,
+        problem_statement: formData.problemStatement,
+        objectives: formData.objectives,
+        methodology: formData.methodology,
+        expected_outcomes: formData.expectedOutcomes,
+        domain: formData.domain
+        // Note: keywords and technologies not in database schema
+      };
+
+      const submitResponse = await proposalService.saveProposal(proposalData, 'submitted');
+
+      if (submitResponse.success) {
+        alert('Proposal submitted successfully! Plagiarism check is in progress.');
+        navigate('/student/proposal/status');
+      } else {
+        throw new Error(submitResponse.error || 'Submission failed');
+      }
     } catch (error) {
-      alert('Failed to submit proposal');
+      console.error('Submit error:', error);
+      console.error('Error response:', error.response?.data);
+
+      // Get detailed error message
+      let errorMessage = 'Failed to submit proposal. Please try again.';
+      if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      console.error('Final error message:', errorMessage);
+      alert(errorMessage);
     } finally {
       setIsSubmitting(false);
     }

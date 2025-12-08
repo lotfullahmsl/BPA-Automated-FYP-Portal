@@ -19,6 +19,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import evaluationService from '../../services/evaluationService';
 import './EvaluationsList.css';
 
 const EvaluationsList = () => {
@@ -51,13 +52,69 @@ const EvaluationsList = () => {
 
     const fetchEvaluationsData = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/evaluations/supervisor/assignments
-            setTimeout(() => {
+            setIsLoading(true);
+            const response = await evaluationService.getMyAssignments();
+
+            if (response.success) {
+                // Transform backend data to match frontend structure
+                const assignments = response.assignments || [];
+                const pending = assignments.filter(a => !a.evaluation_status.completed);
+                const completed = assignments.filter(a => a.evaluation_status.completed);
+
                 setEvaluationsData({
-                    totalAssignments: 8,
+                    totalAssignments: assignments.length,
+                    pendingEvaluations: pending.length,
+                    completedEvaluations: completed.length,
+                    evaluations: assignments.map(assignment => ({
+                        evaluation_id: assignment.evaluation_id,
+                        proposal_id: assignment.proposal.proposal_id,
+                        proposal: {
+                            proposal_id: assignment.proposal.proposal_id,
+                            title: assignment.proposal.title,
+                            domain: assignment.proposal.domain,
+                            submission_date: assignment.proposal.submission_date,
+                            abstract: assignment.proposal.problem_statement?.substring(0, 200) + '...'
+                        },
+                        group_id: assignment.proposal.group_id,
+                        students: assignment.students,
+                        assigned_date: assignment.proposal.created_at,
+                        deadline: assignment.proposal.deadline,
+                        status: assignment.evaluation_status.completed ? 'completed' : 'pending',
+                        score: assignment.evaluation_status.score,
+                        evaluated_at: assignment.evaluation_status.evaluated_at,
+                        document: assignment.document
+                    }))
+                });
+            } else {
+                // No assignments found
+                setEvaluationsData({
+                    totalAssignments: 0,
+                    pendingEvaluations: 0,
+                    completedEvaluations: 0,
+                    evaluations: []
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching evaluations:', error);
+
+            // Check if it's a 403 error (access denied)
+            if (error.response?.status === 403) {
+                const errorMsg = error.response?.data?.error || 'Access denied';
+                alert(`Access Denied: ${errorMsg}\n\nPlease login as a supervisor account.\n\nTest Supervisors:\n- ayesha.khan@bahria.edu.pk / Ayesha123\n- bilal.hassan@bahria.edu.pk / Bilal123\n- fatima.ali@bahria.edu.pk / Fatima123`);
+
+                // Show empty state instead of mock data
+                setEvaluationsData({
+                    totalAssignments: 0,
+                    pendingEvaluations: 0,
+                    completedEvaluations: 0,
+                    evaluations: []
+                });
+            } else {
+                // Fallback to mock data for other errors (development)
+                setEvaluationsData({
+                    totalAssignments: 5,
                     pendingEvaluations: 3,
-                    completedEvaluations: 5,
+                    completedEvaluations: 2,
                     evaluations: [
                         {
                             evaluation_id: 1,
@@ -179,10 +236,8 @@ const EvaluationsList = () => {
                         }
                     ]
                 });
-                setIsLoading(false);
-            }, 1000);
-        } catch (error) {
-            console.error('Error fetching evaluations data:', error);
+            }
+        } finally {
             setIsLoading(false);
         }
     };
@@ -218,8 +273,14 @@ const EvaluationsList = () => {
     };
 
     const getDaysRemaining = (deadline) => {
+        if (!deadline) return null; // No deadline set
+
         const now = new Date();
         const deadlineDate = new Date(deadline);
+
+        // Check if date is valid
+        if (isNaN(deadlineDate.getTime())) return null;
+
         const diffTime = deadlineDate - now;
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         return diffDays;
@@ -404,8 +465,8 @@ const EvaluationsList = () => {
                 <div className="evaluations-grid">
                     {filteredEvaluations.map((evaluation, index) => {
                         const daysRemaining = getDaysRemaining(evaluation.deadline);
-                        const isOverdue = daysRemaining < 0;
-                        const isUrgent = daysRemaining <= 3 && daysRemaining >= 0;
+                        const isOverdue = daysRemaining !== null && daysRemaining < 0;
+                        const isUrgent = daysRemaining !== null && daysRemaining <= 3 && daysRemaining >= 0;
 
                         return (
                             <motion.div
@@ -439,16 +500,22 @@ const EvaluationsList = () => {
                                     </div>
                                     <div className="info-row">
                                         <span className="info-label">Submitted:</span>
-                                        <span className="info-value">{formatDate(evaluation.proposal.submission_date)}</span>
-                                    </div>
-                                    <div className="info-row">
-                                        <span className="info-label">Plagiarism:</span>
-                                        <span className="info-value" style={{
-                                            color: evaluation.proposal.plagiarism_score < 20 ? '#10B981' : '#F59E0B'
-                                        }}>
-                                            {evaluation.proposal.plagiarism_score}%
+                                        <span className="info-value">
+                                            {evaluation.proposal.submission_date
+                                                ? formatDate(evaluation.proposal.submission_date)
+                                                : 'Not submitted'}
                                         </span>
                                     </div>
+                                    {evaluation.proposal.plagiarism_score !== undefined && (
+                                        <div className="info-row">
+                                            <span className="info-label">Plagiarism:</span>
+                                            <span className="info-value" style={{
+                                                color: evaluation.proposal.plagiarism_score < 20 ? '#10B981' : '#F59E0B'
+                                            }}>
+                                                {evaluation.proposal.plagiarism_score}%
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="evaluation-abstract">
@@ -456,7 +523,7 @@ const EvaluationsList = () => {
                                     <p>{evaluation.proposal.abstract}</p>
                                 </div>
 
-                                {evaluation.status === 'pending' && (
+                                {evaluation.status === 'pending' && daysRemaining !== null && (
                                     <div className={`deadline-info ${isOverdue ? 'overdue' : isUrgent ? 'urgent' : ''}`}>
                                         <Schedule />
                                         <span>
@@ -479,14 +546,14 @@ const EvaluationsList = () => {
                                     {evaluation.status === 'pending' ? (
                                         <button
                                             className="btn-evaluate"
-                                            onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}`)}
+                                            onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}?evaluation_id=${evaluation.evaluation_id}`)}
                                         >
                                             <Assignment /> Evaluate Now
                                         </button>
                                     ) : (
                                         <button
                                             className="btn-view"
-                                            onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}`)}
+                                            onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}?evaluation_id=${evaluation.evaluation_id}`)}
                                         >
                                             <Visibility /> View Evaluation
                                         </button>

@@ -8,9 +8,18 @@ export const authService = {
         if (response.success) {
             console.log('Storing token:', response.access_token);
             console.log('Storing user:', response.user);
+            console.log('Role data:', response.role_data);
+
+            // Merge user data with role_data (includes group_id for students)
+            const userData = {
+                ...response.user,
+                ...response.role_data
+            };
+
             localStorage.setItem('token', response.access_token);
-            localStorage.setItem('user', JSON.stringify(response.user));
+            localStorage.setItem('user', JSON.stringify(userData));
             console.log('Token stored:', localStorage.getItem('token'));
+            console.log('User data stored:', userData);
         }
         return response;
     },
