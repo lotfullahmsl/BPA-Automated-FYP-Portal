@@ -303,7 +303,6 @@ const Register = () => {
                       <option value="supervisor">Supervisor</option>
                       <option value="panel_member">Panel Member</option>
                       <option value="coordinator">Coordinator</option>
-                      <option value="hod">HOD</option>
                     </select>
                   </div>
 

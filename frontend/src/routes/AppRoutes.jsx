@@ -5,19 +5,21 @@
  * Author: Muhammad Hamza
  */
 
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 // Student Pages
 import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
-import DocumentsPage from '../pages/Student/DocumentsPage.jsx'; // NEW PAGE
+import DocumentsPage from '../pages/Student/DocumentsPage.jsx';
 import LogbookPage from '../pages/Student/LogbookPage.jsx';
+import PartnerMatching from '../pages/Student/PartnerMatching.jsx';
 import ProposalStatus from '../pages/Student/ProposalStatus.jsx';
 import ProposalSubmit from '../pages/Student/ProposalSubmit.jsx';
 import StudentDashboard from '../pages/Student/StudentDashboard.jsx';
 import StudentDefense from '../pages/Student/StudentDefense.jsx';
-import StudentProfile from '../pages/Student/StudentProfile.jsx'; // NEW: Profile Management Page
-import StudentProgress from '../pages/Student/StudentProgress.jsx'; // NEW: Progress Tracking Page
+import StudentProfile from '../pages/Student/StudentProfile.jsx';
+import StudentProgress from '../pages/Student/StudentProgress.jsx';
 
 // Supervisor Pages
 import Evaluation from '../pages/Supervisor/Evaluation.jsx';
@@ -64,6 +66,98 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
+// Student Route with Group and Supervisor Check
+const StudentProtectedRoute = ({ children }) => {
+  const [isChecking, setIsChecking] = useState(true);
+  const [canAccessDashboard, setCanAccessDashboard] = useState(false);
+  const token = localStorage.getItem('token');
+
+  useEffect(() => {
+    const checkAccessStatus = async () => {
+      if (!token) {
+        setIsChecking(false);
+        return;
+      }
+
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+      // Only check for students
+      if (user.role !== 'student') {
+        setCanAccessDashboard(true);
+        setIsChecking(false);
+        return;
+      }
+
+      try {
+        // Check group and supervisor status from backend
+        const response = await fetch('http://localhost:5000/api/partners/group/status', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          // Can access dashboard only if BOTH group AND supervisor exist
+          setCanAccessDashboard(data.can_access_dashboard);
+
+          // Update localStorage with fresh user data if available
+          if (data.group && data.group.group_id) {
+            const updatedUser = { ...user, group_id: data.group.group_id };
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+          }
+        } else {
+          // Fallback: check if user has group_id (old logic)
+          setCanAccessDashboard(!!user.group_id);
+        }
+      } catch (err) {
+        console.error('Error checking access status:', err);
+        // Fallback: check if user has group_id
+        setCanAccessDashboard(!!user.group_id);
+      } finally {
+        setIsChecking(false);
+      }
+    };
+
+    checkAccessStatus();
+  }, [token]);
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isChecking) {
+    return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        background: 'linear-gradient(135deg, #1E3A8A, #3B82F6)',
+        color: 'white'
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            border: '4px solid rgba(255,255,255,0.2)',
+            borderTopColor: 'white',
+            borderRadius: '50%',
+            animation: 'spin 1s linear infinite',
+            margin: '0 auto 16px'
+          }}></div>
+          <p>Checking your access...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Block dashboard access if student doesn't have both group AND supervisor
+  if (!canAccessDashboard) {
+    return <PartnerMatching />;
+  }
+
+  return children;
+};
+
 const AppRoutes = () => {
   return (
     <Routes>
@@ -75,38 +169,38 @@ const AppRoutes = () => {
       <Route
         path="/student/dashboard"
         element={
-          <ProtectedRoute>
+          <StudentProtectedRoute>
             <StudentDashboard />
-          </ProtectedRoute>
+          </StudentProtectedRoute>
         }
       />
       <Route
         path="/student/proposal/submit"
-        element={<ProtectedRoute><ProposalSubmit /></ProtectedRoute>}
+        element={<StudentProtectedRoute><ProposalSubmit /></StudentProtectedRoute>}
       />
       <Route
         path="/student/proposal/status"
-        element={<ProtectedRoute><ProposalStatus /></ProtectedRoute>}
+        element={<StudentProtectedRoute><ProposalStatus /></StudentProtectedRoute>}
       />
       <Route
         path="/student/defense"
-        element={<ProtectedRoute><StudentDefense /></ProtectedRoute>}
+        element={<StudentProtectedRoute><StudentDefense /></StudentProtectedRoute>}
       />
       <Route
         path="/student/logbook"
-        element={<ProtectedRoute><LogbookPage /></ProtectedRoute>}
+        element={<StudentProtectedRoute><LogbookPage /></StudentProtectedRoute>}
       />
       <Route
         path="/student/documents"
-        element={<ProtectedRoute><DocumentsPage /></ProtectedRoute>}
+        element={<StudentProtectedRoute><DocumentsPage /></StudentProtectedRoute>}
       />
       <Route
         path="/student/progress"
-        element={<ProtectedRoute><StudentProgress /></ProtectedRoute>}
+        element={<StudentProtectedRoute><StudentProgress /></StudentProtectedRoute>}
       />
       <Route
         path="/student/profile"
-        element={<ProtectedRoute><StudentProfile /></ProtectedRoute>}
+        element={<StudentProtectedRoute><StudentProfile /></StudentProtectedRoute>}
       />
 
       {/* Supervisor Routes */}

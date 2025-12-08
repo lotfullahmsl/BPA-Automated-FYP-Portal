@@ -75,3 +75,46 @@ def optional_jwt():
             return fn(*args, **kwargs)
         return wrapper
     return decorator
+
+
+def requires_group(fn):
+    """
+    Decorator to ensure student has a group before accessing certain features
+    
+    Usage:
+        @app.route('/api/student/dashboard')
+        @jwt_required()
+        @require_role(['student'])
+        @requires_group
+        def student_dashboard():
+            pass
+    
+    Business Rule:
+        - Students must form a group (minimum 2 members) before accessing dashboard
+        - If student has no group (group_id IS NULL), return 403 with special flag
+        - Frontend should redirect to partner matching page
+    """
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        from flask_jwt_extended import get_jwt_identity
+        from models.user import Student
+        
+        claims = get_jwt()
+        user_role = claims.get('role')
+        
+        # Only check for students
+        if user_role == 'student':
+            user_id = get_jwt_identity()
+            student = Student.query.filter_by(user_id=user_id).first()
+            
+            if not student or student.group_id is None:
+                return jsonify({
+                    'success': False,
+                    'error': 'Group required',
+                    'message': 'You must join a group before accessing this feature',
+                    'requires_group': True,
+                    'redirect_to': '/student/partner-matching'
+                }), 403
+        
+        return fn(*args, **kwargs)
+    return wrapper

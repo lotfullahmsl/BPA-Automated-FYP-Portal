@@ -29,11 +29,13 @@ const SupervisorStudents = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [studentsData, setStudentsData] = useState(null);
+  const [pendingRequests, setPendingRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [processingRequest, setProcessingRequest] = useState(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -42,6 +44,7 @@ const SupervisorStudents = () => {
     }
 
     fetchStudentsData();
+    fetchPendingRequests();
 
     const updateTime = () => {
       const now = new Date();
@@ -237,6 +240,68 @@ const SupervisorStudents = () => {
     } catch (error) {
       console.error('Error fetching students data:', error);
       setIsLoading(false);
+    }
+  };
+
+  const fetchPendingRequests = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5000/api/partners/supervisor/requests/pending', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (data.success) {
+        setPendingRequests(data.requests);
+      }
+    } catch (error) {
+      console.error('Error fetching pending requests:', error);
+    }
+  };
+
+  const handleAcceptRequest = async (requestId) => {
+    try {
+      setProcessingRequest(requestId);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/partners/supervisor/requests/accept/${requestId}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        alert('Request accepted! Group has been assigned to you.');
+        await fetchPendingRequests();
+        await fetchStudentsData();
+      } else {
+        alert(data.message || 'Failed to accept request');
+      }
+    } catch (error) {
+      alert('Error accepting request. Please try again.');
+    } finally {
+      setProcessingRequest(null);
+    }
+  };
+
+  const handleRejectRequest = async (requestId) => {
+    try {
+      setProcessingRequest(requestId);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/partners/supervisor/requests/reject/${requestId}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        alert('Request rejected.');
+        await fetchPendingRequests();
+      } else {
+        alert(data.message || 'Failed to reject request');
+      }
+    } catch (error) {
+      alert('Error rejecting request. Please try again.');
+    } finally {
+      setProcessingRequest(null);
     }
   };
 
@@ -440,6 +505,98 @@ const SupervisorStudents = () => {
             </div>
           </motion.div>
         </div>
+
+        {pendingRequests.length > 0 && (
+          <motion.div
+            className="requests-section"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <div className="requests-header">
+              <h3><Notifications /> Pending Supervision Requests ({pendingRequests.length})</h3>
+              <p>Groups requesting you as their supervisor</p>
+            </div>
+            <div className="requests-grid">
+              {pendingRequests.map((request) => (
+                <motion.div
+                  key={request.request_id}
+                  className="request-card"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <div className="request-card-header">
+                    <div className="request-icon">
+                      <Group />
+                    </div>
+                    <div className="request-info">
+                      <h4>Group {request.group.group_id}</h4>
+                      <span className="request-date">
+                        Requested {new Date(request.requested_at).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="request-students">
+                    <h5><PersonOutline /> Students ({request.group.students.length})</h5>
+                    <div className="students-list-compact">
+                      {request.group.students.map((student) => (
+                        <div key={student.student_id} className="student-compact">
+                          <div className="student-avatar-small">
+                            {student.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                          </div>
+                          <div className="student-details-compact">
+                            <span className="student-name-compact">{student.name}</span>
+                            <span className="student-reg-compact">{student.registration_number}</span>
+                            <span className="student-program-compact">{student.program} - Sem {student.semester}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {request.message && (
+                    <div className="request-message">
+                      <p>"{request.message}"</p>
+                    </div>
+                  )}
+
+                  <div className="request-actions">
+                    <button
+                      className="btn-accept"
+                      onClick={() => handleAcceptRequest(request.request_id)}
+                      disabled={processingRequest === request.request_id}
+                    >
+                      {processingRequest === request.request_id ? (
+                        <>
+                          <div className="spinner-small"></div>
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle /> Accept
+                        </>
+                      )}
+                    </button>
+                    <button
+                      className="btn-reject"
+                      onClick={() => handleRejectRequest(request.request_id)}
+                      disabled={processingRequest === request.request_id}
+                    >
+                      <Warning /> Reject
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         <div className="filter-section">
           <button className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`} onClick={() => setFilterStatus('all')}>

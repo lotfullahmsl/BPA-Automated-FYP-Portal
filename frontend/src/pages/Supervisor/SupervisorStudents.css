@@ -884,3 +884,254 @@
         justify-content: flex-end;
     }
 }
+
+
+/* Supervisor Requests Section */
+.requests-section {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-soft);
+    border-left: 4px solid var(--warning-yellow);
+}
+
+.requests-header {
+    margin-bottom: 20px;
+}
+
+.requests-header h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    color: var(--gray-dark);
+    margin-bottom: 4px;
+}
+
+.requests-header h3 svg {
+    color: var(--warning-yellow);
+}
+
+.requests-header p {
+    color: var(--gray-medium);
+    font-size: 14px;
+}
+
+.requests-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 16px;
+}
+
+.request-card {
+    background: var(--off-white);
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid var(--gray-light);
+    transition: var(--transition);
+}
+
+.request-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+}
+
+.request-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--gray-light);
+}
+
+.request-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--secondary-blue), var(--accent-blue));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--white);
+}
+
+.request-icon svg {
+    font-size: 24px;
+}
+
+.request-info h4 {
+    font-size: 16px;
+    color: var(--gray-dark);
+    margin-bottom: 4px;
+}
+
+.request-date {
+    font-size: 12px;
+    color: var(--gray-medium);
+}
+
+.request-students {
+    margin-bottom: 16px;
+}
+
+.request-students h5 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--gray-dark);
+    margin-bottom: 12px;
+}
+
+.request-students h5 svg {
+    font-size: 18px;
+    color: var(--secondary-blue);
+}
+
+.students-list-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.student-compact {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    background: var(--white);
+    border-radius: 8px;
+    border: 1px solid var(--gray-light);
+}
+
+.student-avatar-small {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.student-details-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.student-name-compact {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-dark);
+}
+
+.student-reg-compact {
+    font-size: 11px;
+    color: var(--gray-medium);
+}
+
+.student-program-compact {
+    font-size: 11px;
+    color: var(--secondary-blue);
+}
+
+.request-message {
+    background: var(--white);
+    padding: 12px;
+    border-radius: 8px;
+    border-left: 3px solid var(--secondary-blue);
+    margin-bottom: 16px;
+}
+
+.request-message p {
+    font-size: 13px;
+    color: var(--gray-medium);
+    font-style: italic;
+}
+
+.request-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-accept,
+.btn-reject {
+    flex: 1;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: var(--transition);
+}
+
+.btn-accept {
+    background: linear-gradient(135deg, var(--success-green), #34D399);
+    color: var(--white);
+}
+
+.btn-accept:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.btn-reject {
+    background: var(--white);
+    color: var(--error-red);
+    border: 1px solid var(--error-red);
+}
+
+.btn-reject:hover:not(:disabled) {
+    background: var(--error-red);
+    color: var(--white);
+}
+
+.btn-accept:disabled,
+.btn-reject:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.spinner-small {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: var(--white);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .requests-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .request-actions {
+        flex-direction: column;
+    }
+
+    .btn-accept,
+    .btn-reject {
+        width: 100%;
+    }
+}

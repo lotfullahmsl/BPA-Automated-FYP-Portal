@@ -92,7 +92,7 @@ def register():
             return jsonify({'success': False, 'error': error}), 400
         
         # Validate role
-        valid_roles = ['student', 'supervisor', 'coordinator', 'panel_member', 'admin', 'hod']
+        valid_roles = ['student', 'supervisor', 'coordinator', 'panel_member', 'admin']
         if role not in valid_roles:
             return jsonify({'success': False, 'error': f'Invalid role. Must be one of: {", ".join(valid_roles)}'}), 400
         
@@ -159,7 +159,7 @@ def register():
             
             db.session.add(new_student)
         
-        elif role in ['supervisor', 'panel_member', 'hod']:
+        elif role in ['supervisor', 'panel_member']:
             # Create faculty record
             employee_id = data.get('employee_id', '').strip()
             designation = data.get('designation', '').strip()
@@ -388,3 +388,42 @@ def change_password():
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': f'Password change failed: {str(e)}'}), 500
+
+
+
+@bp.route('/me', methods=['GET'])
+@jwt_required()
+def get_current_user():
+    """
+    Get current user info with updated group_id
+    This ensures frontend has latest user data including group status
+    
+    Returns:
+        User data with current group_id from database
+    """
+    try:
+        user_id = get_jwt_identity()
+        user = User.query.get(user_id)
+        
+        if not user:
+            return jsonify({'success': False, 'message': 'User not found'}), 404
+        
+        user_data = user.to_dict()
+        
+        # If student, include group_id from students table
+        if user.role == 'student':
+            student = Student.query.filter_by(user_id=user_id).first()
+            if student:
+                user_data['group_id'] = student.group_id
+                user_data['student_id'] = student.student_id
+                user_data['semester'] = student.semester
+                user_data['program'] = student.program
+                user_data['cgpa'] = float(student.cgpa) if student.cgpa else None
+        
+        return jsonify({
+            'success': True,
+            'user': user_data
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500

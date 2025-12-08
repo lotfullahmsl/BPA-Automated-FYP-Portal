@@ -46,11 +46,11 @@ const Login = () => {
           coordinator: '/coordinator/dashboard',
           panel_member: '/panel/dashboard',
           admin: '/coordinator/dashboard',
-          hod: '/coordinator/dashboard',
         };
 
         const userRole = response.user?.role;
         console.log('User role:', userRole);
+        console.log('User group_id:', response.user?.group_id);
 
         // Verify token is stored
         const storedToken = localStorage.getItem('token');

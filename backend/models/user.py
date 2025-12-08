@@ -26,7 +26,7 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     first_name = db.Column(db.String(100), nullable=False)
     last_name = db.Column(db.String(100), nullable=False)
-    role = db.Column(db.Enum('student', 'supervisor', 'coordinator', 'panel_member', 'admin', 'hod'), nullable=False, index=True)
+    role = db.Column(db.Enum('student', 'supervisor', 'coordinator', 'panel_member', 'admin'), nullable=False, index=True)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     last_login = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

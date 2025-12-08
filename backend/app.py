@@ -11,6 +11,8 @@ from config import config
 from models.user import db
 import os
 
+
+
 def create_app(config_name='development'):
     """
     Application factory pattern
@@ -62,6 +64,7 @@ def create_app(config_name='development'):
     from routes.progress_routes import bp as progress_bp
     from routes.meeting_routes import bp as meeting_bp
     from routes.grade_routes import bp as grade_bp
+    from routes.partner_routes import partner_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(student_bp, url_prefix='/api/students')
@@ -75,6 +78,7 @@ def create_app(config_name='development'):
     app.register_blueprint(progress_bp, url_prefix='/api/progress')
     app.register_blueprint(meeting_bp, url_prefix='/api/meetings')
     app.register_blueprint(grade_bp, url_prefix='/api/grades')
+    app.register_blueprint(partner_bp, url_prefix='/api/partners')
     
     # JWT error handlers
     @jwt.expired_token_loader
