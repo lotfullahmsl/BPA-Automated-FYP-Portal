@@ -13,6 +13,7 @@ import {
   Menu,
   Notifications,
   PersonOutline,
+  RateReview,
   Schedule,
   Settings,
   SupervisorAccount,
@@ -72,7 +73,7 @@ const SupervisorDashboard = () => {
       };
 
       // Fetch supervised groups
-      const groupsRes = await fetch('http://localhost:5000/api/supervisor/my-groups', { headers });
+      const groupsRes = await fetch('http://localhost:5000/api/supervision/my-groups', { headers });
       const groupsData = groupsRes.ok ? await groupsRes.json() : null;
 
       // Fetch evaluations
@@ -309,8 +310,11 @@ const SupervisorDashboard = () => {
           <button className="nav-item" onClick={() => navigate('/supervisor/progress')}>
             <TrendingUp /> <span>Progress Review</span>
           </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/defense-evaluations')}>
+            <RateReview /> <span>Defense Evaluations</span>
+          </button>
           <button className="nav-item" onClick={() => navigate('/supervisor/evaluate')}>
-            <Assignment /> <span>Evaluations</span>
+            <Assignment /> <span>Proposal Evaluations</span>
           </button>
           <button className="nav-item" onClick={() => navigate('/supervisor/meetings')}>
             <Event /> <span>Meetings</span>
@@ -482,24 +486,24 @@ const SupervisorDashboard = () => {
                     onClick={() => navigate(`/supervisor/progress/${group.group_id}`)}
                   >
                     <div className="group-header">
-                      <h4>{group.proposal.title}</h4>
-                      <span className="group-domain">{group.proposal.domain}</span>
+                      <h4>{group.proposal?.title || 'Untitled Project'}</h4>
+                      <span className="group-domain">{group.proposal?.domain || 'N/A'}</span>
                     </div>
                     <div className="group-students">
                       <PersonOutline />
-                      <span>{group.students.length} members: {group.students.map(s => s.name.split(' ')[0]).join(', ')}</span>
+                      <span>{group.students?.length || 0} members: {group.students?.map(s => s.name.split(' ')[0]).join(', ') || 'N/A'}</span>
                     </div>
                     <div className="group-progress">
                       <div className="progress-bar-small">
                         <div
                           className="progress-fill-small"
                           style={{
-                            width: `${group.progress.progress_percentage}%`,
-                            background: getProgressColor(group.progress.progress_percentage)
+                            width: `${group.progress?.progress_percentage || 0}%`,
+                            background: getProgressColor(group.progress?.progress_percentage || 0)
                           }}
                         />
                       </div>
-                      <span className="progress-text">{group.progress.progress_percentage}%</span>
+                      <span className="progress-text">{group.progress?.progress_percentage || 0}%</span>
                     </div>
                     <div className="group-footer">
                       <span className="last-meeting">

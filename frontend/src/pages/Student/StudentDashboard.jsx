@@ -74,7 +74,7 @@ const StudentDashboard = () => {
       // Fetch multiple data sources in parallel
       const [proposalRes, supervisorRes, milestonesRes, meetingsRes, logbookRes, defensesRes] = await Promise.all([
         fetch(`http://localhost:5000/api/proposals/group/${groupId}`, { headers }).catch(() => null),
-        fetch(`http://localhost:5000/api/supervisor/group/${groupId}`, { headers }).catch(() => null),
+        fetch(`http://localhost:5000/api/supervision/group/${groupId}`, { headers }).catch(() => null),
         fetch(`http://localhost:5000/api/milestones/group/${groupId}`, { headers }).catch(() => null),
         fetch(`http://localhost:5000/api/meetings/group/${groupId}`, { headers }).catch(() => null),
         fetch(`http://localhost:5000/api/logbook/group/${groupId}`, { headers }).catch(() => null),

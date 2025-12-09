@@ -19,10 +19,11 @@ class ProposalDefense(db.Model):
     Phase 8: Initial, Midterm, Final Defenses (during project development)
     
     Defense Types:
-    - proposal: Proposal defense (Phase 3)
-    - initial: Initial defense (Jan 2026) - 30% weight
-    - midterm: Midterm defense (Mar 2026) - 30% weight
-    - final: Final defense (May 2026) - 40% weight
+    - proposal: Proposal defense (Phase 3) - 10% weight
+    - srs: SRS document defense - 10% weight
+    - initial: Initial defense (Jan 2026) - 10% weight
+    - midterm: Midterm defense (Mar 2026) - 15% weight
+    - final: Final defense (May 2026) - 25% weight
     """
     __tablename__ = 'proposal_defenses'
     
@@ -34,6 +35,8 @@ class ProposalDefense(db.Model):
     location = db.Column(db.String(200), nullable=False)  # Room D-205
     duration_minutes = db.Column(db.Integer, default=60)
     status = db.Column(db.String(50), default='scheduled')  # scheduled, completed, cancelled, rescheduled
+    presentation_file_id = db.Column(db.Integer, db.ForeignKey('documents.document_id'))  # Uploaded presentation
+    presentation_submitted_at = db.Column(db.DateTime)  # When presentation was submitted
     result = db.Column(db.String(50))  # pass, fail, conditional_pass
     average_score = db.Column(db.Float)
     weight_percentage = db.Column(db.Float)  # For Phase 8: 30%, 30%, 40%
@@ -55,6 +58,8 @@ class ProposalDefense(db.Model):
             'location': self.location,
             'duration_minutes': self.duration_minutes,
             'status': self.status,
+            'presentation_file_id': self.presentation_file_id,
+            'presentation_submitted_at': self.presentation_submitted_at.isoformat() if self.presentation_submitted_at else None,
             'result': self.result,
             'average_score': self.average_score,
             'weight_percentage': self.weight_percentage,

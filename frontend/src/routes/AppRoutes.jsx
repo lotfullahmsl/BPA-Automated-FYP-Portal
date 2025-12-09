@@ -22,6 +22,7 @@ import StudentProfile from '../pages/Student/StudentProfile.jsx';
 import StudentProgress from '../pages/Student/StudentProgress.jsx';
 
 // Supervisor Pages
+import DefenseEvaluations from '../pages/Supervisor/DefenseEvaluations.jsx';
 import Evaluation from '../pages/Supervisor/Evaluation.jsx';
 import EvaluationsList from '../pages/Supervisor/EvaluationsList.jsx';
 import LogbookReview from '../pages/Supervisor/LogbookReview.jsx';
@@ -246,6 +247,14 @@ const AppRoutes = () => {
       <Route
         path="/supervisor/logbook-review"
         element={<ProtectedRoute><LogbookReview /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/defense-evaluations"
+        element={<ProtectedRoute><DefenseEvaluations /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/evaluate-defense/:defenseId"
+        element={<ProtectedRoute><DefenseEvaluation /></ProtectedRoute>}
       />
 
       {/* Coordinator Routes */}

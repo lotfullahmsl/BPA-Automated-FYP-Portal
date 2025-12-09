@@ -14,13 +14,16 @@ import {
   PersonOutline,
   Place,
   Settings,
-  Timeline as TimelineIcon
+  Timeline as TimelineIcon,
+  Upload
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NotificationBell from '../../components/NotificationBell';
+import defenseEvaluationService from '../../services/defenseEvaluationService';
 import defenseService from '../../services/defenseService';
+import documentService from '../../services/documentService';
 import './StudentDefense.css';
 
 const StudentDefense = () => {
@@ -31,6 +34,9 @@ const StudentDefense = () => {
   const [currentTime, setCurrentTime] = useState('');
   const [defenses, setDefenses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [selectedDefense, setSelectedDefense] = useState(null);
+  const [uploadingPresentation, setUploadingPresentation] = useState(false);
 
   // Removed mock data - will fetch from API
   const [mockDefenses] = useState([
@@ -195,6 +201,78 @@ const StudentDefense = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
+  };
+
+  const handleUploadPresentation = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      setUploadingPresentation(true);
+
+      // Get group_id from user object or defense data
+      const storedUser = localStorage.getItem('user');
+      let groupId = null;
+
+      if (storedUser) {
+        const userData = JSON.parse(storedUser);
+        groupId = userData.group_id;
+      }
+
+      // If not in user object, try to get from defense proposal
+      if (!groupId && selectedDefense?.proposal?.group_id) {
+        groupId = selectedDefense.proposal.group_id;
+      }
+
+      if (!groupId) {
+        alert('Group ID not found. Please make sure you are part of a group.');
+        return;
+      }
+
+      // Upload file as document
+      const uploadResponse = await documentService.uploadDocument(
+        file,
+        'presentation',
+        groupId
+      );
+
+      if (uploadResponse.success) {
+        // Submit presentation to defense
+        const submitResponse = await defenseEvaluationService.submitPresentation(
+          selectedDefense.defense_id,
+          uploadResponse.document.document_id
+        );
+
+        if (submitResponse.success) {
+          alert('Presentation submitted successfully!');
+          setShowUploadModal(false);
+          fetchDefenses(); // Refresh defense data
+        } else {
+          alert(submitResponse.error || 'Failed to submit presentation');
+        }
+      } else {
+        alert(uploadResponse.error || 'Failed to upload file');
+      }
+    } catch (error) {
+      console.error('Error uploading presentation:', error);
+      const errorMsg = error.response?.data?.error || 'Failed to upload presentation. Please try again.';
+      alert(errorMsg);
+    } finally {
+      setUploadingPresentation(false);
+    }
+  };
+
+  const canSubmitPresentation = (defense) => {
+    // Check if all panel members accepted
+    const allAccepted = defense.panel_members?.every(
+      pm => pm.invitation_status === 'accepted'
+    );
+    // Check if not already submitted
+    const notSubmitted = !defense.presentation_file_id;
+    // Check if defense is scheduled
+    const isScheduled = defense.status === 'scheduled';
+
+    return allAccepted && notSubmitted && isScheduled;
   };
 
   const getStatusColor = (status) => {
@@ -460,7 +538,64 @@ const StudentDefense = () => {
                 )}
               </div>
             </div>
+
+            {/* Presentation Upload Section */}
+            <div className="presentation-section">
+              {upcomingDefense.presentation_file_id ? (
+                <div className="presentation-submitted">
+                  <CheckCircle style={{ color: '#10B981', fontSize: 32 }} />
+                  <div>
+                    <h4>Presentation Submitted</h4>
+                    <p>Submitted on {new Date(upcomingDefense.presentation_submitted_at).toLocaleDateString()}</p>
+                  </div>
+                </div>
+              ) : canSubmitPresentation(upcomingDefense) ? (
+                <div className="presentation-upload">
+                  <Upload style={{ fontSize: 32, color: '#667eea' }} />
+                  <h4>Upload Presentation</h4>
+                  <p>All panel members have accepted. You can now upload your presentation.</p>
+                  <button
+                    className="btn-upload-presentation"
+                    onClick={() => {
+                      setSelectedDefense(upcomingDefense);
+                      setShowUploadModal(true);
+                    }}
+                  >
+                    <Upload /> Upload Presentation
+                  </button>
+                </div>
+              ) : (
+                <div className="presentation-pending">
+                  <p>Presentation upload will be available once all panel members accept the invitation.</p>
+                </div>
+              )}
+            </div>
           </motion.div>
+        )}
+
+        {/* Upload Modal */}
+        {showUploadModal && (
+          <div className="modal-overlay" onClick={() => !uploadingPresentation && setShowUploadModal(false)}>
+            <motion.div
+              className="modal-content"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+            >
+              <h3>Upload Defense Presentation</h3>
+              <p>Upload your presentation file (PPT, PPTX, PDF)</p>
+              <input
+                type="file"
+                accept=".ppt,.pptx,.pdf"
+                onChange={handleUploadPresentation}
+                disabled={uploadingPresentation}
+              />
+              {uploadingPresentation && <p>Uploading presentation, please wait...</p>}
+              <button onClick={() => setShowUploadModal(false)} disabled={uploadingPresentation}>
+                Cancel
+              </button>
+            </motion.div>
+          </div>
         )}
 
         {/* Defense History */}

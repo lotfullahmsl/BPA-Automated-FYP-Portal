@@ -19,6 +19,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import defenseEvaluationService from '../../services/defenseEvaluationService';
 import './EvaluationsList.css';
 
 const EvaluationsList = () => {
@@ -43,6 +44,7 @@ const EvaluationsList = () => {
             setUser(JSON.parse(storedUser));
         }
 
+        // Fetch evaluations
         fetchPendingEvaluations();
 
         const updateTime = () => {
@@ -57,65 +59,32 @@ const EvaluationsList = () => {
 
     const fetchPendingEvaluations = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/panel/evaluations/pending
-            const token = localStorage.getItem('token');
+            // Get all assigned defenses
+            const response = await defenseEvaluationService.getAssignedDefenses();
 
-            setTimeout(() => {
-                setEvaluations([
-                    {
-                        defense_id: 1,
-                        proposal_id: 1,
-                        group_id: 1,
-                        title: 'AI-Based Healthcare System',
-                        defense_type: 'proposal',
-                        defense_date: '2025-12-15',
-                        defense_time: '10:00',
-                        location: 'Room D-201',
-                        duration_minutes: 60,
-                        status: 'completed',
-                        role: 'chair',
-                        students: [
-                            { name: 'Ahmed Ali', registration: 'BCS-19-001' },
-                            { name: 'Sara Khan', registration: 'BCS-19-002' }
-                        ]
-                    },
-                    {
-                        defense_id: 2,
-                        proposal_id: 2,
-                        group_id: 2,
-                        title: 'E-Commerce Platform',
-                        defense_type: 'initial',
-                        defense_date: '2025-12-16',
-                        defense_time: '14:00',
-                        location: 'Lab A-101',
-                        duration_minutes: 60,
-                        status: 'completed',
-                        role: 'member',
-                        students: [
-                            { name: 'Bilal Hassan', registration: 'BCS-19-003' }
-                        ]
-                    },
-                    {
-                        defense_id: 3,
-                        proposal_id: 3,
-                        group_id: 3,
-                        title: 'Smart Home Automation',
-                        defense_type: 'midterm',
-                        defense_date: '2025-12-18',
-                        defense_time: '11:00',
-                        location: 'Room D-205',
-                        duration_minutes: 60,
-                        status: 'completed',
-                        role: 'member',
-                        students: [
-                            { name: 'Fatima Noor', registration: 'BCS-19-004' },
-                            { name: 'Hassan Raza', registration: 'BCS-19-005' }
-                        ]
-                    }
-                ]);
-                setIsLoading(false);
-            }, 1000);
+            if (response.success) {
+                // Filter for completed defenses
+                // Backend will handle duplicate evaluation prevention
+                const completedDefenses = response.defenses
+                    .filter(defense => defense.status === 'completed')
+                    .map(defense => ({
+                        defense_id: defense.defense_id,
+                        proposal_id: defense.proposal?.proposal_id,
+                        group_id: defense.group_id,
+                        title: defense.proposal?.title || 'Untitled Project',
+                        defense_type: defense.defense_type,
+                        defense_date: defense.defense_date,
+                        defense_time: defense.defense_time,
+                        location: defense.location,
+                        duration_minutes: defense.duration_minutes,
+                        status: defense.status,
+                        role: defense.my_role || 'member',
+                        students: defense.students || []
+                    }));
+
+                setEvaluations(completedDefenses);
+            }
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching evaluations:', error);
             setIsLoading(false);
@@ -306,7 +275,7 @@ const EvaluationsList = () => {
                             <div className="evaluation-card-actions">
                                 <button
                                     className="btn-evaluate"
-                                    onClick={() => navigate(`/panel/evaluations/${evaluation.defense_id}`)}
+                                    onClick={() => navigate(`/panel/evaluate/${evaluation.defense_id}`)}
                                 >
                                     <RateReview /> Submit Evaluation
                                 </button>

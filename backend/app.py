@@ -60,6 +60,7 @@ def create_app(config_name='development'):
     from routes.evaluation_routes import bp as evaluation_bp
     from routes.defense_routes import bp as defense_bp
     from routes.supervisor_routes import bp as supervisor_bp
+    from routes.supervisor_evaluation_routes import bp as supervisor_eval_bp
     from routes.milestone_routes import bp as milestone_bp
     from routes.progress_routes import bp as progress_bp
     from routes.meeting_routes import bp as meeting_bp
@@ -76,6 +77,7 @@ def create_app(config_name='development'):
     app.register_blueprint(evaluation_bp, url_prefix='/api/evaluations')
     app.register_blueprint(defense_bp, url_prefix='/api/defenses')
     app.register_blueprint(supervisor_bp, url_prefix='/api/supervision')
+    app.register_blueprint(supervisor_eval_bp, url_prefix='/api/supervisor-evaluations')
     app.register_blueprint(milestone_bp, url_prefix='/api/milestones')
     app.register_blueprint(progress_bp, url_prefix='/api/progress')
     app.register_blueprint(meeting_bp, url_prefix='/api/meetings')

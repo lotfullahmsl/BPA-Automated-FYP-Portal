@@ -185,6 +185,26 @@ const defenseService = {
                 error: error.response?.data?.error || 'Failed to fetch summary'
             };
         }
+    },
+
+    // Mark defense as completed (Coordinator)
+    markDefenseCompleted: async (defenseId) => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.put(
+                `${API_URL}/defenses/${defenseId}/mark-completed`,
+                {},
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                }
+            );
+            return response.data;
+        } catch (error) {
+            console.error('Mark defense completed error:', error);
+            throw error;
+        }
     }
 };
 

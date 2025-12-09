@@ -21,6 +21,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import defenseEvaluationService from '../../services/defenseEvaluationService';
 import './AssignedDefenses.css';
 
 const AssignedDefenses = () => {
@@ -37,10 +38,12 @@ const AssignedDefenses = () => {
     const [selectedDefense, setSelectedDefense] = useState(null);
 
     const defenseTypes = {
-        'proposal': { label: 'Proposal Defense', color: '#8B5CF6', weight: null },
-        'initial': { label: 'Initial Defense', color: '#3B82F6', weight: 30 },
-        'midterm': { label: 'Midterm Defense', color: '#F59E0B', weight: 30 },
-        'final': { label: 'Final Defense', color: '#10B981', weight: 40 }
+        'proposal': { label: 'Proposal Defense', color: '#8B5CF6', weight: 10 },
+        'srs': { label: 'SRS Defense', color: '#EC4899', weight: 10 },
+        'initial': { label: 'Initial Defense', color: '#3B82F6', weight: 10 },
+        'midterm': { label: 'Midterm Defense', color: '#F59E0B', weight: 15 },
+        'final': { label: 'Final Defense', color: '#10B981', weight: 25 },
+        'thesis': { label: 'Thesis Evaluation', color: '#6366F1', weight: 10 }
     };
 
     const statusColors = {
@@ -75,18 +78,31 @@ const AssignedDefenses = () => {
     const fetchDefenses = async () => {
         try {
             setIsLoading(true);
-            const response = await defenseService.getMyDefenses();
+
+            const response = await defenseEvaluationService.getAssignedDefenses();
 
             if (response.success) {
-                // Transform data to include has_evaluated flag
-                const defensesWithEvalStatus = response.defenses.map(defense => ({
-                    ...defense,
-                    title: defense.proposal?.title || 'Untitled Proposal',
-                    group_id: defense.proposal?.group_id,
-                    role: defense.my_role,
-                    panel_count: defense.proposal?.panel?.length || 0,
-                    has_evaluated: false // TODO: Check if current user has evaluated
-                }));
+                // Check evaluation status for each defense
+                const defensesWithEvalStatus = await Promise.all(
+                    response.defenses.map(async (defense) => {
+                        try {
+                            const evalResponse = await defenseEvaluationService.getMyEvaluation(
+                                defense.defense_id
+                            );
+                            return {
+                                ...defense,
+                                role: defense.my_role || 'member', // Map my_role to role for UI
+                                has_evaluated: !!evalResponse.evaluation
+                            };
+                        } catch (error) {
+                            return {
+                                ...defense,
+                                role: defense.my_role || 'member', // Map my_role to role for UI
+                                has_evaluated: false
+                            };
+                        }
+                    })
+                );
 
                 setDefenses(defensesWithEvalStatus);
             } else {
@@ -123,6 +139,27 @@ const AssignedDefenses = () => {
         }
 
         setFilteredDefenses(filtered);
+    };
+
+    const handleInvitationResponse = async (defense, response) => {
+        try {
+            // Find the panel_member_id for this defense
+            const result = await defenseEvaluationService.respondToInvitation(
+                defense.panel_member_id || defense.defense_id, // Use panel_member_id if available
+                response
+            );
+
+            if (result.success) {
+                alert(`Invitation ${response} successfully!`);
+                // Refresh defenses list
+                fetchDefenses();
+            } else {
+                alert(result.error || `Failed to ${response} invitation`);
+            }
+        } catch (error) {
+            console.error('Error responding to invitation:', error);
+            alert(`Failed to ${response} invitation. Please try again.`);
+        }
     };
 
     const handleLogout = () => {
@@ -371,29 +408,54 @@ const AssignedDefenses = () => {
                             </div>
 
                             <div className="defense-card-actions">
-                                <button
-                                    className="btn-secondary"
-                                    onClick={() => {
-                                        setSelectedDefense(defense);
-                                        setShowDetailsModal(true);
-                                    }}
-                                >
-                                    <Visibility /> View Details
-                                </button>
-                                {defense.status === 'completed' && !defense.has_evaluated && (
-                                    <button
-                                        className="btn-primary"
-                                        onClick={() => navigate(`/panel/evaluations/${defense.defense_id}`)}
-                                    >
-                                        <RateReview /> Submit Evaluation
-                                    </button>
+                                {defense.invitation_status === 'pending' && (
+                                    <>
+                                        <button
+                                            className="btn-success"
+                                            onClick={() => handleInvitationResponse(defense, 'accepted')}
+                                        >
+                                            <CheckCircle /> Accept
+                                        </button>
+                                        <button
+                                            className="btn-danger"
+                                            onClick={() => handleInvitationResponse(defense, 'declined')}
+                                        >
+                                            <Close /> Decline
+                                        </button>
+                                    </>
                                 )}
-                                {defense.has_evaluated && (
-                                    <button
-                                        className="btn-success"
-                                        disabled
-                                    >
-                                        <CheckCircle /> Evaluated
+                                {defense.invitation_status === 'accepted' && (
+                                    <>
+                                        <button
+                                            className="btn-secondary"
+                                            onClick={() => {
+                                                setSelectedDefense(defense);
+                                                setShowDetailsModal(true);
+                                            }}
+                                        >
+                                            <Visibility /> View Details
+                                        </button>
+                                        {defense.status === 'completed' && !defense.has_evaluated && (
+                                            <button
+                                                className="btn-primary"
+                                                onClick={() => navigate(`/panel/evaluations/${defense.defense_id}`)}
+                                            >
+                                                <RateReview /> Submit Evaluation
+                                            </button>
+                                        )}
+                                        {defense.has_evaluated && (
+                                            <button
+                                                className="btn-success"
+                                                disabled
+                                            >
+                                                <CheckCircle /> Evaluated
+                                            </button>
+                                        )}
+                                    </>
+                                )}
+                                {defense.invitation_status === 'declined' && (
+                                    <button className="btn-danger" disabled>
+                                        Declined
                                     </button>
                                 )}
                             </div>

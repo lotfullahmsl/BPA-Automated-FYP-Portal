@@ -15,6 +15,232 @@ from datetime import datetime, time
 bp = Blueprint('defenses', __name__)
 
 
+@bp.route('/eligible-groups/<defense_type>', methods=['GET'])
+def get_eligible_groups(defense_type):
+    """
+    Get groups eligible for a specific defense type
+    
+    User Flow: Coordinator sees which groups can schedule next defense
+    
+    Eligibility Rules:
+    - proposal: All approved proposals
+    - srs: Groups that passed proposal defense
+    - initial: Groups that passed SRS defense
+    - midterm: Groups that passed initial defense
+    - final: Groups that passed midterm defense
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['coordinator', 'admin']:
+                return jsonify({'success': False, 'error': 'Access denied. Coordinators only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        eligible_groups = []
+        
+        if defense_type == 'proposal':
+            # All approved proposals
+            proposals = Proposal.query.filter_by(status='approved').all()
+            for proposal in proposals:
+                # Check if proposal defense not yet scheduled
+                existing = ProposalDefense.query.filter_by(
+                    proposal_id=proposal.proposal_id,
+                    defense_type='proposal'
+                ).first()
+                if not existing:
+                    eligible_groups.append({
+                        'proposal_id': proposal.proposal_id,
+                        'group_id': proposal.group_id,
+                        'title': proposal.title,
+                        'domain': proposal.domain
+                    })
+        
+        elif defense_type == 'srs':
+            # Groups that completed proposal defense
+            # Query all proposal defenses with status='completed'
+            proposal_defenses = ProposalDefense.query.filter(
+                ProposalDefense.defense_type == 'proposal',
+                ProposalDefense.status == 'completed'
+            ).all()
+            
+            for defense in proposal_defenses:
+                # Check if SRS defense not yet scheduled for this proposal
+                existing = ProposalDefense.query.filter(
+                    ProposalDefense.proposal_id == defense.proposal_id,
+                    ProposalDefense.defense_type == 'srs'
+                ).first()
+                
+                if not existing and defense.proposal:
+                    eligible_groups.append({
+                        'proposal_id': defense.proposal.proposal_id,
+                        'group_id': defense.proposal.group_id,
+                        'title': defense.proposal.title,
+                        'domain': defense.proposal.domain,
+                        'proposal_defense_score': defense.average_score,
+                        'proposal_defense_result': defense.result
+                    })
+        
+        elif defense_type == 'initial':
+            # Groups that completed SRS defense AND Supervisor Evaluation #1
+            from models.supervisor_evaluation import SupervisorEvaluation
+            
+            srs_defenses = ProposalDefense.query.filter(
+                ProposalDefense.defense_type == 'srs',
+                ProposalDefense.status == 'completed'
+            ).all()
+            
+            for defense in srs_defenses:
+                # Check if initial defense not yet scheduled
+                existing = ProposalDefense.query.filter(
+                    ProposalDefense.proposal_id == defense.proposal_id,
+                    ProposalDefense.defense_type == 'initial'
+                ).first()
+                
+                if not existing and defense.proposal:
+                    # Check if Supervisor Evaluation #1 is completed
+                    eval_1 = SupervisorEvaluation.query.filter_by(
+                        group_id=defense.proposal.group_id,
+                        evaluation_number=1,
+                        status='submitted'
+                    ).first()
+                    
+                    if eval_1:
+                        eligible_groups.append({
+                            'proposal_id': defense.proposal.proposal_id,
+                            'group_id': defense.proposal.group_id,
+                            'title': defense.proposal.title,
+                            'domain': defense.proposal.domain,
+                            'srs_score': defense.average_score,
+                            'srs_result': defense.result,
+                            'supervisor_eval_1': eval_1.total_marks
+                        })
+        
+        elif defense_type == 'midterm':
+            # Groups that completed initial defense AND Supervisor Evaluation #2
+            from models.supervisor_evaluation import SupervisorEvaluation
+            
+            initial_defenses = ProposalDefense.query.filter(
+                ProposalDefense.defense_type == 'initial',
+                ProposalDefense.status == 'completed'
+            ).all()
+            
+            for defense in initial_defenses:
+                # Check if midterm defense not yet scheduled
+                existing = ProposalDefense.query.filter(
+                    ProposalDefense.proposal_id == defense.proposal_id,
+                    ProposalDefense.defense_type == 'midterm'
+                ).first()
+                
+                if not existing and defense.proposal:
+                    # Check if Supervisor Evaluation #2 is completed
+                    eval_2 = SupervisorEvaluation.query.filter_by(
+                        group_id=defense.proposal.group_id,
+                        evaluation_number=2,
+                        status='submitted'
+                    ).first()
+                    
+                    if eval_2:
+                        eligible_groups.append({
+                            'proposal_id': defense.proposal.proposal_id,
+                            'group_id': defense.proposal.group_id,
+                            'title': defense.proposal.title,
+                            'domain': defense.proposal.domain,
+                            'initial_defense_score': defense.average_score,
+                            'initial_defense_result': defense.result,
+                            'supervisor_eval_2': eval_2.total_marks
+                        })
+        
+        elif defense_type == 'final':
+            # Groups that completed midterm defense AND Supervisor Evaluation #3
+            from models.supervisor_evaluation import SupervisorEvaluation
+            
+            midterm_defenses = ProposalDefense.query.filter(
+                ProposalDefense.defense_type == 'midterm',
+                ProposalDefense.status == 'completed'
+            ).all()
+            
+            for defense in midterm_defenses:
+                # Check if final defense not yet scheduled
+                existing = ProposalDefense.query.filter_by(
+                    proposal_id=defense.proposal_id,
+                    defense_type='final'
+                ).first()
+                
+                if not existing and defense.proposal:
+                    # Check if Supervisor Evaluation #3 is completed
+                    eval_3 = SupervisorEvaluation.query.filter_by(
+                        group_id=defense.proposal.group_id,
+                        evaluation_number=3,
+                        status='submitted'
+                    ).first()
+                    
+                    if eval_3:
+                        eligible_groups.append({
+                            'proposal_id': defense.proposal.proposal_id,
+                            'group_id': defense.proposal.group_id,
+                            'title': defense.proposal.title,
+                            'domain': defense.proposal.domain,
+                            'midterm_defense_score': defense.average_score,
+                            'midterm_defense_result': defense.result,
+                            'supervisor_eval_3': eval_3.total_marks
+                        })
+        
+        elif defense_type == 'thesis':
+            # Groups that completed final defense AND Supervisor Evaluation #4
+            from models.supervisor_evaluation import SupervisorEvaluation
+            
+            final_defenses = ProposalDefense.query.filter(
+                ProposalDefense.defense_type == 'final',
+                ProposalDefense.status == 'completed'
+            ).all()
+            
+            for defense in final_defenses:
+                # Check if thesis defense not yet scheduled
+                existing = ProposalDefense.query.filter_by(
+                    proposal_id=defense.proposal_id,
+                    defense_type='thesis'
+                ).first()
+                
+                if not existing and defense.proposal:
+                    # Check if Supervisor Evaluation #4 is completed
+                    eval_4 = SupervisorEvaluation.query.filter_by(
+                        group_id=defense.proposal.group_id,
+                        evaluation_number=4,
+                        status='submitted'
+                    ).first()
+                    
+                    if eval_4:
+                        eligible_groups.append({
+                            'proposal_id': defense.proposal.proposal_id,
+                            'group_id': defense.proposal.group_id,
+                            'title': defense.proposal.title,
+                            'domain': defense.proposal.domain,
+                            'final_defense_score': defense.average_score,
+                            'final_defense_result': defense.result,
+                            'supervisor_eval_4': eval_4.total_marks
+                        })
+        
+        return jsonify({
+            'success': True,
+            'groups': eligible_groups,
+            'count': len(eligible_groups)
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @bp.route('/schedule', methods=['POST'])
 def schedule_defense():
     """
@@ -59,7 +285,7 @@ def schedule_defense():
         
         # Get defense type (default: proposal)
         defense_type = data.get('defense_type', 'proposal')
-        valid_types = ['proposal', 'initial', 'midterm', 'final']
+        valid_types = ['proposal', 'srs', 'initial', 'midterm', 'final', 'thesis']
         if defense_type not in valid_types:
             return jsonify({'success': False, 'error': f'Invalid defense_type. Must be one of: {", ".join(valid_types)}'}), 400
         
@@ -149,10 +375,12 @@ def schedule_defense():
         
         # Set weight based on defense type
         weight_map = {
-            'proposal': None,  # Not used in final grade
-            'initial': 30.0,
-            'midterm': 30.0,
-            'final': 40.0
+            'proposal': 10.0,
+            'srs': 10.0,
+            'initial': 10.0,
+            'midterm': 15.0,
+            'final': 25.0,
+            'thesis': 10.0
         }
         
         # Create defense
@@ -169,6 +397,36 @@ def schedule_defense():
         
         db.session.add(defense)
         db.session.flush()  # Get defense_id
+        
+        # For SRS and Thesis defense, automatically assign supervisor as the only evaluator
+        if defense_type in ['srs', 'thesis']:
+            from models.supervision import Supervision
+            supervision = Supervision.query.filter_by(group_id=proposal.group_id, status='active').first()
+            
+            if supervision:
+                # Create panel member record for supervisor
+                panel_member = DefensePanel(
+                    defense_id=defense.defense_id,
+                    faculty_id=supervision.supervisor_id,
+                    role='supervisor',
+                    invitation_status='accepted'  # Auto-accept for supervisor
+                )
+                db.session.add(panel_member)
+                
+                # Notify supervisor
+                from models.notification import Notification
+                supervisor_faculty = Faculty.query.get(supervision.supervisor_id)
+                if supervisor_faculty and supervisor_faculty.user:
+                    eval_type = 'SRS Document' if defense_type == 'srs' else 'Final Thesis'
+                    notification = Notification(
+                        user_id=supervisor_faculty.user_id,
+                        notification_type='thesis_evaluation' if defense_type == 'thesis' else 'srs_evaluation',
+                        title=f'{eval_type} Evaluation Required',
+                        message=f'Please evaluate the {eval_type} for your supervised group. Submission deadline: {defense_date.strftime("%B %d, %Y")}',
+                        link_url=f'/supervisor/evaluations',
+                        priority='high'
+                    )
+                    db.session.add(notification)
         
         # Create notifications for students
         from models.notification import Notification
@@ -196,6 +454,11 @@ def schedule_defense():
     
     except Exception as e:
         db.session.rollback()
+        import traceback
+        print("="*80)
+        print("ERROR IN SCHEDULE_DEFENSE:")
+        print(traceback.format_exc())
+        print("="*80)
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -235,6 +498,10 @@ def assign_defense_panel(defense_id):
         defense = ProposalDefense.query.get(defense_id)
         if not defense:
             return jsonify({'success': False, 'error': 'Defense not found'}), 404
+        
+        # SRS and Thesis defense don't need panel assignment (supervisor only)
+        if defense.defense_type in ['srs', 'thesis']:
+            return jsonify({'success': False, 'error': f'{defense.defense_type.upper()} is evaluated by supervisor only. No panel assignment needed.'}), 400
         
         # Validate panel size (3-5 members)
         if len(panel_members) < 3 or len(panel_members) > 5:
@@ -335,6 +602,7 @@ def get_my_defenses():
             defense_dict['proposal'] = defense.proposal.to_dict() if defense.proposal else None
             defense_dict['my_role'] = assignment.role
             defense_dict['invitation_status'] = assignment.invitation_status
+            defense_dict['panel_member_id'] = assignment.panel_member_id
             
             # Get students
             students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
@@ -354,6 +622,112 @@ def get_my_defenses():
         }), 200
     
     except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/panel/<int:panel_member_id>/respond', methods=['PUT'])
+def respond_to_panel_invitation(panel_member_id):
+    """
+    Panel member accepts or declines defense invitation
+    
+    User Flow: Faculty member responds to panel invitation
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['supervisor', 'panel_member']:
+                return jsonify({'success': False, 'error': 'Access denied. Faculty only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        data = request.get_json()
+        
+        if not data or 'response' not in data:
+            return jsonify({'success': False, 'error': 'Response is required'}), 400
+        
+        response_value = data['response'].lower()
+        if response_value not in ['accepted', 'declined']:
+            return jsonify({'success': False, 'error': 'Response must be "accepted" or "declined"'}), 400
+        
+        # Get faculty record
+        faculty = Faculty.query.filter_by(user_id=user_id).first()
+        if not faculty:
+            return jsonify({'success': False, 'error': 'Faculty record not found'}), 404
+        
+        # Get panel member record
+        panel_member = DefensePanel.query.get(panel_member_id)
+        if not panel_member:
+            return jsonify({'success': False, 'error': 'Panel member record not found'}), 404
+        
+        # Verify this faculty member owns this panel assignment
+        if panel_member.faculty_id != faculty.faculty_id:
+            return jsonify({'success': False, 'error': 'You can only respond to your own invitations'}), 403
+        
+        # Check if already responded
+        if panel_member.invitation_status in ['accepted', 'declined']:
+            return jsonify({'success': False, 'error': f'You have already {panel_member.invitation_status} this invitation'}), 400
+        
+        # Update invitation status
+        panel_member.invitation_status = response_value
+        panel_member.responded_at = datetime.now()
+        
+        # Get defense details for notification
+        defense = ProposalDefense.query.get(panel_member.defense_id)
+        
+        # Create notification for coordinator
+        from models.notification import Notification
+        coordinator = User.query.filter_by(user_id=defense.scheduled_by).first()
+        if coordinator:
+            notification = Notification(
+                user_id=coordinator.user_id,
+                notification_type='panel_response',
+                title=f'Panel Member {response_value.title()} Invitation',
+                message=f'{faculty.user.first_name} {faculty.user.last_name} has {response_value} the panel invitation for defense on {defense.defense_date.strftime("%B %d, %Y")}',
+                link_url=f'/coordinator/defenses',
+                priority='medium'
+            )
+            db.session.add(notification)
+        
+        # Check if all panel members have accepted
+        all_panel_members = DefensePanel.query.filter_by(defense_id=defense.defense_id).all()
+        all_accepted = all([pm.invitation_status == 'accepted' for pm in all_panel_members])
+        
+        if all_accepted and defense.status == 'scheduled':
+            # Notify students that defense is ready
+            students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
+            for student in students:
+                if student.user:
+                    notification = Notification(
+                        user_id=student.user_id,
+                        notification_type='defense_ready',
+                        title='Defense Panel Confirmed',
+                        message=f'All panel members have accepted. Your {defense.defense_type} defense is confirmed for {defense.defense_date.strftime("%B %d, %Y")} at {defense.defense_time.strftime("%I:%M %p")}',
+                        link_url=f'/student/defense',
+                        priority='high'
+                    )
+                    db.session.add(notification)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Invitation {response_value} successfully',
+            'invitation_status': response_value,
+            'all_accepted': all_accepted
+        }), 200
+    
+    except Exception as e:
+        db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -450,12 +824,37 @@ def submit_defense_evaluation(defense_id):
         
         evaluation.calculate_total()
         db.session.add(evaluation)
+        
+        # Get defense to check type
+        defense = ProposalDefense.query.get(defense_id)
+        
+        # For SRS and Thesis defense, automatically mark as completed after supervisor evaluation
+        if defense and defense.defense_type in ['srs', 'thesis']:
+            defense.status = 'completed'
+            print(f"DEBUG: Marking {defense.defense_type} defense {defense_id} as completed")
+            
+            # Notify coordinator that evaluation is complete
+            from models.notification import Notification
+            coordinator = User.query.filter_by(user_id=defense.scheduled_by).first()
+            if coordinator:
+                eval_type = 'Thesis' if defense.defense_type == 'thesis' else 'SRS'
+                notification = Notification(
+                    user_id=coordinator.user_id,
+                    notification_type='evaluation_complete',
+                    title=f'{eval_type} Evaluation Complete',
+                    message=f'Supervisor has completed {eval_type} evaluation. You can now finalize the defense.',
+                    link_url=f'/coordinator/defenses',
+                    priority='high'
+                )
+                db.session.add(notification)
+        
         db.session.commit()
         
         return jsonify({
             'success': True,
             'message': 'Evaluation submitted successfully',
-            'evaluation': evaluation.to_dict()
+            'evaluation': evaluation.to_dict(),
+            'defense_status': defense.status if defense else None
         }), 201
     
     except Exception as e:
@@ -469,6 +868,7 @@ def finalize_defense(defense_id):
     Finalize defense with result (Coordinator only)
     
     User Flow: Calculate average score and determine pass/fail
+    Also updates final_grades table with the score
     """
     try:
         # Manual token verification
@@ -518,33 +918,185 @@ def finalize_defense(defense_id):
         defense.result = result
         defense.status = 'completed'
         
-        # Create notifications for students
-        from models.notification import Notification
+        # Update final_grades table for all students in the group
+        from models.grade import FinalGrade
         students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
         
         for student in students:
+            # Get or create final_grade record
+            final_grade = FinalGrade.query.filter_by(student_id=student.student_id).first()
+            if not final_grade:
+                final_grade = FinalGrade(student_id=student.student_id)
+                db.session.add(final_grade)
+            
+            # Update the appropriate defense score based on defense_type
+            if defense.defense_type == 'proposal':
+                final_grade.proposal_defense_score = round(average_score, 2)
+            elif defense.defense_type == 'srs':
+                final_grade.srs_score = round(average_score, 2)
+            elif defense.defense_type == 'initial':
+                final_grade.initial_defense_score = round(average_score, 2)
+            elif defense.defense_type == 'midterm':
+                final_grade.midterm_defense_score = round(average_score, 2)
+            elif defense.defense_type == 'final':
+                final_grade.final_defense_score = round(average_score, 2)
+            elif defense.defense_type == 'thesis':
+                final_grade.final_thesis_score = round(average_score, 2)
+            
+            # Recalculate total if all components present
+            if final_grade.is_complete():
+                final_grade.calculate_total()
+                final_grade.assign_letter_grade()
+            
+            # Create notification for student
             if student.user:
+                notification_msg = f'Your {defense.defense_type} defense result is {result.upper()} with a score of {round(average_score, 2)}/100'
+                if result == 'pass':
+                    notification_msg += '. This score has been added to your final grade.'
+                
+                from models.notification import Notification
                 notification = Notification(
                     user_id=student.user_id,
                     notification_type='defense_result',
-                    title=f'Defense Result: {result.upper()}',
-                    message=f'Your {defense.defense_type} defense result is {result.upper()} with an average score of {round(average_score, 2)}/100',
+                    title=f'{defense.defense_type.title()} Defense Result: {result.upper()}',
+                    message=notification_msg,
                     link_url=f'/student/defense',
                     priority='high'
                 )
                 db.session.add(notification)
         
+        # SPECIAL: If SRS defense, create 4 supervisor evaluations (20% total)
+        if defense.defense_type == 'srs':
+            from models.supervisor_evaluation import SupervisorEvaluation
+            from models.supervision import Supervision
+            
+            # Get supervisor for this group
+            supervision = Supervision.query.filter_by(
+                group_id=defense.proposal.group_id,
+                status='active'
+            ).first()
+            
+            if supervision:
+                # Check if evaluations already exist
+                existing = SupervisorEvaluation.query.filter_by(
+                    group_id=defense.proposal.group_id
+                ).first()
+                
+                if not existing:
+                    # Create 4 evaluations
+                    evaluations_config = [
+                        {'number': 1, 'due_before': 'initial_defense', 'title': 'Before Initial Defense'},
+                        {'number': 2, 'due_before': 'midterm_defense', 'title': 'Before Midterm Defense'},
+                        {'number': 3, 'due_before': 'final_defense', 'title': 'Before Final Defense'},
+                        {'number': 4, 'due_before': 'thesis', 'title': 'Before Thesis Submission'}
+                    ]
+                    
+                    for config in evaluations_config:
+                        eval = SupervisorEvaluation(
+                            group_id=defense.proposal.group_id,
+                            supervisor_id=supervision.supervisor_id,
+                            evaluation_number=config['number'],
+                            due_before=config['due_before'],
+                            status='pending'
+                        )
+                        db.session.add(eval)
+                    
+                    # Notify supervisor
+                    supervisor_faculty = Faculty.query.get(supervision.supervisor_id)
+                    if supervisor_faculty and supervisor_faculty.user:
+                        notification = Notification(
+                            user_id=supervisor_faculty.user_id,
+                            notification_type='evaluation_assigned',
+                            title='Supervisor Evaluations Created',
+                            message=f'4 continuous evaluations (5 marks each) have been assigned for your supervised group. Please complete Evaluation #1 before Initial Defense.',
+                            link_url=f'/supervisor/evaluations',
+                            priority='high'
+                        )
+                        db.session.add(notification)
+        
         db.session.commit()
         
         return jsonify({
             'success': True,
-            'message': 'Defense finalized successfully',
+            'message': 'Defense finalized successfully and scores updated in final grades',
             'result': result,
-            'average_score': round(average_score, 2)
+            'average_score': round(average_score, 2),
+            'defense_type': defense.defense_type
         }), 200
     
     except Exception as e:
         db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/<int:defense_id>', methods=['GET'])
+def get_defense_details(defense_id):
+    """
+    Get defense details by defense ID
+    
+    User Flow: Panel member views defense details for evaluation
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        defense = ProposalDefense.query.get(defense_id)
+        
+        if not defense:
+            return jsonify({'success': False, 'error': 'Defense not found'}), 404
+        
+        defense_dict = defense.to_dict()
+        
+        # Add proposal details
+        if defense.proposal:
+            defense_dict['title'] = defense.proposal.title
+            defense_dict['proposal_id'] = defense.proposal.proposal_id
+            
+            # Get students
+            students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
+            defense_dict['students'] = [
+                {
+                    'student_id': s.student_id,
+                    'name': f"{s.user.first_name} {s.user.last_name}",
+                    'registration': s.registration_number
+                } for s in students if s.user
+            ]
+        
+        # Get panel members
+        panel_members = DefensePanel.query.filter_by(defense_id=defense.defense_id).all()
+        defense_dict['panel'] = []
+        
+        for member in panel_members:
+            faculty = Faculty.query.get(member.faculty_id)
+            if faculty and faculty.user:
+                defense_dict['panel'].append({
+                    'panel_member_id': member.panel_member_id,
+                    'faculty_id': faculty.faculty_id,
+                    'name': f"{faculty.user.first_name} {faculty.user.last_name}",
+                    'role': member.role,
+                    'invitation_status': member.invitation_status
+                })
+        
+        # Get evaluations
+        evaluations = DefenseEvaluation.query.filter_by(defense_id=defense.defense_id).all()
+        defense_dict['evaluations'] = [e.to_dict() for e in evaluations]
+        
+        return jsonify({
+            'success': True,
+            'defense': defense_dict
+        }), 200
+    
+    except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -611,9 +1163,23 @@ def get_group_defenses(group_id):
         for defense in defenses:
             defense_dict = defense.to_dict()
             
-            # Get panel members
+            # Get panel members with details
             panel_members = DefensePanel.query.filter_by(defense_id=defense.defense_id).all()
             defense_dict['panel_count'] = len(panel_members)
+            defense_dict['panel_members'] = []
+            
+            for member in panel_members:
+                faculty = Faculty.query.get(member.faculty_id)
+                if faculty and faculty.user:
+                    defense_dict['panel_members'].append({
+                        'panel_member_id': member.panel_member_id,
+                        'faculty_id': faculty.faculty_id,
+                        'faculty_name': f"{faculty.user.first_name} {faculty.user.last_name}",
+                        'role': member.role,
+                        'invitation_status': member.invitation_status,
+                        'invited_at': member.invited_at.isoformat() if member.invited_at else None,
+                        'responded_at': member.responded_at.isoformat() if member.responded_at else None
+                    })
             
             # Get evaluations
             evaluations = DefenseEvaluation.query.filter_by(defense_id=defense.defense_id).all()
@@ -626,6 +1192,42 @@ def get_group_defenses(group_id):
             'success': True,
             'defenses': defense_list,
             'count': len(defenses)
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/<int:defense_id>/evaluations', methods=['GET'])
+def get_defense_evaluations(defense_id):
+    """
+    Get all evaluations for a defense
+    
+    User Flow: View submitted evaluations
+    """
+    try:
+        defense = ProposalDefense.query.get(defense_id)
+        if not defense:
+            return jsonify({'success': False, 'error': 'Defense not found'}), 404
+        
+        # Get all evaluations
+        evaluations = DefenseEvaluation.query.filter_by(defense_id=defense_id).all()
+        
+        evaluation_list = []
+        for evaluation in evaluations:
+            eval_dict = evaluation.to_dict()
+            
+            # Add evaluator info
+            faculty = Faculty.query.get(evaluation.evaluator_id)
+            if faculty and faculty.user:
+                eval_dict['evaluator_name'] = f"{faculty.user.first_name} {faculty.user.last_name}"
+            
+            evaluation_list.append(eval_dict)
+        
+        return jsonify({
+            'success': True,
+            'evaluations': evaluation_list,
+            'count': len(evaluations)
         }), 200
     
     except Exception as e:
@@ -700,4 +1302,206 @@ def get_defense_summary(group_id):
         }), 200
     
     except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+
+@bp.route('/<int:defense_id>/submit-presentation', methods=['POST'])
+def submit_presentation(defense_id):
+    """
+    Student submits presentation file for defense
+    
+    User Flow: After all panel members accept, students upload presentation
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role != 'student':
+                return jsonify({'success': False, 'error': 'Access denied. Students only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get defense
+        defense = ProposalDefense.query.get(defense_id)
+        if not defense:
+            return jsonify({'success': False, 'error': 'Defense not found'}), 404
+        
+        # Verify student is part of this group
+        student = Student.query.filter_by(user_id=user_id).first()
+        if not student:
+            return jsonify({'success': False, 'error': 'Student record not found'}), 404
+        
+        if defense.proposal.group_id != student.group_id:
+            return jsonify({'success': False, 'error': 'You are not part of this defense group'}), 403
+        
+        # Check if all panel members have accepted
+        panel_members = DefensePanel.query.filter_by(defense_id=defense_id).all()
+        all_accepted = all([pm.invitation_status == 'accepted' for pm in panel_members])
+        
+        if not all_accepted:
+            return jsonify({'success': False, 'error': 'Cannot submit presentation until all panel members accept'}), 400
+        
+        # Check if presentation already submitted
+        if defense.presentation_file_id:
+            return jsonify({'success': False, 'error': 'Presentation already submitted'}), 400
+        
+        # Get document_id from request
+        data = request.get_json()
+        if not data or 'document_id' not in data:
+            return jsonify({'success': False, 'error': 'document_id is required'}), 400
+        
+        # Verify document exists and belongs to this group
+        from models.document import Document
+        document = Document.query.get(data['document_id'])
+        if not document:
+            return jsonify({'success': False, 'error': 'Document not found'}), 404
+        
+        if document.group_id != student.group_id:
+            return jsonify({'success': False, 'error': 'Document does not belong to your group'}), 403
+        
+        if document.document_type != 'presentation':
+            return jsonify({'success': False, 'error': 'Document must be of type "presentation"'}), 400
+        
+        # Update defense with presentation
+        defense.presentation_file_id = data['document_id']
+        defense.presentation_submitted_at = datetime.now()
+        
+        # Notify coordinator
+        from models.notification import Notification
+        coordinator = User.query.filter_by(user_id=defense.scheduled_by).first()
+        if coordinator:
+            notification = Notification(
+                user_id=coordinator.user_id,
+                notification_type='presentation_submitted',
+                title='Defense Presentation Submitted',
+                message=f'Group has submitted their presentation for {defense.defense_type} defense on {defense.defense_date.strftime("%B %d, %Y")}',
+                link_url=f'/coordinator/defenses',
+                priority='high'
+            )
+            db.session.add(notification)
+        
+        # Notify panel members
+        for panel_member in panel_members:
+            if panel_member.faculty.user:
+                notification = Notification(
+                    user_id=panel_member.faculty.user_id,
+                    notification_type='presentation_submitted',
+                    title='Defense Presentation Submitted',
+                    message=f'Students have submitted their presentation for {defense.defense_type} defense on {defense.defense_date.strftime("%B %d, %Y")}',
+                    link_url=f'/panel/defenses',
+                    priority='medium'
+                )
+                db.session.add(notification)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Presentation submitted successfully',
+            'defense': defense.to_dict()
+        }), 200
+    
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/<int:defense_id>/mark-completed', methods=['PUT'])
+def mark_defense_completed(defense_id):
+    """
+    Coordinator marks defense as completed
+    
+    User Flow: After presentation is submitted and defense takes place, 
+    coordinator marks it as completed to enable evaluations
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['coordinator', 'admin']:
+                return jsonify({'success': False, 'error': 'Access denied. Coordinators only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get defense
+        defense = ProposalDefense.query.get(defense_id)
+        if not defense:
+            return jsonify({'success': False, 'error': 'Defense not found'}), 404
+        
+        # Check if defense is scheduled
+        if defense.status != 'scheduled':
+            return jsonify({'success': False, 'error': f'Defense is already {defense.status}'}), 400
+        
+        # Check if presentation submitted
+        if not defense.presentation_file_id:
+            return jsonify({'success': False, 'error': 'Presentation must be submitted before marking as completed'}), 400
+        
+        # Check if all panel members accepted
+        panel_members = DefensePanel.query.filter_by(defense_id=defense_id).all()
+        all_accepted = all([pm.invitation_status == 'accepted' for pm in panel_members])
+        
+        if not all_accepted:
+            return jsonify({'success': False, 'error': 'All panel members must accept before marking as completed'}), 400
+        
+        # Mark as completed
+        defense.status = 'completed'
+        defense.updated_at = datetime.now()
+        
+        # Notify panel members to submit evaluations
+        from models.notification import Notification
+        for panel_member in panel_members:
+            if panel_member.faculty.user:
+                notification = Notification(
+                    user_id=panel_member.faculty.user_id,
+                    notification_type='evaluation_required',
+                    title='Defense Evaluation Required',
+                    message=f'Please submit your evaluation for {defense.defense_type} defense that took place on {defense.defense_date.strftime("%B %d, %Y")}',
+                    link_url=f'/panel/evaluate/{defense_id}',
+                    priority='high'
+                )
+                db.session.add(notification)
+        
+        # Notify students
+        students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
+        for student in students:
+            if student.user:
+                notification = Notification(
+                    user_id=student.user_id,
+                    notification_type='defense_completed',
+                    title='Defense Completed',
+                    message=f'Your {defense.defense_type} defense has been completed. Results will be available once all evaluations are submitted.',
+                    link_url=f'/student/defense',
+                    priority='medium'
+                )
+                db.session.add(notification)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Defense marked as completed successfully',
+            'defense': defense.to_dict()
+        }), 200
+    
+    except Exception as e:
+        db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500

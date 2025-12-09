@@ -81,7 +81,10 @@ const PanelDashboard = () => {
             const defensesData = defensesRes.ok ? await defensesRes.json() : null;
 
             const evaluations = evaluationsData?.assignments || [];
-            const defenses = defensesData?.defenses || [];
+            const defenses = (defensesData?.defenses || []).map(d => ({
+                ...d,
+                role: d.my_role || 'member' // Map my_role to role for UI
+            }));
 
             // Calculate statistics
             const completedEvaluations = evaluations.filter(e => e.evaluation_status?.completed).length;

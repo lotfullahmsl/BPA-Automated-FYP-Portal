@@ -20,6 +20,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import defenseEvaluationService from '../../services/defenseEvaluationService';
 import './DefenseEvaluation.css';
 
 const DefenseEvaluation = () => {
@@ -53,9 +54,11 @@ const DefenseEvaluation = () => {
 
     const defenseTypes = {
         'proposal': { label: 'Proposal Defense', color: '#8B5CF6' },
+        'srs': { label: 'SRS Defense', color: '#EC4899' },
         'initial': { label: 'Initial Defense', color: '#3B82F6' },
         'midterm': { label: 'Midterm Defense', color: '#F59E0B' },
-        'final': { label: 'Final Defense', color: '#10B981' }
+        'final': { label: 'Final Defense', color: '#10B981' },
+        'thesis': { label: 'Thesis Evaluation', color: '#6366F1' }
     };
 
     useEffect(() => {
@@ -78,32 +81,41 @@ const DefenseEvaluation = () => {
 
     const fetchDefenseDetails = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/panel/defenses/:id
-            const token = localStorage.getItem('token');
+            setIsLoading(true);
+            const storedUser = JSON.parse(localStorage.getItem('user'));
 
-            setTimeout(() => {
-                setDefense({
-                    defense_id: parseInt(defenseId),
-                    proposal_id: 1,
-                    group_id: 1,
-                    title: 'AI-Based Healthcare System',
-                    defense_type: 'proposal',
-                    defense_date: '2025-12-15',
-                    defense_time: '10:00',
-                    location: 'Room D-201',
-                    duration_minutes: 60,
-                    status: 'completed',
-                    students: [
-                        { name: 'Ahmed Ali', registration: 'BCS-19-001' },
-                        { name: 'Sara Khan', registration: 'BCS-19-002' }
-                    ],
-                    role: 'member'
-                });
-                setIsLoading(false);
-            }, 1000);
+            if (!storedUser || !storedUser.faculty_id) {
+                alert('User information not found');
+                navigate('/panel/defenses');
+                return;
+            }
+
+            // Check if already evaluated
+            const evalCheck = await defenseEvaluationService.getMyEvaluation(
+                parseInt(defenseId)
+            );
+
+            if (evalCheck.evaluation) {
+                alert('You have already evaluated this defense');
+                navigate('/panel/defenses');
+                return;
+            }
+
+            // Fetch defense details
+            const response = await defenseEvaluationService.getDefenseDetails(parseInt(defenseId));
+
+            if (response.success) {
+                setDefense(response.defense);
+            } else {
+                alert(response.error || 'Failed to load defense details');
+                navigate('/panel/defenses');
+            }
+
+            setIsLoading(false);
         } catch (error) {
-            console.error('Error fetching defense details:', error);
+            console.error('Error fetching defense:', error);
+            alert('Failed to load defense details');
+            navigate('/panel/defenses');
             setIsLoading(false);
         }
     };
@@ -140,42 +152,35 @@ const DefenseEvaluation = () => {
             }
         }
 
+        // Validate comments
+        if (!formData.comments || formData.comments.trim().length < 50) {
+            alert('Comments must be at least 50 characters');
+            return;
+        }
+
         setIsSubmitting(true);
 
         try {
-            const token = localStorage.getItem('token');
-            const totalScore = calculateTotal();
-
             const evaluationData = {
-                defense_id: parseInt(defenseId),
                 presentation_quality: parseInt(formData.presentation_quality),
                 problem_understanding: parseInt(formData.problem_understanding),
                 solution_approach: parseInt(formData.solution_approach),
                 technical_knowledge: parseInt(formData.technical_knowledge),
                 qa_performance: parseInt(formData.qa_performance),
-                total_score: totalScore,
-                comments: formData.comments,
+                comments: formData.comments.trim(),
                 recommendation: formData.recommendation
             };
 
-            // TODO: Replace with actual API call
-            // POST /api/defenses/:id/evaluate
-            const response = await fetch(`http://localhost:5000/api/defenses/${defenseId}/evaluate`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(evaluationData)
-            });
+            const response = await defenseEvaluationService.submitEvaluation(
+                parseInt(defenseId),
+                evaluationData
+            );
 
-            const data = await response.json();
-
-            if (data.success) {
+            if (response.success) {
                 alert('Evaluation submitted successfully!');
                 navigate('/panel/defenses');
             } else {
-                alert(data.error || 'Failed to submit evaluation');
+                alert(response.error || 'Failed to submit evaluation');
             }
         } catch (error) {
             console.error('Error submitting evaluation:', error);
@@ -331,7 +336,7 @@ const DefenseEvaluation = () => {
                                 className="defense-type-badge"
                                 style={{ background: getDefenseTypeColor(defense.defense_type) }}
                             >
-                                {defenseTypes[defense.defense_type]?.label}
+                                {defenseTypes[defense.defense_type]?.label || defense.defense_type?.toUpperCase()}
                             </span>
                         </div>
                     </div>

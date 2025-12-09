@@ -14,6 +14,7 @@ import {
   Menu,
   Notifications,
   PersonOutline,
+  RateReview,
   Schedule,
   Settings,
   SupervisorAccount,
@@ -502,8 +503,11 @@ const SupervisorStudents = () => {
           <button className="nav-item" onClick={() => navigate('/supervisor/progress')}>
             <TrendingUp /> <span>Progress Review</span>
           </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/defense-evaluations')}>
+            <RateReview /> <span>Defense Evaluations</span>
+          </button>
           <button className="nav-item" onClick={() => navigate('/supervisor/evaluate')}>
-            <Assignment /> <span>Evaluations</span>
+            <Assignment /> <span>Proposal Evaluations</span>
           </button>
           <button className="nav-item" onClick={() => navigate('/supervisor/meetings')}>
             <Event /> <span>Meetings</span>

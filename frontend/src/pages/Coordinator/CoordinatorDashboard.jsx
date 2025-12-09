@@ -67,11 +67,11 @@ const CoordinatorDashboard = () => {
             const proposalsData = proposalsRes.ok ? await proposalsRes.json() : null;
 
             // Fetch available faculty
-            const facultyRes = await fetch('http://localhost:5000/api/supervisor/available-faculty', { headers });
+            const facultyRes = await fetch('http://localhost:5000/api/supervision/available-faculty', { headers });
             const facultyData = facultyRes.ok ? await facultyRes.json() : null;
 
             // Fetch unassigned groups
-            const unassignedRes = await fetch('http://localhost:5000/api/supervisor/unassigned-groups', { headers });
+            const unassignedRes = await fetch('http://localhost:5000/api/supervision/unassigned-groups', { headers });
             const unassignedData = unassignedRes.ok ? await unassignedRes.json() : null;
 
             const proposals = proposalsData?.proposals || [];

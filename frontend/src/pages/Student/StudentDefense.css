@@ -662,3 +662,321 @@
         justify-content: space-between;
     }
 }
+
+
+/* Presentation Upload Section */
+.presentation-section {
+    margin-top: 36px;
+    padding: 32px;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.08));
+    border-radius: 16px;
+    border: 2px solid rgba(102, 126, 234, 0.2);
+}
+
+.presentation-submitted {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(52, 211, 153, 0.15));
+    border-radius: 14px;
+    border: 2px solid #10B981;
+}
+
+.presentation-submitted svg {
+    flex-shrink: 0;
+}
+
+.presentation-submitted h4 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #10B981;
+    margin: 0 0 6px 0;
+}
+
+.presentation-submitted p {
+    font-size: 14px;
+    color: var(--gray-medium);
+    margin: 0;
+}
+
+.presentation-upload {
+    text-align: center;
+    padding: 40px 24px;
+}
+
+.presentation-upload svg {
+    margin-bottom: 16px;
+}
+
+.presentation-upload h4 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gray-dark);
+    margin: 0 0 12px 0;
+}
+
+.presentation-upload p {
+    font-size: 15px;
+    color: var(--gray-medium);
+    margin: 0 0 24px 0;
+    line-height: 1.6;
+}
+
+.btn-upload-presentation {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 32px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+}
+
+.btn-upload-presentation:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+}
+
+.btn-upload-presentation:active {
+    transform: translateY(0);
+}
+
+.presentation-pending {
+    text-align: center;
+    padding: 32px 24px;
+    background: rgba(251, 191, 36, 0.1);
+    border-radius: 12px;
+    border: 2px dashed #F59E0B;
+}
+
+.presentation-pending p {
+    font-size: 15px;
+    color: #D97706;
+    margin: 0;
+    font-weight: 500;
+}
+
+/* Upload Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(30, 58, 138, 0.75);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 20px;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.modal-content {
+    background: white;
+    border-radius: 24px;
+    padding: 48px;
+    max-width: 560px;
+    width: 100%;
+    box-shadow: 0 24px 80px rgba(30, 58, 138, 0.4);
+    position: relative;
+    border: 3px solid transparent;
+    background-image: linear-gradient(white, white),
+        linear-gradient(135deg, #3B82F6, #60A5FA);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(30px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-content::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #1E3A8A, #3B82F6, #60A5FA);
+    border-radius: 24px 24px 0 0;
+}
+
+.modal-content h3 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #1E3A8A, #3B82F6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 16px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    letter-spacing: -0.5px;
+}
+
+.modal-content h3::before {
+    content: '📤';
+    font-size: 32px;
+    filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.3));
+}
+
+.modal-content>p {
+    font-size: 16px;
+    color: #64748B;
+    margin: 0 0 32px 0;
+    line-height: 1.7;
+    font-weight: 500;
+}
+
+.modal-content input[type="file"] {
+    width: 100%;
+    padding: 24px;
+    border: 3px dashed #3B82F6;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), rgba(96, 165, 250, 0.08));
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    color: #1E3A8A;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.modal-content input[type="file"]::file-selector-button {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #3B82F6, #60A5FA);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 16px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.modal-content input[type="file"]::file-selector-button:hover {
+    background: linear-gradient(135deg, #1E3A8A, #3B82F6);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+}
+
+.modal-content input[type="file"]:hover:not(:disabled) {
+    border-color: #1E3A8A;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(96, 165, 250, 0.12));
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
+}
+
+.modal-content input[type="file"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: #CBD5E1;
+}
+
+.modal-content input[type="file"]:disabled::file-selector-button {
+    cursor: not-allowed;
+}
+
+.modal-content button {
+    width: 100%;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, #64748B, #475569);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 24px;
+    box-shadow: 0 4px 16px rgba(100, 116, 139, 0.3);
+    letter-spacing: 0.3px;
+}
+
+.modal-content button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #475569, #334155);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(100, 116, 139, 0.4);
+}
+
+.modal-content button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.modal-content button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Loading State */
+.modal-content p:last-of-type {
+    text-align: center;
+    color: #3B82F6;
+    font-weight: 600;
+    margin-top: 20px;
+    font-size: 15px;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* File Upload Helper Text */
+.modal-content input[type="file"]::after {
+    content: 'Supported formats: PPT, PPTX, PDF';
+    display: block;
+    font-size: 13px;
+    color: #94A3B8;
+    margin-top: 12px;
+    font-weight: 500;
+}
+
+/* Responsive Modal */
+@media (max-width: 768px) {
+    .modal-content {
+        padding: 32px 24px;
+        max-width: 90%;
+    }
+
+    .modal-content h3 {
+        font-size: 20px;
+    }
+}

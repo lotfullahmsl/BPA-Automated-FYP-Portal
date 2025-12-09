@@ -3,6 +3,7 @@ import {
     Assignment,
     Book,
     CheckCircle,
+    Close,
     Dashboard,
     Event,
     Folder,
@@ -22,17 +23,30 @@ import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
 import NotificationBell from '../../components/NotificationBell';
 import evaluationService from '../../services/evaluationService';
+import supervisorEvaluationService from '../../services/supervisorEvaluationService';
 import './EvaluationsList.css';
 
 const EvaluationsList = () => {
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [evaluationsData, setEvaluationsData] = useState(null);
+    const [supervisorEvaluations, setSupervisorEvaluations] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [showAccountDropdown, setShowAccountDropdown] = useState(false);
     const [currentTime, setCurrentTime] = useState('');
     const [filterStatus, setFilterStatus] = useState('all'); // all, pending, completed
+    const [activeTab, setActiveTab] = useState('proposals'); // proposals, continuous
+    const [showEvalModal, setShowEvalModal] = useState(false);
+    const [selectedEvaluation, setSelectedEvaluation] = useState(null);
+    const [evalFormData, setEvalFormData] = useState({
+        progress_quality: 0,
+        documentation: 0,
+        communication: 0,
+        technical_skills: 0,
+        commitment: 0,
+        comments: ''
+    });
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -41,6 +55,7 @@ const EvaluationsList = () => {
         }
 
         fetchEvaluationsData();
+        fetchSupervisorEvaluations();
 
         const updateTime = () => {
             const now = new Date();
@@ -51,6 +66,21 @@ const EvaluationsList = () => {
 
         return () => clearInterval(interval);
     }, []);
+
+    const fetchSupervisorEvaluations = async () => {
+        try {
+            const response = await supervisorEvaluationService.getMyEvaluations();
+
+            if (response.success) {
+                setSupervisorEvaluations(response);
+            } else {
+                setSupervisorEvaluations({ groups: [], total_groups: 0 });
+            }
+        } catch (error) {
+            console.error('Error fetching supervisor evaluations:', error);
+            setSupervisorEvaluations({ groups: [], total_groups: 0 });
+        }
+    };
 
     const fetchEvaluationsData = async () => {
         try {
@@ -407,167 +437,482 @@ const EvaluationsList = () => {
 
             <main className="evaluations-main">
                 <div className="page-header">
-                    <h2>Proposal Evaluations</h2>
-                    <p>Review and evaluate student proposals</p>
+                    <h2>Evaluations</h2>
+                    <p>Review and evaluate student work</p>
                 </div>
 
-                {/* Stats Cards */}
-                <div className="stats-grid">
-                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F6, #60A5FA)' }}>
-                            <Assignment />
-                        </div>
-                        <div className="stat-content">
-                            <h3>Total Assignments</h3>
-                            <p className="stat-value">{evaluationsData?.totalAssignments}</p>
-                        </div>
-                    </motion.div>
-
-                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B, #FBBF24)' }}>
-                            <Schedule />
-                        </div>
-                        <div className="stat-content">
-                            <h3>Pending Evaluations</h3>
-                            <p className="stat-value">{evaluationsData?.pendingEvaluations}</p>
-                        </div>
-                    </motion.div>
-
-                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-                        <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
-                            <CheckCircle />
-                        </div>
-                        <div className="stat-content">
-                            <h3>Completed</h3>
-                            <p className="stat-value">{evaluationsData?.completedEvaluations}</p>
-                        </div>
-                    </motion.div>
-                </div>
-
-                {/* Filter Buttons */}
-                <div className="filter-section">
+                {/* Tabs */}
+                <div className="evaluation-tabs">
                     <button
-                        className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
-                        onClick={() => setFilterStatus('all')}
+                        className={`tab-btn ${activeTab === 'proposals' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('proposals')}
                     >
-                        All ({evaluationsData?.evaluations.length})
+                        <Assignment /> Proposal Evaluations
                     </button>
                     <button
-                        className={`filter-btn ${filterStatus === 'pending' ? 'active' : ''}`}
-                        onClick={() => setFilterStatus('pending')}
+                        className={`tab-btn ${activeTab === 'continuous' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('continuous')}
                     >
-                        Pending ({evaluationsData?.evaluations.filter(e => e.status === 'pending').length})
-                    </button>
-                    <button
-                        className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
-                        onClick={() => setFilterStatus('completed')}
-                    >
-                        Completed ({evaluationsData?.evaluations.filter(e => e.status === 'completed').length})
+                        <TrendingUp /> Continuous Evaluations (20%)
+                        {supervisorEvaluations && supervisorEvaluations.groups.some(g => g.pending > 0) && (
+                            <span className="tab-badge">{supervisorEvaluations.groups.reduce((sum, g) => sum + g.pending, 0)}</span>
+                        )}
                     </button>
                 </div>
 
-                {/* Evaluations Grid */}
-                <div className="evaluations-grid">
-                    {filteredEvaluations.map((evaluation, index) => {
-                        const daysRemaining = getDaysRemaining(evaluation.deadline);
-                        const isOverdue = daysRemaining !== null && daysRemaining < 0;
-                        const isUrgent = daysRemaining !== null && daysRemaining <= 3 && daysRemaining >= 0;
-
-                        return (
-                            <motion.div
-                                key={evaluation.evaluation_id}
-                                className="evaluation-card"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.4 + index * 0.1 }}
-                            >
-                                <div className="evaluation-card-header">
-                                    <div className="evaluation-title-section">
-                                        <h3>{evaluation.proposal.title}</h3>
-                                        <span className="evaluation-domain">{evaluation.proposal.domain}</span>
-                                    </div>
-                                    <span
-                                        className="status-badge"
-                                        style={{ background: getStatusColor(evaluation.status) }}
-                                    >
-                                        {getStatusLabel(evaluation.status)}
-                                    </span>
+                {/* Proposal Evaluations Tab */}
+                {activeTab === 'proposals' && (
+                    <>
+                        {/* Stats Cards */}
+                        <div className="stats-grid">
+                            <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+                                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F6, #60A5FA)' }}>
+                                    <Assignment />
                                 </div>
-
-                                <div className="evaluation-info">
-                                    <div className="info-row">
-                                        <span className="info-label">Group:</span>
-                                        <span className="info-value">{evaluation.group_name}</span>
-                                    </div>
-                                    <div className="info-row">
-                                        <span className="info-label">Students:</span>
-                                        <span className="info-value">{evaluation.students.map(s => s.name).join(', ')}</span>
-                                    </div>
-                                    <div className="info-row">
-                                        <span className="info-label">Submitted:</span>
-                                        <span className="info-value">
-                                            {evaluation.proposal.submission_date
-                                                ? formatDate(evaluation.proposal.submission_date)
-                                                : 'Not submitted'}
-                                        </span>
-                                    </div>
-                                    {evaluation.proposal.plagiarism_score !== undefined && (
-                                        <div className="info-row">
-                                            <span className="info-label">Plagiarism:</span>
-                                            <span className="info-value" style={{
-                                                color: evaluation.proposal.plagiarism_score < 20 ? '#10B981' : '#F59E0B'
-                                            }}>
-                                                {evaluation.proposal.plagiarism_score}%
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="evaluation-abstract">
-                                    <h4>Abstract</h4>
-                                    <p>{evaluation.proposal.abstract}</p>
-                                </div>
-
-                                {evaluation.status === 'pending' && daysRemaining !== null && (
-                                    <div className={`deadline-info ${isOverdue ? 'overdue' : isUrgent ? 'urgent' : ''}`}>
-                                        <Schedule />
-                                        <span>
-                                            {isOverdue
-                                                ? `Overdue by ${Math.abs(daysRemaining)} days`
-                                                : `${daysRemaining} days remaining`}
-                                        </span>
-                                    </div>
-                                )}
-
-                                {evaluation.status === 'completed' && (
-                                    <div className="completed-info">
-                                        <CheckCircle />
-                                        <span>Evaluated on {formatDate(evaluation.evaluated_at)}</span>
-                                        <span className="score-badge">Score: {evaluation.total_score}/100</span>
-                                    </div>
-                                )}
-
-                                <div className="evaluation-actions">
-                                    {evaluation.status === 'pending' ? (
-                                        <button
-                                            className="btn-evaluate"
-                                            onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}?evaluation_id=${evaluation.evaluation_id}`)}
-                                        >
-                                            <Assignment /> Evaluate Now
-                                        </button>
-                                    ) : (
-                                        <button
-                                            className="btn-view"
-                                            onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}?evaluation_id=${evaluation.evaluation_id}`)}
-                                        >
-                                            <Visibility /> View Evaluation
-                                        </button>
-                                    )}
+                                <div className="stat-content">
+                                    <h3>Total Assignments</h3>
+                                    <p className="stat-value">{evaluationsData?.totalAssignments}</p>
                                 </div>
                             </motion.div>
-                        );
-                    })}
-                </div>
+
+                            <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #F59E0B, #FBBF24)' }}>
+                                    <Schedule />
+                                </div>
+                                <div className="stat-content">
+                                    <h3>Pending Evaluations</h3>
+                                    <p className="stat-value">{evaluationsData?.pendingEvaluations}</p>
+                                </div>
+                            </motion.div>
+
+                            <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+                                <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
+                                    <CheckCircle />
+                                </div>
+                                <div className="stat-content">
+                                    <h3>Completed</h3>
+                                    <p className="stat-value">{evaluationsData?.completedEvaluations}</p>
+                                </div>
+                            </motion.div>
+                        </div>
+
+                        {/* Filter Buttons */}
+                        <div className="filter-section">
+                            <button
+                                className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
+                                onClick={() => setFilterStatus('all')}
+                            >
+                                All ({evaluationsData?.evaluations.length})
+                            </button>
+                            <button
+                                className={`filter-btn ${filterStatus === 'pending' ? 'active' : ''}`}
+                                onClick={() => setFilterStatus('pending')}
+                            >
+                                Pending ({evaluationsData?.evaluations.filter(e => e.status === 'pending').length})
+                            </button>
+                            <button
+                                className={`filter-btn ${filterStatus === 'completed' ? 'active' : ''}`}
+                                onClick={() => setFilterStatus('completed')}
+                            >
+                                Completed ({evaluationsData?.evaluations.filter(e => e.status === 'completed').length})
+                            </button>
+                        </div>
+
+                        {/* Evaluations Grid */}
+                        <div className="evaluations-grid">
+                            {filteredEvaluations.map((evaluation, index) => {
+                                const daysRemaining = getDaysRemaining(evaluation.deadline);
+                                const isOverdue = daysRemaining !== null && daysRemaining < 0;
+                                const isUrgent = daysRemaining !== null && daysRemaining <= 3 && daysRemaining >= 0;
+
+                                return (
+                                    <motion.div
+                                        key={evaluation.evaluation_id}
+                                        className="evaluation-card"
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: 0.4 + index * 0.1 }}
+                                    >
+                                        <div className="evaluation-card-header">
+                                            <div className="evaluation-title-section">
+                                                <h3>{evaluation.proposal.title}</h3>
+                                                <span className="evaluation-domain">{evaluation.proposal.domain}</span>
+                                            </div>
+                                            <span
+                                                className="status-badge"
+                                                style={{ background: getStatusColor(evaluation.status) }}
+                                            >
+                                                {getStatusLabel(evaluation.status)}
+                                            </span>
+                                        </div>
+
+                                        <div className="evaluation-info">
+                                            <div className="info-row">
+                                                <span className="info-label">Group:</span>
+                                                <span className="info-value">{evaluation.group_name}</span>
+                                            </div>
+                                            <div className="info-row">
+                                                <span className="info-label">Students:</span>
+                                                <span className="info-value">{evaluation.students.map(s => s.name).join(', ')}</span>
+                                            </div>
+                                            <div className="info-row">
+                                                <span className="info-label">Submitted:</span>
+                                                <span className="info-value">
+                                                    {evaluation.proposal.submission_date
+                                                        ? formatDate(evaluation.proposal.submission_date)
+                                                        : 'Not submitted'}
+                                                </span>
+                                            </div>
+                                            {evaluation.proposal.plagiarism_score !== undefined && (
+                                                <div className="info-row">
+                                                    <span className="info-label">Plagiarism:</span>
+                                                    <span className="info-value" style={{
+                                                        color: evaluation.proposal.plagiarism_score < 20 ? '#10B981' : '#F59E0B'
+                                                    }}>
+                                                        {evaluation.proposal.plagiarism_score}%
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="evaluation-abstract">
+                                            <h4>Abstract</h4>
+                                            <p>{evaluation.proposal.abstract}</p>
+                                        </div>
+
+                                        {evaluation.status === 'pending' && daysRemaining !== null && (
+                                            <div className={`deadline-info ${isOverdue ? 'overdue' : isUrgent ? 'urgent' : ''}`}>
+                                                <Schedule />
+                                                <span>
+                                                    {isOverdue
+                                                        ? `Overdue by ${Math.abs(daysRemaining)} days`
+                                                        : `${daysRemaining} days remaining`}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        {evaluation.status === 'completed' && (
+                                            <div className="completed-info">
+                                                <CheckCircle />
+                                                <span>Evaluated on {formatDate(evaluation.evaluated_at)}</span>
+                                                <span className="score-badge">Score: {evaluation.total_score}/100</span>
+                                            </div>
+                                        )}
+
+                                        <div className="evaluation-actions">
+                                            {evaluation.status === 'pending' ? (
+                                                <button
+                                                    className="btn-evaluate"
+                                                    onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}?evaluation_id=${evaluation.evaluation_id}`)}
+                                                >
+                                                    <Assignment /> Evaluate Now
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    className="btn-view"
+                                                    onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}?evaluation_id=${evaluation.evaluation_id}`)}
+                                                >
+                                                    <Visibility /> View Evaluation
+                                                </button>
+                                            )}
+                                        </div>
+                                    </motion.div>
+                                );
+                            })}
+                        </div>
+                    </>
+                )}
+
+                {/* Continuous Evaluations Tab */}
+                {activeTab === 'continuous' && (
+                    <div className="continuous-evaluations-section">
+                        <div className="continuous-info-banner">
+                            <Assignment />
+                            <div>
+                                <h3>Supervisor Continuous Evaluation (20% of Final Grade)</h3>
+                                <p>Complete 4 evaluations throughout the project: Before Initial Defense, Before Midterm Defense, Before Final Defense, and Before Thesis Submission. Each evaluation is worth 5 marks.</p>
+                            </div>
+                        </div>
+
+                        {supervisorEvaluations && supervisorEvaluations.groups && supervisorEvaluations.groups.length > 0 ? (
+                            <div className="groups-evaluations-grid">
+                                {supervisorEvaluations.groups.map((group, index) => (
+                                    <motion.div
+                                        key={group.group_id}
+                                        className="group-evaluation-card"
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: index * 0.1 }}
+                                    >
+                                        <div className="group-card-header">
+                                            <div>
+                                                <h3>{group.group_name}</h3>
+                                                <span className="progress-badge">
+                                                    {group.completed}/{group.evaluations.length} Completed
+                                                </span>
+                                            </div>
+                                            <div className="progress-circle">
+                                                <svg width="60" height="60">
+                                                    <circle cx="30" cy="30" r="25" fill="none" stroke="#E5E7EB" strokeWidth="5" />
+                                                    <circle
+                                                        cx="30"
+                                                        cy="30"
+                                                        r="25"
+                                                        fill="none"
+                                                        stroke="#3B82F6"
+                                                        strokeWidth="5"
+                                                        strokeDasharray={`${(group.completed / 4) * 157} 157`}
+                                                        transform="rotate(-90 30 30)"
+                                                    />
+                                                </svg>
+                                                <span className="progress-text">{Math.round((group.completed / 4) * 100)}%</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="evaluations-timeline">
+                                            {group.evaluations.map((evaluation) => (
+                                                <div
+                                                    key={evaluation.evaluation_id}
+                                                    className={`timeline-item ${evaluation.status === 'submitted' ? 'completed' : 'pending'}`}
+                                                >
+                                                    <div className="timeline-marker">
+                                                        {evaluation.status === 'submitted' ? <CheckCircle /> : <Schedule />}
+                                                    </div>
+                                                    <div className="timeline-content">
+                                                        <div className="timeline-header">
+                                                            <h4>Evaluation #{evaluation.evaluation_number}</h4>
+                                                            <span className={`status-badge ${evaluation.status}`}>
+                                                                {evaluation.status === 'submitted' ? 'Completed' : 'Pending'}
+                                                            </span>
+                                                        </div>
+                                                        <p className="timeline-due">Due: {evaluation.due_before.replace('_', ' ').toUpperCase()}</p>
+                                                        {evaluation.status === 'submitted' ? (
+                                                            <div className="timeline-score">
+                                                                <span>Score: {evaluation.total_marks}/5</span>
+                                                                <span className="submitted-date">
+                                                                    {formatDate(evaluation.submitted_at)}
+                                                                </span>
+                                                            </div>
+                                                        ) : (
+                                                            <button
+                                                                className="btn-evaluate-small"
+                                                                onClick={() => {
+                                                                    setSelectedEvaluation(evaluation);
+                                                                    setShowEvalModal(true);
+                                                                }}
+                                                            >
+                                                                <Assignment /> Evaluate Now
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="empty-state">
+                                <Assignment style={{ fontSize: 64, color: '#CBD5E1' }} />
+                                <h3>No Continuous Evaluations Yet</h3>
+                                <p>Continuous evaluations will be created after SRS defense is finalized</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Evaluation Form Modal */}
+                {showEvalModal && selectedEvaluation && (
+                    <div className="modal-overlay" onClick={() => setShowEvalModal(false)}>
+                        <motion.div
+                            className="modal-content evaluation-modal"
+                            onClick={(e) => e.stopPropagation()}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                        >
+                            <div className="modal-header">
+                                <h2>Evaluation #{selectedEvaluation.evaluation_number}</h2>
+                                <button className="close-btn" onClick={() => setShowEvalModal(false)}>
+                                    <Close />
+                                </button>
+                            </div>
+
+                            <div className="modal-body">
+                                <div className="eval-info-section">
+                                    <p><strong>Group:</strong> {supervisorEvaluations?.groups.find(g => g.evaluations.some(e => e.evaluation_id === selectedEvaluation.evaluation_id))?.group_name}</p>
+                                    <p><strong>Due Before:</strong> {selectedEvaluation.due_before.replace('_', ' ').toUpperCase()}</p>
+                                    <p><strong>Total Marks:</strong> 5</p>
+                                </div>
+
+                                <form onSubmit={async (e) => {
+                                    e.preventDefault();
+
+                                    // Validate total doesn't exceed 5
+                                    const total =
+                                        parseFloat(evalFormData.progress_quality) +
+                                        parseFloat(evalFormData.documentation) +
+                                        parseFloat(evalFormData.communication) +
+                                        parseFloat(evalFormData.technical_skills) +
+                                        parseFloat(evalFormData.commitment);
+
+                                    if (total > 5) {
+                                        alert('Total marks cannot exceed 5. Please adjust your scores.');
+                                        return;
+                                    }
+
+                                    try {
+                                        const response = await supervisorEvaluationService.submitEvaluation(
+                                            selectedEvaluation.evaluation_id,
+                                            evalFormData
+                                        );
+
+                                        if (response.success) {
+                                            alert('Evaluation submitted successfully!');
+                                            setShowEvalModal(false);
+                                            setSelectedEvaluation(null);
+                                            setEvalFormData({
+                                                progress_quality: 0,
+                                                documentation: 0,
+                                                communication: 0,
+                                                technical_skills: 0,
+                                                commitment: 0,
+                                                comments: ''
+                                            });
+                                            // Refresh data
+                                            fetchSupervisorEvaluations();
+                                        } else {
+                                            alert(`Error: ${response.error}`);
+                                        }
+                                    } catch (error) {
+                                        console.error('Submit error:', error);
+                                        alert('Failed to submit evaluation');
+                                    }
+                                }}>
+                                    <div className="form-group">
+                                        <label>
+                                            Progress Quality (0-1.5 marks)
+                                            <span className="help-text">Quality of work and progress made</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="0"
+                                            max="1.5"
+                                            value={evalFormData.progress_quality}
+                                            onChange={(e) => setEvalFormData({ ...evalFormData, progress_quality: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>
+                                            Documentation (0-1 mark)
+                                            <span className="help-text">Quality of documentation and reports</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="0"
+                                            max="1"
+                                            value={evalFormData.documentation}
+                                            onChange={(e) => setEvalFormData({ ...evalFormData, documentation: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>
+                                            Communication (0-1 mark)
+                                            <span className="help-text">Communication and responsiveness</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="0"
+                                            max="1"
+                                            value={evalFormData.communication}
+                                            onChange={(e) => setEvalFormData({ ...evalFormData, communication: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>
+                                            Technical Skills (0-1 mark)
+                                            <span className="help-text">Technical competence and skills</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="0"
+                                            max="1"
+                                            value={evalFormData.technical_skills}
+                                            onChange={(e) => setEvalFormData({ ...evalFormData, technical_skills: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>
+                                            Commitment (0-0.5 marks)
+                                            <span className="help-text">Dedication and work ethic</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.1"
+                                            min="0"
+                                            max="0.5"
+                                            value={evalFormData.commitment}
+                                            onChange={(e) => setEvalFormData({ ...evalFormData, commitment: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>
+                                            Comments
+                                            <span className="help-text">Feedback and suggestions for improvement</span>
+                                        </label>
+                                        <textarea
+                                            rows="4"
+                                            value={evalFormData.comments}
+                                            onChange={(e) => setEvalFormData({ ...evalFormData, comments: e.target.value })}
+                                            placeholder="Provide detailed feedback..."
+                                        />
+                                    </div>
+
+                                    <div className="total-marks-display">
+                                        <strong>Total Marks: </strong>
+                                        <span className={
+                                            (parseFloat(evalFormData.progress_quality || 0) +
+                                                parseFloat(evalFormData.documentation || 0) +
+                                                parseFloat(evalFormData.communication || 0) +
+                                                parseFloat(evalFormData.technical_skills || 0) +
+                                                parseFloat(evalFormData.commitment || 0)) > 5 ? 'error' : ''
+                                        }>
+                                            {(
+                                                parseFloat(evalFormData.progress_quality || 0) +
+                                                parseFloat(evalFormData.documentation || 0) +
+                                                parseFloat(evalFormData.communication || 0) +
+                                                parseFloat(evalFormData.technical_skills || 0) +
+                                                parseFloat(evalFormData.commitment || 0)
+                                            ).toFixed(1)} / 5.0
+                                        </span>
+                                    </div>
+
+                                    <div className="modal-actions">
+                                        <button type="button" className="btn-cancel" onClick={() => setShowEvalModal(false)}>
+                                            Cancel
+                                        </button>
+                                        <button type="submit" className="btn-submit">
+                                            Submit Evaluation
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
             </main>
         </div>
     );

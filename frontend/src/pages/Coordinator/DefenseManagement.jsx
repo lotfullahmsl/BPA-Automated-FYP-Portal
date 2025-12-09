@@ -2,6 +2,7 @@ import {
     AccessTime,
     Add,
     Assignment,
+    CheckCircle,
     Close,
     Dashboard,
     Description,
@@ -38,9 +39,10 @@ const DefenseManagement = () => {
     const [selectedDefense, setSelectedDefense] = useState(null);
     const [facultyMembers, setFacultyMembers] = useState([]);
     const [selectedPanelMembers, setSelectedPanelMembers] = useState([]);
+    const [eligibleGroups, setEligibleGroups] = useState([]);
     const [formData, setFormData] = useState({
         proposal_id: '',
-        defense_type: 'initial',
+        defense_type: 'srs',
         defense_date: '',
         defense_time: '',
         location: '',
@@ -48,10 +50,12 @@ const DefenseManagement = () => {
     });
 
     const defenseTypes = [
-        { value: 'proposal', label: 'Proposal Defense', weight: null, color: '#8B5CF6' },
-        { value: 'initial', label: 'Initial Defense', weight: 30, color: '#3B82F6' },
-        { value: 'midterm', label: 'Midterm Defense', weight: 30, color: '#F59E0B' },
-        { value: 'final', label: 'Final Defense', weight: 40, color: '#10B981' }
+        { value: 'proposal', label: 'Proposal Defense', weight: 10, color: '#8B5CF6' },
+        { value: 'srs', label: 'SRS Defense', weight: 10, color: '#EC4899' },
+        { value: 'initial', label: 'Initial Defense', weight: 10, color: '#3B82F6' },
+        { value: 'midterm', label: 'Midterm Defense', weight: 15, color: '#F59E0B' },
+        { value: 'final', label: 'Final Defense', weight: 25, color: '#10B981' },
+        { value: 'thesis', label: 'Thesis Evaluation', weight: 10, color: '#6366F1' }
     ];
 
     const rooms = [
@@ -78,11 +82,18 @@ const DefenseManagement = () => {
         return () => clearInterval(interval);
     }, []);
 
+    // Fetch eligible groups when defense type changes or modal opens
+    useEffect(() => {
+        if (showScheduleModal && formData.defense_type) {
+            fetchEligibleGroups(formData.defense_type);
+        }
+    }, [showScheduleModal, formData.defense_type]);
+
     const fetchDefenses = async () => {
         try {
             setIsLoading(true);
 
-            // Fetch ALL proposals (not just approved) from coordinator endpoint
+            // Fetch ALL proposals from coordinator endpoint
             const token = localStorage.getItem('token');
             const response = await fetch('http://localhost:5000/api/coordinator/proposals', {
                 headers: {
@@ -95,23 +106,28 @@ const DefenseManagement = () => {
             if (proposalsData.success) {
                 const allProposals = proposalsData.proposals || [];
 
-                // Fetch defenses for each proposal
+                // Fetch ALL defenses for each proposal (proposal, srs, initial, midterm, final)
                 const defensesData = [];
                 const unscheduled = [];
 
                 for (const proposal of allProposals) {
                     try {
-                        const defenseResponse = await defenseService.getProposalDefense(proposal.proposal_id);
+                        // Fetch all defenses for this group
+                        const groupDefensesResponse = await defenseService.getGroupDefenses(proposal.group_id);
 
-                        if (defenseResponse.success && defenseResponse.defense) {
-                            defensesData.push({
-                                ...defenseResponse.defense,
-                                title: proposal.title,
-                                group_id: proposal.group_id,
-                                panel_count: defenseResponse.defense.panel?.length || 0
+                        if (groupDefensesResponse.success && groupDefensesResponse.defenses && groupDefensesResponse.defenses.length > 0) {
+                            // Add all defenses for this group
+                            groupDefensesResponse.defenses.forEach(defense => {
+                                defensesData.push({
+                                    ...defense,
+                                    title: proposal.title,
+                                    group_id: proposal.group_id,
+                                    panel_count: defense.panel_members?.length || 0,
+                                    panel_members: defense.panel_members || []
+                                });
                             });
                         } else {
-                            // No defense scheduled for this proposal
+                            // No defenses scheduled for this proposal
                             unscheduled.push({
                                 group_id: proposal.group_id,
                                 proposal_id: proposal.proposal_id,
@@ -155,6 +171,28 @@ const DefenseManagement = () => {
             }
         } catch (error) {
             console.error('Error fetching faculty:', error);
+        }
+    };
+
+    const fetchEligibleGroups = async (defenseType) => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch(`http://localhost:5000/api/defenses/eligible-groups/${defenseType}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                setEligibleGroups(data.groups);
+            } else {
+                setEligibleGroups([]);
+            }
+        } catch (error) {
+            console.error('Error fetching eligible groups:', error);
+            setEligibleGroups([]);
         }
     };
 
@@ -220,6 +258,46 @@ const DefenseManagement = () => {
         } catch (error) {
             console.error('Error assigning panel:', error);
             alert('Failed to assign panel');
+        }
+    };
+
+    const handleMarkCompleted = async (defense) => {
+        if (!window.confirm('Mark this defense as completed? This will enable panel members to submit evaluations.')) {
+            return;
+        }
+
+        try {
+            const response = await defenseService.markDefenseCompleted(defense.defense_id);
+
+            if (response.success) {
+                alert('Defense marked as completed! Panel members have been notified to submit evaluations.');
+                fetchDefenses();
+            } else {
+                alert(response.error || 'Failed to mark defense as completed');
+            }
+        } catch (error) {
+            console.error('Error marking defense as completed:', error);
+            alert(error.response?.data?.error || 'Failed to mark defense as completed');
+        }
+    };
+
+    const handleFinalizeDefense = async (defense) => {
+        if (!window.confirm(`Finalize this defense? This will calculate the average score and determine the final result (Pass/Fail).`)) {
+            return;
+        }
+
+        try {
+            const response = await defenseService.finalizeDefense(defense.defense_id);
+
+            if (response.success) {
+                alert(`Defense finalized successfully!\n\nResult: ${response.result.toUpperCase()}\nAverage Score: ${response.average_score}/100\n\nStudents have been notified.`);
+                fetchDefenses();
+            } else {
+                alert(response.error || 'Failed to finalize defense');
+            }
+        } catch (error) {
+            console.error('Error finalizing defense:', error);
+            alert(error.response?.data?.error || 'Failed to finalize defense');
         }
     };
 
@@ -404,7 +482,7 @@ const DefenseManagement = () => {
                                     </div>
 
                                     <div className="defense-card-actions">
-                                        {(!defense.panel_count || defense.panel_count === 0) && (
+                                        {(!defense.panel_count || defense.panel_count === 0) && defense.defense_type !== 'srs' && (
                                             <button
                                                 className="btn-primary"
                                                 onClick={() => {
@@ -414,6 +492,44 @@ const DefenseManagement = () => {
                                             >
                                                 <SupervisorAccount /> Assign Panel
                                             </button>
+                                        )}
+                                        {defense.defense_type === 'srs' && defense.panel_count >= 1 && (
+                                            <div className="info-badge" style={{ background: '#EC4899', color: 'white', padding: '8px 16px', borderRadius: '6px', fontSize: '13px' }}>
+                                                ✓ Supervisor Auto-Assigned
+                                            </div>
+                                        )}
+                                        {defense.defense_type === 'srs' && defense.status === 'scheduled' && defense.evaluations_count === 0 && (
+                                            <div className="info-badge" style={{ background: '#F59E0B', color: 'white', padding: '8px 16px', borderRadius: '6px', fontSize: '13px' }}>
+                                                ⏳ Awaiting Supervisor Evaluation
+                                            </div>
+                                        )}
+                                        {defense.status === 'scheduled' && defense.presentation_file_id && (
+                                            <button
+                                                className="btn-success"
+                                                onClick={() => handleMarkCompleted(defense)}
+                                            >
+                                                <CheckCircle /> Mark as Completed
+                                            </button>
+                                        )}
+                                        {defense.status === 'completed' && !defense.result && (
+                                            defense.evaluations_count >= defense.panel_count ||
+                                            (defense.defense_type === 'srs' && defense.evaluations_count >= 1)
+                                        ) && (
+                                                <button
+                                                    className="btn-warning"
+                                                    onClick={() => handleFinalizeDefense(defense)}
+                                                    style={{ background: '#F59E0B' }}
+                                                >
+                                                    <Assignment /> Finalize Defense
+                                                </button>
+                                            )}
+                                        {defense.result && (
+                                            <div className="defense-result">
+                                                <span className={`result-badge ${defense.result}`}>
+                                                    {defense.result === 'pass' ? '✓ PASS' : '✗ FAIL'}
+                                                </span>
+                                                <span className="result-score">{defense.average_score}/100</span>
+                                            </div>
                                         )}
                                         <button className="btn-secondary">
                                             <Visibility /> View Details
@@ -498,12 +614,15 @@ const DefenseManagement = () => {
                                     onChange={(e) => setFormData({ ...formData, proposal_id: e.target.value })}
                                 >
                                     <option value="">Select Group</option>
-                                    {unscheduledGroups.map((group) => (
+                                    {eligibleGroups.map((group) => (
                                         <option key={group.group_id} value={group.proposal_id}>
                                             Group {group.group_id} - {group.title}
                                         </option>
                                     ))}
                                 </select>
+                                {eligibleGroups.length === 0 && formData.defense_type && (
+                                    <p className="helper-text">No groups eligible for {formData.defense_type} defense yet</p>
+                                )}
                             </div>
 
                             <div className="form-group">
