@@ -15,6 +15,132 @@ from datetime import datetime
 bp = Blueprint('coordinator', __name__)
 
 
+@bp.route('/dashboard', methods=['GET'])
+def get_coordinator_dashboard():
+    """
+    Get comprehensive dashboard data for coordinator
+    Phase 10: Dynamic Dashboards
+    
+    Returns:
+    - Total students, groups, proposals
+    - Proposal status breakdown
+    - Defense statistics
+    - Supervisor workload
+    - Recent activities
+    """
+    try:
+        from flask_jwt_extended import jwt_required, get_jwt_identity
+        from models.group import Group
+        from models.supervision import Supervision
+        from models.defense import ProposalDefense
+        
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['coordinator', 'admin']:
+                return jsonify({'success': False, 'error': 'Access denied. Coordinators only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get all proposals
+        proposals = Proposal.query.all()
+        
+        # Proposal statistics
+        total_proposals = len(proposals)
+        submitted_proposals = len([p for p in proposals if p.status == 'submitted'])
+        under_review_proposals = len([p for p in proposals if p.status == 'under_review'])
+        approved_proposals = len([p for p in proposals if p.status == 'approved'])
+        rejected_proposals = len([p for p in proposals if p.status == 'rejected'])
+        
+        # Get all groups
+        groups = Group.query.all()
+        total_groups = len(groups)
+        
+        # Get all students
+        students = Student.query.all()
+        total_students = len(students)
+        
+        # Get all faculty
+        faculty = Faculty.query.all()
+        total_supervisors = len(faculty)
+        
+        # Get supervisions to calculate active supervisors
+        supervisions = Supervision.query.all()
+        active_supervisor_ids = set([s.supervisor_id for s in supervisions])
+        active_supervisors = len(active_supervisor_ids)
+        
+        # Calculate average groups per supervisor
+        avg_groups_per_supervisor = round(len(supervisions) / active_supervisors, 1) if active_supervisors > 0 else 0
+        
+        # Get all defenses
+        defenses = ProposalDefense.query.all()
+        total_defenses = len(defenses)
+        scheduled_defenses = len([d for d in defenses if d.status == 'scheduled'])
+        completed_defenses = len([d for d in defenses if d.status == 'completed'])
+        
+        # Recent activities from proposals (last 5)
+        recent_proposals = sorted(proposals, key=lambda p: p.submission_date or datetime.min, reverse=True)[:5]
+        recent_activities = []
+        
+        for p in recent_proposals:
+            if p.status == 'submitted':
+                message = f"New proposal submitted by Group {p.group_id}"
+                activity_type = 'info'
+            elif p.status == 'approved':
+                message = f"Proposal approved for Group {p.group_id}"
+                activity_type = 'success'
+            elif p.status == 'under_review':
+                message = f"Panel assigned to Group {p.group_id}"
+                activity_type = 'info'
+            elif p.status == 'rejected':
+                message = f"Proposal rejected for Group {p.group_id}"
+                activity_type = 'warning'
+            else:
+                continue
+            
+            recent_activities.append({
+                'message': message,
+                'date': p.submission_date.isoformat() if p.submission_date else None,
+                'type': activity_type
+            })
+        
+        dashboard_data = {
+            'stats': {
+                'total_students': total_students,
+                'total_groups': total_groups,
+                'total_proposals': total_proposals,
+                'submitted_proposals': submitted_proposals,
+                'under_review_proposals': under_review_proposals,
+                'approved_proposals': approved_proposals,
+                'rejected_proposals': rejected_proposals,
+                'total_defenses': total_defenses,
+                'scheduled_defenses': scheduled_defenses,
+                'completed_defenses': completed_defenses,
+                'total_supervisors': total_supervisors,
+                'active_supervisors': active_supervisors,
+                'avg_groups_per_supervisor': avg_groups_per_supervisor
+            },
+            'recent_activities': recent_activities
+        }
+        
+        return jsonify({
+            'success': True,
+            'dashboard': dashboard_data
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @bp.route('/proposals', methods=['GET'])
 def get_all_proposals():
     """

@@ -8,6 +8,7 @@ User Flow: Ahmed creates group, invites Sara and Hassan
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from models.user import db, Student
+from models.group import Group
 from utils.decorators import require_role
 import random
 import string
@@ -261,4 +262,198 @@ def get_group_info(group_id):
         }), 200
     
     except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/dashboard', methods=['GET'])
+@jwt_required()
+def get_student_dashboard():
+    """
+    Get comprehensive dashboard data for student
+    Phase 10: Dynamic Dashboards
+    
+    Returns:
+    - Proposal status
+    - Supervisor info
+    - Group members
+    - Milestones progress
+    - Upcoming meetings
+    - Recent logbook entries
+    - Defense schedule
+    - Statistics
+    """
+    try:
+        from models.proposal import Proposal
+        from models.supervision import Supervision, Milestone, Meeting
+        from models.logbook import LogbookEntry
+        from models.defense import ProposalDefense
+        from datetime import datetime, timedelta
+        
+        # Get user ID from JWT token (returns string, convert to int)
+        user_id = int(get_jwt_identity())
+        
+        # Get student
+        student = Student.query.filter_by(user_id=user_id).first()
+        if not student:
+            return jsonify({'success': False, 'error': 'Student not found'}), 404
+        
+        if not student.group_id:
+            return jsonify({'success': False, 'error': 'No group assigned'}), 400
+        
+        # Get group info
+        group = Group.query.get(student.group_id)
+        group_members = Student.query.filter_by(group_id=student.group_id).all()
+        
+        # Get proposal
+        proposal = Proposal.query.filter_by(group_id=student.group_id).first()
+        proposal_data = None
+        if proposal:
+            proposal_data = {
+                'proposal_id': proposal.proposal_id,
+                'title': proposal.title,
+                'status': proposal.status,
+                'submission_date': proposal.submission_date.isoformat() if proposal.submission_date else None,
+                'approval_date': proposal.approval_date.isoformat() if proposal.approval_date else None
+            }
+        
+        # Get supervision
+        supervision = Supervision.query.filter_by(group_id=student.group_id).first()
+        supervisor_data = None
+        if supervision and supervision.supervisor:
+            # Faculty has user relationship - get name and email from user table
+            supervisor_user = supervision.supervisor.user
+            supervisor_data = {
+                'supervisor_id': supervision.supervisor_id,
+                'name': f"{supervisor_user.first_name} {supervisor_user.last_name}",
+                'email': supervisor_user.email,
+                'department': supervision.supervisor.department
+            }
+        
+        # Get milestones
+        milestones = Milestone.query.filter_by(group_id=student.group_id).all()
+        completed_milestones = sum(1 for m in milestones if m.status == 'completed')
+        total_milestones = len(milestones)
+        
+        # Get upcoming meetings
+        upcoming_meetings = Meeting.query.filter(
+            Meeting.group_id == student.group_id,
+            Meeting.meeting_date >= datetime.now().date(),
+            Meeting.status == 'scheduled'
+        ).order_by(Meeting.meeting_date).limit(3).all()
+        
+        meetings_data = [{
+            'meeting_id': m.meeting_id,
+            'title': m.agenda or 'Meeting',  # Use agenda as title
+            'date': m.meeting_date.isoformat(),
+            'time': f"{m.duration_minutes} mins" if m.duration_minutes else 'TBD',  # Use duration instead of time
+            'location': m.location,
+            'status': m.status
+        } for m in upcoming_meetings]
+        
+        # Get recent logbook entries
+        recent_logbook = LogbookEntry.query.filter_by(
+            group_id=student.group_id
+        ).order_by(LogbookEntry.entry_date.desc()).limit(5).all()
+        
+        logbook_data = [{
+            'entry_id': entry.entry_id,
+            'entry_date': entry.entry_date.isoformat(),
+            'title': entry.discussion_summary[:50] + '...' if len(entry.discussion_summary) > 50 else entry.discussion_summary,  # Use discussion_summary as title
+            'status': entry.status
+        } for entry in recent_logbook]
+        
+        # Get defenses - join through proposal since ProposalDefense has proposal_id, not group_id
+        defenses = []
+        next_defense = None
+        completed_defenses = 0
+        
+        if proposal:
+            defenses = ProposalDefense.query.filter_by(proposal_id=proposal.proposal_id).order_by(ProposalDefense.defense_date).all()
+            
+            for defense in defenses:
+                if defense.status == 'completed':
+                    completed_defenses += 1
+                elif defense.status == 'scheduled' and not next_defense:
+                    next_defense = {
+                        'defense_id': defense.defense_id,
+                        'defense_type': defense.defense_type,
+                        'date': defense.defense_date.isoformat() if defense.defense_date else None,
+                        'time': str(defense.defense_time) if defense.defense_time else None,
+                        'location': defense.location,
+                        'status': defense.status
+                    }
+        
+        # Calculate statistics
+        stats = {
+            'proposal_status': proposal.status if proposal else 'not_submitted',
+            'completed_milestones': completed_milestones,
+            'total_milestones': total_milestones,
+            'milestone_progress': round((completed_milestones / total_milestones * 100) if total_milestones > 0 else 0, 1),
+            'total_meetings': Meeting.query.filter_by(group_id=student.group_id).count(),
+            'logbook_entries': LogbookEntry.query.filter_by(group_id=student.group_id).count(),
+            'completed_defenses': completed_defenses,
+            'total_defenses': len(defenses)
+        }
+        
+        # Recent activities
+        activities = []
+        
+        # Add recent logbook entries to activities
+        for entry in recent_logbook[:3]:
+            activities.append({
+                'type': 'logbook',
+                'message': f"Logbook entry: {entry.discussion_summary[:30]}...",  # Use discussion_summary
+                'date': entry.entry_date.isoformat(),
+                'status': entry.status
+            })
+        
+        # Add recent meetings to activities
+        recent_past_meetings = Meeting.query.filter(
+            Meeting.group_id == student.group_id,
+            Meeting.meeting_date < datetime.now().date()
+        ).order_by(Meeting.meeting_date.desc()).limit(2).all()
+        
+        for meeting in recent_past_meetings:
+            activities.append({
+                'type': 'meeting',
+                'message': f"Meeting: {meeting.agenda or 'Discussion'}",  # Use agenda instead of title
+                'date': meeting.meeting_date.isoformat(),
+                'status': meeting.status
+            })
+        
+        # Sort activities by date
+        activities.sort(key=lambda x: x['date'], reverse=True)
+        
+        return jsonify({
+            'success': True,
+            'dashboard': {
+                'student': {
+                    'student_id': student.student_id,
+                    'name': f"{student.user.first_name} {student.user.last_name}",
+                    'registration_number': student.registration_number,
+                    'group_id': student.group_id
+                },
+                'group': {
+                    'group_id': group.group_id if group else None,
+                    'group_name': group.group_name if group else None,
+                    'members': [{
+                        'student_id': m.student_id,
+                        'name': f"{m.user.first_name} {m.user.last_name}",
+                        'registration_number': m.registration_number
+                    } for m in group_members]
+                },
+                'proposal': proposal_data,
+                'supervisor': supervisor_data,
+                'stats': stats,
+                'upcoming_meetings': meetings_data,
+                'recent_logbook': logbook_data,
+                'next_defense': next_defense,
+                'recent_activities': activities[:5]
+            }
+        }), 200
+        
+    except Exception as e:
+        print(f"Error in get_student_dashboard: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500

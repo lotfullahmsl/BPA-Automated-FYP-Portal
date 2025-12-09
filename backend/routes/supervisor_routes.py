@@ -17,6 +17,213 @@ from datetime import datetime
 bp = Blueprint('supervisor', __name__)
 
 
+@bp.route('/dashboard', methods=['GET'])
+def get_supervisor_dashboard():
+    """
+    Get comprehensive dashboard data for supervisor
+    Phase 10: Dynamic Dashboards
+    
+    Returns:
+    - Supervised groups with progress
+    - Pending logbook reviews
+    - Upcoming meetings
+    - Pending evaluations
+    - Statistics
+    """
+    try:
+        from models.logbook import LogbookEntry
+        from models.proposal import ProposalEvaluation
+        
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['supervisor', 'panel_member', 'admin']:
+                return jsonify({'success': False, 'error': 'Access denied. Supervisors only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get faculty record
+        faculty = Faculty.query.filter_by(user_id=user_id).first()
+        if not faculty:
+            return jsonify({'success': False, 'error': 'Faculty record not found'}), 404
+        
+        # Get all supervisions for this supervisor
+        supervisions = Supervision.query.filter_by(supervisor_id=faculty.faculty_id).all()
+        
+        # Get supervised groups with details
+        supervised_groups = []
+        total_students = 0
+        active_groups = 0
+        all_meetings = []
+        all_logbook_entries = []
+        
+        for supervision in supervisions:
+            group = Group.query.get(supervision.group_id)
+            if not group:
+                continue
+            
+            # Get proposal
+            proposal = Proposal.query.filter_by(group_id=group.group_id).first()
+            
+            # Get students
+            students = Student.query.filter_by(group_id=group.group_id).all()
+            total_students += len(students)
+            
+            # Get progress - use simple calculation
+            milestones = Milestone.query.filter_by(group_id=group.group_id).all()
+            completed = len([m for m in milestones if m.status == 'completed'])
+            total = len(milestones)
+            progress_percentage = round((completed / total) * 100) if total > 0 else 0
+            
+            # Get meetings for this group
+            meetings = Meeting.query.filter_by(group_id=group.group_id).all()
+            all_meetings.extend(meetings)
+            
+            # Get logbook entries for this group
+            logbook_entries = LogbookEntry.query.filter_by(group_id=group.group_id).all()
+            all_logbook_entries.extend(logbook_entries)
+            
+            if supervision.status == 'active':
+                active_groups += 1
+            
+            supervised_groups.append({
+                'group_id': group.group_id,
+                'group_name': group.group_name,
+                'proposal': {
+                    'title': proposal.title if proposal else None,
+                    'domain': proposal.domain if proposal else None
+                } if proposal else None,
+                'students': [{
+                    'student_id': s.student_id,
+                    'name': f"{s.user.first_name} {s.user.last_name}",
+                    'registration': s.registration_number
+                } for s in students if s.user],
+                'progress_percentage': progress_percentage,
+                'supervision_status': supervision.status
+            })
+        
+        # Get pending logbook entries
+        pending_logbook = [entry for entry in all_logbook_entries if entry.status == 'pending']
+        pending_logbook_data = []
+        for entry in pending_logbook[:5]:
+            student = Student.query.get(entry.student_id)
+            group = Group.query.get(entry.group_id)
+            proposal = Proposal.query.filter_by(group_id=entry.group_id).first()
+            
+            pending_logbook_data.append({
+                'entry_id': entry.entry_id,
+                'group_id': entry.group_id,
+                'group_name': proposal.title if proposal else f"Group {entry.group_id}",
+                'student_name': f"{student.user.first_name} {student.user.last_name}" if student and student.user else 'Unknown',
+                'discussion_summary': entry.discussion_summary[:100] + '...' if len(entry.discussion_summary) > 100 else entry.discussion_summary,
+                'entry_date': entry.entry_date.isoformat() if entry.entry_date else None,
+                'created_at': entry.created_at.isoformat() if entry.created_at else None
+            })
+        
+        # Get upcoming meetings
+        upcoming_meetings = [m for m in all_meetings if m.meeting_date >= datetime.now().date() and m.status == 'scheduled']
+        upcoming_meetings.sort(key=lambda x: x.meeting_date)
+        upcoming_meetings_data = []
+        for meeting in upcoming_meetings[:5]:
+            group = Group.query.get(meeting.group_id)
+            proposal = Proposal.query.filter_by(group_id=meeting.group_id).first()
+            
+            upcoming_meetings_data.append({
+                'meeting_id': meeting.meeting_id,
+                'group_id': meeting.group_id,
+                'group_name': proposal.title if proposal else f"Group {meeting.group_id}",
+                'meeting_date': meeting.meeting_date.isoformat(),
+                'duration_minutes': meeting.duration_minutes,
+                'location': meeting.location,
+                'agenda': meeting.agenda,
+                'status': meeting.status
+            })
+        
+        # Get pending evaluations (proposals assigned to this faculty for evaluation)
+        pending_evaluations = ProposalEvaluation.query.filter_by(
+            evaluator_id=faculty.faculty_id,
+            evaluated_at=None
+        ).all()
+        
+        pending_evaluations_data = []
+        for evaluation in pending_evaluations:
+            proposal = Proposal.query.get(evaluation.proposal_id)
+            if proposal:
+                students = Student.query.filter_by(group_id=proposal.group_id).all()
+                pending_evaluations_data.append({
+                    'evaluation_id': evaluation.evaluation_id,
+                    'proposal_id': proposal.proposal_id,
+                    'proposal_title': proposal.title,
+                    'group_id': proposal.group_id,
+                    'students': [f"{s.user.first_name} {s.user.last_name}" for s in students if s.user]
+                })
+        
+        completed_evaluations = ProposalEvaluation.query.filter_by(
+            evaluator_id=faculty.faculty_id
+        ).filter(ProposalEvaluation.evaluated_at.isnot(None)).count()
+        
+        # Calculate average progress
+        progress_values = [g['progress_percentage'] for g in supervised_groups]
+        avg_progress = round(sum(progress_values) / len(progress_values)) if progress_values else 0
+        
+        # Recent activities from logbook entries
+        recent_logbook = sorted(all_logbook_entries, key=lambda x: x.created_at or datetime.min, reverse=True)[:5]
+        recent_activities = []
+        for entry in recent_logbook:
+            group = Group.query.get(entry.group_id)
+            proposal = Proposal.query.filter_by(group_id=entry.group_id).first()
+            group_name = proposal.title if proposal else f"Group {entry.group_id}"
+            
+            if entry.status == 'verified':
+                message = f"Logbook entry approved for {group_name}"
+                activity_type = 'success'
+            else:
+                message = f"New logbook entry from {group_name}"
+                activity_type = 'info'
+            
+            recent_activities.append({
+                'message': message,
+                'date': entry.created_at.isoformat() if entry.created_at else None,
+                'type': activity_type,
+                'group_id': entry.group_id
+            })
+        
+        dashboard_data = {
+            'stats': {
+                'total_students': total_students,
+                'active_groups': active_groups,
+                'pending_reviews': len(pending_logbook),
+                'upcoming_meetings': len(upcoming_meetings),
+                'completed_evaluations': completed_evaluations,
+                'total_meetings': len(all_meetings),
+                'avg_progress': avg_progress,
+                'pending_evaluations': len(pending_evaluations)
+            },
+            'supervised_groups': supervised_groups[:3],  # Top 3 for dashboard
+            'pending_logbook': pending_logbook_data,
+            'upcoming_meetings': upcoming_meetings_data,
+            'pending_evaluations': pending_evaluations_data,
+            'recent_activities': recent_activities
+        }
+        
+        return jsonify({
+            'success': True,
+            'dashboard': dashboard_data
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @bp.route('/assign', methods=['POST'])
 def assign_supervisor():
     """

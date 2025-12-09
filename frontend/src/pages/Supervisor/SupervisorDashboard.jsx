@@ -2,7 +2,6 @@ import {
   AccessTime,
   Add,
   Assignment,
-  BarChart,
   Book,
   CheckCircle,
   Dashboard,
@@ -60,7 +59,6 @@ const SupervisorDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const userId = user?.user_id;
 
       if (!token) {
         setIsLoading(false);
@@ -146,7 +144,7 @@ const SupervisorDashboard = () => {
       // Calculate average progress
       const progressValues = groups.map(g => g.progress?.progress_percentage || 0);
       const averageProgress = progressValues.length > 0
-        ? Math.round(progressValues.reduce((sum, val) => sum + val, 0) / progressValues.length)
+        ? Math.round(progressValues.reduce((sum, val) => sum + val, 0) / progressValues.length) || 0
         : 0;
 
       // Recent activities
@@ -503,7 +501,6 @@ const SupervisorDashboard = () => {
                           }}
                         />
                       </div>
-                      <span className="progress-text">{group.progress?.progress_percentage || 0}%</span>
                     </div>
                     <div className="group-footer">
                       <span className="last-meeting">
@@ -651,38 +648,6 @@ const SupervisorDashboard = () => {
                   </li>
                 ))}
               </ul>
-            </div>
-          </motion.div>
-
-          {/* Quick Actions */}
-          <motion.div
-            className="dashboard-card actions-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.4 }}
-          >
-            <div className="card-header">
-              <h3>Quick Actions</h3>
-            </div>
-            <div className="card-body">
-              <div className="actions-grid">
-                <button className="action-btn" onClick={() => navigate('/supervisor/meetings')}>
-                  <Event />
-                  <span>Schedule Meeting</span>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/supervisor/logbook')}>
-                  <Book />
-                  <span>Review Logbook</span>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/supervisor/students')}>
-                  <BarChart />
-                  <span>View Progress</span>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/supervisor/evaluate')}>
-                  <Assignment />
-                  <span>Evaluate Proposal</span>
-                </button>
-              </div>
             </div>
           </motion.div>
         </div>

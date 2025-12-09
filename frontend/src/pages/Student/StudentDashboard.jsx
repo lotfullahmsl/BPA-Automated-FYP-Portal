@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
 import NotificationBell from '../../components/NotificationBell';
+import dashboardService from '../../services/dashboardService';
 import './StudentDashboard.css';
 
 const StudentDashboard = () => {
@@ -61,115 +62,76 @@ const StudentDashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const groupId = localStorage.getItem('group_id');
+      const response = await dashboardService.getStudentDashboard();
 
-      if (!token || !groupId) {
-        setIsLoading(false);
-        return;
+      if (response && response.success) {
+        const data = response.dashboard;
+
+        // Format next meeting - handle null case
+        const nextMeeting = data.upcoming_meetings && data.upcoming_meetings.length > 0 ? {
+          date: new Date(data.upcoming_meetings[0].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          time: data.upcoming_meetings[0].time,
+          venue: data.upcoming_meetings[0].location || 'TBD'
+        } : {
+          date: 'No upcoming meetings',
+          time: '',
+          venue: ''
+        };
+
+        // Format defense date
+        const defenseDate = data.next_defense ?
+          new Date(data.next_defense.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) :
+          'Not scheduled';
+
+        // Format recent activities - handle empty array
+        const recentActivities = data.recent_activities && data.recent_activities.length > 0
+          ? data.recent_activities.map(activity => ({
+            message: activity.message,
+            time: new Date(activity.date).toLocaleDateString(),
+            type: activity.status === 'approved' ? 'success' : activity.type === 'meeting' ? 'info' : 'warning'
+          }))
+          : [];
+
+        setDashboardData({
+          fypRegistered: true,
+          groupId: data.student.group_id,
+          proposalStatus: data.proposal?.status || 'not_submitted',
+          proposalTitle: data.proposal?.title || 'No proposal submitted',
+          plagiarismScore: 0,
+          overallProgress: data.stats.milestone_progress,
+          defenseDate: defenseDate,
+          nextMeeting: nextMeeting,
+          supervisor: data.supervisor ? {
+            name: data.supervisor.name,
+            email: data.supervisor.email,
+            office: data.supervisor.department || 'N/A'
+          } : {
+            name: 'Not assigned',
+            email: '',
+            office: ''
+          },
+          groupMembers: data.group.members.map(m => m.name),
+          todayTasks: [],
+          upcomingDeadlines: [],
+          recentActivities: recentActivities,
+          stats: {
+            totalMeetings: data.stats.total_meetings,
+            completedMilestones: data.stats.completed_milestones,
+            totalMilestones: data.stats.total_milestones,
+            githubCommits: 0,
+            logbookEntries: data.stats.logbook_entries,
+            studyHoursThisWeek: 0,
+            studyHoursTarget: 20
+          },
+          weeklyStudyHours: []
+        });
+      } else {
+        console.error('Dashboard fetch failed:', response?.error);
       }
-
-      const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      };
-
-      // Fetch multiple data sources in parallel
-      const [proposalRes, supervisorRes, milestonesRes, meetingsRes, logbookRes, defensesRes] = await Promise.all([
-        fetch(`http://localhost:5000/api/proposals/group/${groupId}`, { headers }).catch(() => null),
-        fetch(`http://localhost:5000/api/supervision/group/${groupId}`, { headers }).catch(() => null),
-        fetch(`http://localhost:5000/api/milestones/group/${groupId}`, { headers }).catch(() => null),
-        fetch(`http://localhost:5000/api/meetings/group/${groupId}`, { headers }).catch(() => null),
-        fetch(`http://localhost:5000/api/logbook/group/${groupId}`, { headers }).catch(() => null),
-        fetch(`http://localhost:5000/api/defenses/group/${groupId}`, { headers }).catch(() => null)
-      ]);
-
-      // Parse responses
-      const proposalData = proposalRes && proposalRes.ok ? await proposalRes.json() : null;
-      const supervisorData = supervisorRes && supervisorRes.ok ? await supervisorRes.json() : null;
-      const milestonesData = milestonesRes && milestonesRes.ok ? await milestonesRes.json() : null;
-      const meetingsData = meetingsRes && meetingsRes.ok ? await meetingsRes.json() : null;
-      const logbookData = logbookRes && logbookRes.ok ? await logbookRes.json() : null;
-      const defensesData = defensesRes && defensesRes.ok ? await defensesRes.json() : null;
-
-      // Get group members
-      const groupRes = await fetch(`http://localhost:5000/api/students/groups/${groupId}`, { headers });
-      const groupData = groupRes.ok ? await groupRes.json() : null;
-
-      // Process data
-      const proposal = proposalData?.proposal;
-      const supervision = supervisorData?.supervision;
-      const milestones = milestonesData?.milestones || [];
-      const meetings = meetingsData?.meetings || [];
-      const logbookEntries = logbookData?.entries || [];
-      const defenses = defensesData?.defenses || [];
-
-      // Calculate stats
-      const completedMilestones = milestones.filter(m => m.status === 'completed').length;
-      const totalMilestones = milestones.length;
-      const progressPercentage = totalMilestones > 0 ? Math.round((completedMilestones / totalMilestones) * 100) : 0;
-
-      // Find next meeting
-      const upcomingMeetings = meetings.filter(m => new Date(m.meeting_date) > new Date()).sort((a, b) => new Date(a.meeting_date) - new Date(b.meeting_date));
-      const nextMeeting = upcomingMeetings[0];
-
-      // Find defense date
-      const upcomingDefenses = defenses.filter(d => new Date(d.defense_date) > new Date()).sort((a, b) => new Date(a.defense_date) - new Date(b.defense_date));
-      const nextDefense = upcomingDefenses[0];
-
-      // Recent activities from logbook
-      const recentActivities = logbookEntries.slice(0, 3).map(entry => ({
-        message: entry.status === 'approved' ? `Supervisor approved logbook entry` : `Logbook entry ${entry.status}`,
-        time: new Date(entry.created_at).toLocaleDateString(),
-        type: entry.status === 'approved' ? 'success' : 'info'
-      }));
-
-      // Upcoming deadlines from milestones
-      const upcomingDeadlines = milestones
-        .filter(m => m.status !== 'completed' && m.deadline)
-        .map(m => ({
-          title: m.title,
-          date: new Date(m.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          priority: new Date(m.deadline) - new Date() < 7 * 24 * 60 * 60 * 1000 ? 'high' : 'medium'
-        }))
-        .slice(0, 5);
-
-      setDashboardData({
-        fypRegistered: true,
-        groupId: groupId,
-        proposalStatus: proposal?.status || 'not_submitted',
-        proposalTitle: proposal?.title || 'No proposal submitted',
-        plagiarismScore: proposal?.plagiarism_score || 0,
-        overallProgress: progressPercentage,
-        defenseDate: nextDefense ? new Date(nextDefense.defense_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not scheduled',
-        nextMeeting: nextMeeting ? {
-          date: new Date(nextMeeting.meeting_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          time: new Date(nextMeeting.meeting_date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-          venue: nextMeeting.location || 'TBD'
-        } : null,
-        supervisor: supervision?.supervisor ? {
-          name: supervision.supervisor.name,
-          email: supervision.supervisor.email,
-          office: supervision.supervisor.department || 'N/A'
-        } : null,
-        groupMembers: groupData?.members?.map(m => `${m.first_name} ${m.last_name}`) || [],
-        todayTasks: [],
-        upcomingDeadlines: upcomingDeadlines,
-        recentActivities: recentActivities,
-        stats: {
-          totalMeetings: meetings.length,
-          completedMilestones: completedMilestones,
-          totalMilestones: totalMilestones,
-          githubCommits: 0,
-          logbookEntries: logbookEntries.length,
-          studyHoursThisWeek: 0,
-          studyHoursTarget: 20
-        },
-        weeklyStudyHours: []
-      });
       setIsLoading(false);
     } catch (error) {
-      console.error('Error fetching dashboard data:', error);
+      console.error('Error fetching dashboard:', error);
+      alert(`Network Error: ${error.response?.data?.error || error.message}`);
       setIsLoading(false);
     }
   };
@@ -703,38 +665,6 @@ const StudentDashboard = () => {
                   </li>
                 ))}
               </ul>
-            </div>
-          </motion.div>
-
-          {/* Quick Actions */}
-          <motion.div
-            className="dashboard-card actions-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.0 }}
-          >
-            <div className="card-header">
-              <h3>Quick Actions</h3>
-            </div>
-            <div className="card-body">
-              <div className="actions-grid">
-                <button className="action-btn" onClick={() => navigate('/student/logbook')}>
-                  <Book />
-                  <span>Add Logbook Entry</span>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/student/documents')}>
-                  <CloudUpload />
-                  <span>Upload Document</span>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/student/progress')}>
-                  <BarChart />
-                  <span>View Progress</span>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/student/defense')}>
-                  <Event />
-                  <span>Defense Details</span>
-                </button>
-              </div>
             </div>
           </motion.div>
         </div>

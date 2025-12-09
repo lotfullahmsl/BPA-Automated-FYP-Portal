@@ -19,6 +19,8 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
+import dashboardService from '../../services/dashboardService';
 import './CoordinatorDashboard.css';
 
 const CoordinatorDashboard = () => {
@@ -50,105 +52,37 @@ const CoordinatorDashboard = () => {
 
     const fetchDashboardData = async () => {
         try {
-            const token = localStorage.getItem('token');
+            const response = await dashboardService.getCoordinatorDashboard();
 
-            if (!token) {
-                setIsLoading(false);
-                return;
+            if (response && response.success) {
+                const data = response.dashboard;
+
+                setDashboardData({
+                    totalStudents: data.stats.total_students,
+                    totalGroups: data.stats.total_groups,
+                    totalProposals: data.stats.total_proposals,
+                    submittedProposals: data.stats.submitted_proposals,
+                    underReviewProposals: data.stats.under_review_proposals,
+                    approvedProposals: data.stats.approved_proposals,
+                    rejectedProposals: data.stats.rejected_proposals,
+                    totalDefenses: data.stats.total_defenses,
+                    scheduledDefenses: data.stats.scheduled_defenses,
+                    completedDefenses: data.stats.completed_defenses,
+                    totalSupervisors: data.stats.total_supervisors,
+                    activeSupervisors: data.stats.active_supervisors,
+                    averageGroupsPerSupervisor: data.stats.avg_groups_per_supervisor,
+                    recentActivities: data.recent_activities.map(activity => ({
+                        message: activity.message,
+                        time: new Date(activity.date).toLocaleDateString(),
+                        type: activity.type
+                    }))
+                });
+            } else {
+                console.error('Dashboard fetch failed:', response?.error);
             }
-
-            const headers = {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            };
-
-            // Fetch all proposals
-            const proposalsRes = await fetch('http://localhost:5000/api/coordinator/proposals', { headers });
-            const proposalsData = proposalsRes.ok ? await proposalsRes.json() : null;
-
-            // Fetch available faculty
-            const facultyRes = await fetch('http://localhost:5000/api/supervision/available-faculty', { headers });
-            const facultyData = facultyRes.ok ? await facultyRes.json() : null;
-
-            // Fetch unassigned groups
-            const unassignedRes = await fetch('http://localhost:5000/api/supervision/unassigned-groups', { headers });
-            const unassignedData = unassignedRes.ok ? await unassignedRes.json() : null;
-
-            const proposals = proposalsData?.proposals || [];
-            const faculty = facultyData?.faculty || [];
-            const unassignedGroups = unassignedData?.groups || [];
-
-            // Calculate statistics
-            const totalProposals = proposals.length;
-            const submittedProposals = proposals.filter(p => p.status === 'submitted').length;
-            const underReviewProposals = proposals.filter(p => p.status === 'under_review').length;
-            const approvedProposals = proposals.filter(p => p.status === 'approved').length;
-            const rejectedProposals = proposals.filter(p => p.status === 'rejected').length;
-
-            // Calculate total students from proposals
-            const totalStudents = proposals.reduce((sum, p) => sum + (p.students?.length || 0), 0);
-
-            // Calculate total groups (proposals + unassigned)
-            const totalGroups = proposals.length + unassignedGroups.length;
-
-            // Faculty statistics
-            const totalSupervisors = faculty.length;
-            const activeSupervisors = faculty.filter(f => f.current_load > 0).length;
-            const totalLoad = faculty.reduce((sum, f) => sum + f.current_load, 0);
-            const averageGroupsPerSupervisor = activeSupervisors > 0
-                ? (totalLoad / activeSupervisors).toFixed(1)
-                : 0;
-
-            // Defense statistics (placeholder - would need defense API)
-            const totalDefenses = 0;
-            const scheduledDefenses = 0;
-            const completedDefenses = 0;
-
-            // Recent activities from proposals
-            const recentActivities = proposals
-                .slice(0, 5)
-                .map(p => {
-                    let message = '';
-                    let type = 'info';
-
-                    if (p.status === 'submitted') {
-                        message = `New proposal submitted by Group ${p.group_id}`;
-                        type = 'info';
-                    } else if (p.status === 'approved') {
-                        message = `Proposal approved for Group ${p.group_id}`;
-                        type = 'success';
-                    } else if (p.status === 'under_review') {
-                        message = `Panel assigned to Group ${p.group_id}`;
-                        type = 'info';
-                    }
-
-                    return {
-                        message,
-                        time: new Date(p.submission_date).toLocaleDateString(),
-                        type
-                    };
-                })
-                .filter(a => a.message);
-
-            setDashboardData({
-                totalStudents,
-                totalGroups,
-                totalProposals,
-                submittedProposals,
-                underReviewProposals,
-                approvedProposals,
-                rejectedProposals,
-                totalDefenses,
-                scheduledDefenses,
-                completedDefenses,
-                totalSupervisors,
-                activeSupervisors,
-                averageGroupsPerSupervisor,
-                recentActivities
-            });
             setIsLoading(false);
         } catch (error) {
-            console.error('Error fetching dashboard data:', error);
+            console.error('Error fetching dashboard:', error);
             setIsLoading(false);
         }
     };
@@ -196,10 +130,7 @@ const CoordinatorDashboard = () => {
                         <span>{currentTime}</span>
                     </div>
 
-                    <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-                        <Notifications />
-                        <span className="notification-badge">8</span>
-                    </motion.button>
+                    <NotificationBell />
 
                     <div className="account-section">
                         <motion.button
@@ -518,38 +449,6 @@ const CoordinatorDashboard = () => {
                                     </li>
                                 ))}
                             </ul>
-                        </div>
-                    </motion.div>
-
-                    {/* Quick Actions */}
-                    <motion.div
-                        className="dashboard-card actions-card"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 1.3 }}
-                    >
-                        <div className="card-header">
-                            <h3>Quick Actions</h3>
-                        </div>
-                        <div className="card-body">
-                            <div className="actions-grid">
-                                <button className="action-btn" onClick={() => navigate('/coordinator/proposals')}>
-                                    <Description />
-                                    <span>Manage Proposals</span>
-                                </button>
-                                <button className="action-btn" onClick={() => navigate('/coordinator/defenses')}>
-                                    <Event />
-                                    <span>Schedule Defense</span>
-                                </button>
-                                <button className="action-btn" onClick={() => navigate('/coordinator/allocation')}>
-                                    <SupervisorAccount />
-                                    <span>Assign Supervisor</span>
-                                </button>
-                                <button className="action-btn" onClick={() => navigate('/coordinator/grades')}>
-                                    <BarChart />
-                                    <span>View Grades</span>
-                                </button>
-                            </div>
                         </div>
                     </motion.div>
                 </div>

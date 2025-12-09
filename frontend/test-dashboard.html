@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Dashboard Test</title>
+</head>
+
+<body>
+    <h1>Dashboard API Test</h1>
+    <button onclick="testDashboard()">Test Dashboard API</button>
+    <pre id="output"></pre>
+
+    <script>
+        async function testDashboard() {
+            const output = document.getElementById('output');
+            output.textContent = 'Testing...\n';
+
+            try {
+                // Get token from localStorage
+                const token = localStorage.getItem('token');
+                output.textContent += `Token: ${token ? token.substring(0, 50) + '...' : 'NOT FOUND'}\n\n`;
+
+                if (!token) {
+                    output.textContent += 'ERROR: No token found. Please login first at http://localhost:5173\n';
+                    return;
+                }
+
+                // Make API call
+                output.textContent += 'Making API call to http://localhost:5000/api/students/dashboard...\n';
+
+                const response = await fetch('http://localhost:5000/api/students/dashboard', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                output.textContent += `Response status: ${response.status}\n`;
+                output.textContent += `Response ok: ${response.ok}\n\n`;
+
+                const data = await response.json();
+                output.textContent += 'Response data:\n';
+                output.textContent += JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                output.textContent += `\nERROR: ${error.message}\n`;
+                output.textContent += `Stack: ${error.stack}\n`;
+            }
+        }
+    </script>
+</body>
+
+</html>
