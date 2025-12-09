@@ -306,6 +306,9 @@ const SupervisorDashboard = () => {
           <button className="nav-item" onClick={() => navigate('/supervisor/logbook')}>
             <Book /> <span>Logbook Review</span>
           </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/progress')}>
+            <TrendingUp /> <span>Progress Review</span>
+          </button>
           <button className="nav-item" onClick={() => navigate('/supervisor/evaluate')}>
             <Assignment /> <span>Evaluations</span>
           </button>

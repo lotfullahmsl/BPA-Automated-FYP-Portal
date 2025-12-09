@@ -12,7 +12,6 @@ import {
   Flag,
   Logout,
   Menu,
-  Notifications,
   PersonOutline,
   Schedule,
   Settings,
@@ -24,6 +23,9 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
+import NotificationBell from '../../components/NotificationBell';
+import milestoneService from '../../services/milestoneService';
+import progressService from '../../services/progressService';
 import './StudentDashboard.css';
 import './StudentProgress.css';
 
@@ -33,10 +35,28 @@ const StudentProgress = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [milestones, setMilestones] = useState([]);
+  const [progressReports, setProgressReports] = useState([]);
+  const [showAddMilestoneModal, setShowAddMilestoneModal] = useState(false);
+  const [showAddReportModal, setShowAddReportModal] = useState(false);
+  const [milestoneForm, setMilestoneForm] = useState({
+    title: '',
+    description: '',
+    deadline: '',
+    deliverables: ''
+  });
+  const [reportForm, setReportForm] = useState({
+    report_period_start: '',
+    report_period_end: '',
+    work_completed: '',
+    challenges_faced: '',
+    next_steps: '',
+    hours_spent: 0
+  });
 
-  // Mock data - will be replaced with API call
-  // All fields from Milestone and ProgressReport models
-  const [milestones] = useState([
+  // OLD MOCK DATA REMOVED - Now using real API data
+  const [oldMilestones] = useState([
     {
       milestone_id: 1,
       group_id: 1,
@@ -103,58 +123,8 @@ const StudentProgress = () => {
     }
   ]);
 
-  const [progressReports] = useState([
-    {
-      report_id: 1,
-      group_id: 1,
-      submitted_by: 1,
-      submission_date: '2024-12-08T14:00:00',
-      report_period_start: '2024-12-01',
-      report_period_end: '2024-12-07',
-      work_completed: 'Completed requirements gathering. Conducted stakeholder interviews. Finalized use case diagrams.',
-      challenges_faced: 'Some stakeholders were unavailable for interviews. Had to reschedule meetings.',
-      next_steps: 'Start system design phase. Create architecture diagrams. Design database schema.',
-      hours_spent: 25.5,
-      supervisor_feedback: 'Good progress! Make sure to document all requirements properly.',
-      supervisor_rating: 4,
-      feedback_date: '2024-12-09T10:00:00',
-      reviewed_by: 1,
-      submitted_by_name: 'Ahmed Khan'
-    },
-    {
-      report_id: 2,
-      group_id: 1,
-      submitted_by: 1,
-      submission_date: '2024-12-15T16:00:00',
-      report_period_start: '2024-12-08',
-      report_period_end: '2024-12-14',
-      work_completed: 'Created system architecture diagrams. Designed database schema. Started UI mockups.',
-      challenges_faced: 'Difficulty choosing between different architecture patterns.',
-      next_steps: 'Complete UI mockups. Get supervisor approval on design. Start implementation.',
-      hours_spent: 30.0,
-      supervisor_feedback: 'Excellent architecture design. The database schema looks solid.',
-      supervisor_rating: 5,
-      feedback_date: '2024-12-16T09:30:00',
-      reviewed_by: 1,
-      submitted_by_name: 'Ahmed Khan'
-    },
-    {
-      report_id: 3,
-      group_id: 1,
-      submitted_by: 1,
-      submission_date: '2024-12-22T15:00:00',
-      report_period_start: '2024-12-15',
-      report_period_end: '2024-12-21',
-      work_completed: 'Completed UI mockups. Set up development environment. Started backend implementation.',
-      challenges_faced: 'Learning curve with new framework.',
-      next_steps: 'Continue backend development. Implement authentication module.',
-      hours_spent: 28.0,
-      supervisor_feedback: null,
-      supervisor_rating: null,
-      feedback_date: null,
-      reviewed_by: null,
-      submitted_by_name: 'Ahmed Khan'
-    }
+  const [oldProgressReports] = useState([
+    // OLD MOCK DATA - Kept for reference but not used
   ]);
 
   useEffect(() => {
@@ -162,6 +132,8 @@ const StudentProgress = () => {
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
+
+    fetchProgressData();
 
     const updateTime = () => {
       const now = new Date();
@@ -173,10 +145,131 @@ const StudentProgress = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const fetchProgressData = async () => {
+    try {
+      setIsLoading(true);
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+
+      if (!storedUser || !storedUser.group_id) {
+        console.error('Student not in a group');
+        setIsLoading(false);
+        return;
+      }
+
+      const groupId = storedUser.group_id;
+
+      // Fetch milestones
+      const milestonesResponse = await milestoneService.getGroupMilestones(groupId);
+      setMilestones(milestonesResponse.success ? milestonesResponse.milestones : []);
+
+      // Fetch progress reports
+      const reportsResponse = await progressService.getGroupReports(groupId);
+      setProgressReports(reportsResponse.success ? reportsResponse.reports : []);
+
+      setIsLoading(false);
+    } catch (error) {
+      console.error('Error fetching progress data:', error);
+      setMilestones([]);
+      setProgressReports([]);
+      setIsLoading(false);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
+  };
+
+  const handleAddMilestone = async (e) => {
+    e.preventDefault();
+    try {
+      if (!milestoneForm.title || !milestoneForm.description || !milestoneForm.deadline) {
+        alert('Please fill all required fields');
+        return;
+      }
+
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      const response = await milestoneService.createMilestone({
+        group_id: storedUser.group_id,
+        title: milestoneForm.title,
+        description: milestoneForm.description,
+        deadline: milestoneForm.deadline,
+        deliverables: milestoneForm.deliverables,
+        status: 'pending'
+      });
+
+      if (response.success) {
+        alert('Milestone created successfully!');
+        setShowAddMilestoneModal(false);
+        setMilestoneForm({ title: '', description: '', deadline: '', deliverables: '' });
+        fetchProgressData();
+      } else {
+        alert(response.error || 'Failed to create milestone');
+      }
+    } catch (error) {
+      console.error('Error creating milestone:', error);
+      alert(error.response?.data?.error || 'Failed to create milestone');
+    }
+  };
+
+  const handleSubmitMilestone = async (milestoneId) => {
+    try {
+      const notes = prompt('Enter submission notes (describe what you completed):');
+      if (!notes) return;
+
+      const response = await milestoneService.completeMilestone(milestoneId, notes);
+
+      if (response.success) {
+        alert('Milestone submitted for supervisor approval!');
+        fetchProgressData();
+      } else {
+        alert(response.error || 'Failed to submit milestone');
+      }
+    } catch (error) {
+      console.error('Error submitting milestone:', error);
+      alert(error.response?.data?.error || 'Failed to submit milestone');
+    }
+  };
+
+  const handleSubmitReport = async (e) => {
+    e.preventDefault();
+    try {
+      if (!reportForm.work_completed || !reportForm.report_period_start || !reportForm.report_period_end) {
+        alert('Please fill all required fields');
+        return;
+      }
+
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      const response = await progressService.submitReport({
+        group_id: storedUser.group_id,
+        report_period_start: reportForm.report_period_start,
+        report_period_end: reportForm.report_period_end,
+        work_completed: reportForm.work_completed,
+        challenges_faced: reportForm.challenges_faced,
+        next_steps: reportForm.next_steps,
+        hours_spent: parseFloat(reportForm.hours_spent) || 0
+      });
+
+      if (response.success) {
+        alert('Progress report submitted successfully!');
+        setShowAddReportModal(false);
+        setReportForm({
+          report_period_start: '',
+          report_period_end: '',
+          work_completed: '',
+          challenges_faced: '',
+          next_steps: '',
+          hours_spent: 0
+        });
+        fetchProgressData();
+      } else {
+        alert(response.error || 'Failed to submit report');
+      }
+    } catch (error) {
+      console.error('Error submitting report:', error);
+      alert(error.response?.data?.error || 'Failed to submit report');
+    }
   };
 
   const getStatusColor = (status) => {
@@ -197,11 +290,20 @@ const StudentProgress = () => {
 
   const completedMilestones = milestones.filter(m => m.status === 'completed').length;
   const totalMilestones = milestones.length;
-  const progressPercentage = (completedMilestones / totalMilestones * 100).toFixed(1);
+  const progressPercentage = totalMilestones > 0 ? (completedMilestones / totalMilestones * 100).toFixed(1) : 0;
   const totalHours = progressReports.reduce((sum, r) => sum + (r.hours_spent || 0), 0);
   const averageRating = progressReports.filter(r => r.supervisor_rating).length > 0
     ? (progressReports.reduce((sum, r) => sum + (r.supervisor_rating || 0), 0) / progressReports.filter(r => r.supervisor_rating).length).toFixed(1)
     : 'N/A';
+
+  if (isLoading) {
+    return (
+      <div className="dashboard-loading">
+        <div className="spinner"></div>
+        <p>Loading progress data...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="proposal-status-page">
@@ -232,10 +334,7 @@ const StudentProgress = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button
@@ -392,7 +491,7 @@ const StudentProgress = () => {
         >
           <div className="section-header">
             <h3><Assignment /> Milestones Timeline</h3>
-            <button className="btn-add-milestone" onClick={() => alert('Add milestone')}>
+            <button className="btn-add-milestone" onClick={() => setShowAddMilestoneModal(true)}>
               <Add /> Add Milestone
             </button>
           </div>
@@ -412,8 +511,12 @@ const StudentProgress = () => {
                 <div className="milestone-content">
                   <div className="milestone-header">
                     <h4>{milestone.title}</h4>
-                    <span className="milestone-status" style={{ background: getStatusColor(milestone.status) }}>
-                      {milestone.status.replace('_', ' ').toUpperCase()}
+                    <span className="milestone-status" style={{
+                      background: milestone.approved_by ? '#10B981' :
+                        (milestone.status === 'completed' && milestone.completed_at) ? '#F59E0B' : '#6B7280'
+                    }}>
+                      {milestone.approved_by ? 'APPROVED' :
+                        (milestone.status === 'completed' && milestone.completed_at) ? 'PENDING APPROVAL' : 'NOT SUBMITTED'}
                     </span>
                   </div>
                   <p className="milestone-description">{milestone.description}</p>
@@ -441,10 +544,53 @@ const StudentProgress = () => {
                       <p>{milestone.supervisor_feedback}</p>
                     </div>
                   )}
+
+                  {/* Milestone Actions based on status */}
+                  {milestone.status === 'pending' && !milestone.completed_at && (
+                    <div className="milestone-actions">
+                      <button
+                        className="btn-submit-milestone"
+                        onClick={() => handleSubmitMilestone(milestone.milestone_id)}
+                      >
+                        <CheckCircle /> Submit Milestone
+                      </button>
+                    </div>
+                  )}
+
+                  {milestone.status === 'completed' && milestone.completed_at && !milestone.approved_by && (
+                    <div className="milestone-note" style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '12px',
+                      background: '#FEF3C7',
+                      borderRadius: '8px',
+                      color: '#92400E',
+                      fontSize: '14px'
+                    }}>
+                      <Warning style={{ fontSize: '18px', color: '#F59E0B' }} />
+                      <span>Awaiting supervisor approval</span>
+                    </div>
+                  )}
+
+                  {milestone.submission_notes && (
+                    <div className="milestone-submission">
+                      <strong>Your Submission Notes:</strong>
+                      <p>{milestone.submission_notes}</p>
+                    </div>
+                  )}
                 </div>
               </motion.div>
             ))}
           </div>
+
+          {milestones.length === 0 && (
+            <div className="no-milestones">
+              <Assignment style={{ fontSize: 64, color: '#CBD5E1' }} />
+              <h3>No milestones yet</h3>
+              <p>Create your first milestone to start tracking progress</p>
+            </div>
+          )}
         </motion.div>
 
         {/* Progress Reports Section */}
@@ -456,7 +602,7 @@ const StudentProgress = () => {
         >
           <div className="section-header">
             <h3><Description /> Progress Reports</h3>
-            <button className="btn-add-report" onClick={() => alert('Submit report')}>
+            <button className="btn-add-report" onClick={() => setShowAddReportModal(true)}>
               <Add /> Submit Report
             </button>
           </div>
@@ -531,19 +677,189 @@ const StudentProgress = () => {
               </motion.div>
             ))}
           </div>
+
+          {progressReports.length === 0 && (
+            <div className="no-reports">
+              <Description style={{ fontSize: 64, color: '#CBD5E1' }} />
+              <h3>No progress reports yet</h3>
+              <p>Submit your first progress report to track your work</p>
+            </div>
+          )}
         </motion.div>
 
         {/* Floating Action Button */}
         <motion.button
           className="fab-add"
-          onClick={() => alert('Quick add')}
+          onClick={() => setShowAddReportModal(true)}
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
-          title="Quick Actions"
+          title="Submit Progress Report"
         >
           <Add />
         </motion.button>
       </main>
+
+      {/* Add Milestone Modal */}
+      {showAddMilestoneModal && (
+        <div className="modal-overlay" onClick={() => setShowAddMilestoneModal(false)}>
+          <motion.div
+            className="modal-content"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Add Milestone</h3>
+              <button className="modal-close" onClick={() => setShowAddMilestoneModal(false)}>×</button>
+            </div>
+            <form onSubmit={handleAddMilestone} className="milestone-form">
+              <div className="form-group">
+                <label>Title *</label>
+                <input
+                  type="text"
+                  value={milestoneForm.title}
+                  onChange={(e) => setMilestoneForm({ ...milestoneForm, title: e.target.value })}
+                  placeholder="e.g., Requirements Analysis"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Description *</label>
+                <textarea
+                  value={milestoneForm.description}
+                  onChange={(e) => setMilestoneForm({ ...milestoneForm, description: e.target.value })}
+                  placeholder="Describe what needs to be accomplished..."
+                  rows="3"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Deadline *</label>
+                <input
+                  type="date"
+                  value={milestoneForm.deadline}
+                  onChange={(e) => setMilestoneForm({ ...milestoneForm, deadline: e.target.value })}
+                  min={new Date().toISOString().split('T')[0]}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Deliverables</label>
+                <textarea
+                  value={milestoneForm.deliverables}
+                  onChange={(e) => setMilestoneForm({ ...milestoneForm, deliverables: e.target.value })}
+                  placeholder="List expected deliverables..."
+                  rows="2"
+                />
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="btn-cancel-modal" onClick={() => setShowAddMilestoneModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-submit">
+                  <Add /> Create Milestone
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Add Progress Report Modal */}
+      {showAddReportModal && (
+        <div className="modal-overlay" onClick={() => setShowAddReportModal(false)}>
+          <motion.div
+            className="modal-content"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Submit Progress Report</h3>
+              <button className="modal-close" onClick={() => setShowAddReportModal(false)}>×</button>
+            </div>
+            <form onSubmit={handleSubmitReport} className="report-form">
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Period Start *</label>
+                  <input
+                    type="date"
+                    value={reportForm.report_period_start}
+                    onChange={(e) => setReportForm({ ...reportForm, report_period_start: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Period End *</label>
+                  <input
+                    type="date"
+                    value={reportForm.report_period_end}
+                    onChange={(e) => setReportForm({ ...reportForm, report_period_end: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Work Completed *</label>
+                <textarea
+                  value={reportForm.work_completed}
+                  onChange={(e) => setReportForm({ ...reportForm, work_completed: e.target.value })}
+                  placeholder="Describe what you accomplished during this period..."
+                  rows="4"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Challenges Faced</label>
+                <textarea
+                  value={reportForm.challenges_faced}
+                  onChange={(e) => setReportForm({ ...reportForm, challenges_faced: e.target.value })}
+                  placeholder="Describe any challenges or obstacles..."
+                  rows="3"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Next Steps</label>
+                <textarea
+                  value={reportForm.next_steps}
+                  onChange={(e) => setReportForm({ ...reportForm, next_steps: e.target.value })}
+                  placeholder="What are your plans for the next period..."
+                  rows="3"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Hours Spent</label>
+                <input
+                  type="number"
+                  value={reportForm.hours_spent}
+                  onChange={(e) => setReportForm({ ...reportForm, hours_spent: e.target.value })}
+                  min="0"
+                  step="0.5"
+                  placeholder="0"
+                />
+              </div>
+
+              <div className="modal-actions">
+                <button type="button" className="btn-cancel-modal" onClick={() => setShowAddReportModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-submit">
+                  <Add /> Submit Report
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

@@ -13,6 +13,7 @@ import {
     Schedule,
     Settings,
     SupervisorAccount,
+    TrendingUp,
     Visibility
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
@@ -384,6 +385,9 @@ const EvaluationsList = () => {
                     </button>
                     <button className="nav-item" onClick={() => navigate('/supervisor/logbook')}>
                         <Book /> <span>Logbook Review</span>
+                    </button>
+                    <button className="nav-item" onClick={() => navigate('/supervisor/progress')}>
+                        <TrendingUp /> <span>Progress Review</span>
                     </button>
                     <button className="nav-item active" onClick={() => navigate('/supervisor/evaluate')}>
                         <Assignment /> <span>Evaluations</span>

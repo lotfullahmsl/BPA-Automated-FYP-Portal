@@ -255,3 +255,58 @@ def get_progress_dashboard(group_id):
     
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+
+@bp.route('/reports/supervisor/<int:supervisor_id>', methods=['GET'])
+def get_supervisor_reports(supervisor_id):
+    """
+    Get all progress reports for a supervisor's groups
+    
+    User Flow: Dr. Amna sees all progress reports from her supervised groups
+    """
+    try:
+        from models.supervision import Supervision
+        from models.proposal import Proposal
+        from models.user import Student, User
+        
+        # Get all groups supervised by this supervisor
+        supervisions = Supervision.query.filter_by(supervisor_id=supervisor_id).all()
+        group_ids = [s.group_id for s in supervisions]
+        
+        # Get all progress reports for these groups
+        reports = ProgressReport.query.filter(ProgressReport.group_id.in_(group_ids)).order_by(ProgressReport.submission_date.desc()).all()
+        
+        report_list = []
+        for report in reports:
+            report_dict = report.to_dict()
+            
+            # Get project title
+            proposal = Proposal.query.filter_by(group_id=report.group_id).first()
+            if proposal:
+                report_dict['project_title'] = proposal.title
+            
+            # Get submitter info
+            submitter = User.query.get(report.submitted_by)
+            if submitter:
+                report_dict['submitted_by_name'] = f"{submitter.first_name} {submitter.last_name}"
+            
+            # Get students
+            students = Student.query.filter_by(group_id=report.group_id).all()
+            report_dict['students'] = [
+                {
+                    'name': f"{s.user.first_name} {s.user.last_name}",
+                    'email': s.user.email
+                } for s in students if s.user
+            ]
+            
+            report_list.append(report_dict)
+        
+        return jsonify({
+            'success': True,
+            'reports': report_list,
+            'count': len(reports)
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500

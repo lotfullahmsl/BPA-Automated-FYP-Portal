@@ -15,6 +15,7 @@ import {
     Search,
     Settings,
     SupervisorAccount,
+    TrendingUp,
     Visibility,
     Warning
 } from '@mui/icons-material';
@@ -348,6 +349,9 @@ const LogbookReview = () => {
                     </button>
                     <button className="nav-item active" onClick={() => navigate('/supervisor/logbook')}>
                         <Book /> <span>Logbook Review</span>
+                    </button>
+                    <button className="nav-item" onClick={() => navigate('/supervisor/progress')}>
+                        <TrendingUp /> <span>Progress Review</span>
                     </button>
                     <button className="nav-item" onClick={() => navigate('/supervisor/evaluate')}>
                         <Assignment /> <span>Evaluations</span>

@@ -12,6 +12,7 @@ import {
     PictureAsPdf,
     Search,
     Settings,
+    TrendingUp,
     Visibility,
     Warning
 } from '@mui/icons-material';
@@ -226,6 +227,9 @@ const SupervisorDocuments = () => {
                     </button>
                     <button className="nav-item" onClick={() => navigate('/supervisor/logbook-review')}>
                         <Description /> <span>Logbook Review</span>
+                    </button>
+                    <button className="nav-item" onClick={() => navigate('/supervisor/progress')}>
+                        <TrendingUp /> <span>Progress Review</span>
                     </button>
                     <button className="nav-item active" onClick={() => navigate('/supervisor/documents')}>
                         <Folder /> <span>Documents</span>

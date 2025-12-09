@@ -29,6 +29,7 @@ import Meetings from '../pages/Supervisor/Meetings.jsx';
 import SupervisorStudentProgress from '../pages/Supervisor/StudentProgress.jsx';
 import SupervisorDashboard from '../pages/Supervisor/SupervisorDashboard.jsx';
 import SupervisorDocuments from '../pages/Supervisor/SupervisorDocuments.jsx';
+import SupervisorProgress from '../pages/Supervisor/SupervisorProgress.jsx';
 import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx';
 
 // Coordinator Pages
@@ -217,6 +218,10 @@ const AppRoutes = () => {
       <Route
         path="/supervisor/logbook"
         element={<ProtectedRoute><LogbookReview /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/progress"
+        element={<ProtectedRoute><SupervisorProgress /></ProtectedRoute>}
       />
       <Route
         path="/supervisor/evaluate"

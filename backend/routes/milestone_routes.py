@@ -261,3 +261,59 @@ def approve_milestone(milestone_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+
+@bp.route('/supervisor/<int:supervisor_id>', methods=['GET'])
+def get_supervisor_milestones(supervisor_id):
+    """
+    Get all milestones for a supervisor's groups
+    
+    User Flow: Dr. Amna sees all milestones from her supervised groups
+    """
+    try:
+        from models.supervision import Supervision
+        from models.proposal import Proposal
+        from models.user import Student
+        
+        # Get all groups supervised by this supervisor
+        supervisions = Supervision.query.filter_by(supervisor_id=supervisor_id).all()
+        group_ids = [s.group_id for s in supervisions]
+        
+        # Get all milestones for these groups
+        milestones = Milestone.query.filter(Milestone.group_id.in_(group_ids)).order_by(Milestone.deadline).all()
+        
+        # Check for overdue milestones
+        for milestone in milestones:
+            milestone.check_overdue()
+        
+        db.session.commit()
+        
+        milestone_list = []
+        for milestone in milestones:
+            milestone_dict = milestone.to_dict()
+            
+            # Get project title
+            proposal = Proposal.query.filter_by(group_id=milestone.group_id).first()
+            if proposal:
+                milestone_dict['project_title'] = proposal.title
+            
+            # Get students
+            students = Student.query.filter_by(group_id=milestone.group_id).all()
+            milestone_dict['students'] = [
+                {
+                    'name': f"{s.user.first_name} {s.user.last_name}",
+                    'email': s.user.email
+                } for s in students if s.user
+            ]
+            
+            milestone_list.append(milestone_dict)
+        
+        return jsonify({
+            'success': True,
+            'milestones': milestone_list,
+            'count': len(milestones)
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
