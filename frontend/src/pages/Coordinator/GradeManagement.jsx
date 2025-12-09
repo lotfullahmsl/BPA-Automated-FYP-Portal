@@ -196,24 +196,14 @@ const GradeManagement = () => {
         }
     };
 
-    const exportToCSV = () => {
-        const headers = ['Student Name', 'Registration', ...gradeComponents.map(c => c.label), 'Total', 'Grade', 'Status'];
-        const rows = grades.map(g => [
-            g.student_name,
-            g.registration_number,
-            ...gradeComponents.map(c => g[c.key] || '-'),
-            g.total_score || '-',
-            g.letter_grade || '-',
-            g.is_finalized ? 'Finalized' : (g.is_complete ? 'Complete' : 'Incomplete')
-        ]);
-
-        const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `grades_${new Date().toISOString().split('T')[0]}.csv`;
-        a.click();
+    const exportToCSV = async () => {
+        try {
+            await gradeService.exportGradesCSV();
+            alert('Grades exported successfully!');
+        } catch (error) {
+            console.error('Error exporting grades:', error);
+            alert('Failed to export grades');
+        }
     };
 
     const handleLogout = () => {

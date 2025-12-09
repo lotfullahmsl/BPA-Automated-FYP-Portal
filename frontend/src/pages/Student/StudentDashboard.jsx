@@ -1,11 +1,14 @@
 import {
   AccessTime,
+  Assessment,
   Assignment,
   BarChart,
   Book,
   CheckCircle,
   CloudUpload,
-  Dashboard, Description, Event,
+  Dashboard,
+  Description,
+  Event,
   Group,
   Logout,
   Menu,
@@ -300,6 +303,9 @@ const StudentDashboard = () => {
           </button>
           <button className="nav-item" onClick={() => navigate('/student/progress')}>
             <BarChart /> <span>Progress</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/student/my-grade')}>
+            <Assessment /> <span>My Grade</span>
           </button>
         </nav>
       </aside>

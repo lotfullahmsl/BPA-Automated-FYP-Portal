@@ -13,6 +13,7 @@ import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
 import DocumentsPage from '../pages/Student/DocumentsPage.jsx';
 import LogbookPage from '../pages/Student/LogbookPage.jsx';
+import MyGrade from '../pages/Student/MyGrade.jsx';
 import PartnerMatching from '../pages/Student/PartnerMatching.jsx';
 import ProposalStatus from '../pages/Student/ProposalStatus.jsx';
 import ProposalSubmit from '../pages/Student/ProposalSubmit.jsx';
@@ -205,6 +206,10 @@ const AppRoutes = () => {
       <Route
         path="/student/profile"
         element={<StudentProtectedRoute><StudentProfile /></StudentProtectedRoute>}
+      />
+      <Route
+        path="/student/my-grade"
+        element={<StudentProtectedRoute><MyGrade /></StudentProtectedRoute>}
       />
 
       {/* Supervisor Routes */}

@@ -4,7 +4,7 @@ Phase 9: Final Grading & Completion
 
 Endpoints for calculating, viewing, and finalizing student grades
 """
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, send_file
 from flask_jwt_extended import decode_token
 from models.user import db, Student, User
 from models.grade import FinalGrade
@@ -12,6 +12,8 @@ from models.proposal import Proposal, ProposalEvaluation
 from models.defense import ProposalDefense, DefenseEvaluation
 from models.supervision import ProgressReport
 from datetime import datetime
+import io
+import csv
 
 bp = Blueprint('grades', __name__)
 
@@ -441,4 +443,259 @@ def update_grade_component(student_id):
     
     except Exception as e:
         db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+
+@bp.route('/export/csv', methods=['GET'])
+def export_grades_csv():
+    """
+    Export all grades to CSV
+    
+    User Flow: Coordinator downloads all grades as CSV
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['coordinator', 'admin']:
+                return jsonify({'success': False, 'error': 'Access denied. Coordinators only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get all grades
+        grades = FinalGrade.query.all()
+        
+        # Create CSV in memory
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Registration Number', 'Student Name', 'Program',
+            'Proposal Defense (10%)', 'SRS (10%)', 'Supervisor Evaluation (20%)',
+            'Initial Defense (10%)', 'Midterm Defense (15%)', 'Final Defense (25%)',
+            'Final Thesis (10%)', 'Total Score', 'Letter Grade', 'Status'
+        ])
+        
+        # Write data
+        for grade in grades:
+            student = Student.query.get(grade.student_id)
+            if not student:
+                continue
+            
+            writer.writerow([
+                student.registration_number,
+                f"{student.user.first_name} {student.user.last_name}",
+                student.program,
+                grade.proposal_defense_score or '',
+                grade.srs_score or '',
+                grade.supervisor_evaluation_score or '',
+                grade.initial_defense_score or '',
+                grade.midterm_defense_score or '',
+                grade.final_defense_score or '',
+                grade.final_thesis_score or '',
+                grade.total_score or '',
+                grade.letter_grade or '',
+                'Finalized' if grade.is_finalized else 'Pending'
+            ])
+        
+        # Prepare file for download
+        output.seek(0)
+        return send_file(
+            io.BytesIO(output.getvalue().encode('utf-8')),
+            mimetype='text/csv',
+            as_attachment=True,
+            download_name=f'fyp_grades_{datetime.now().strftime("%Y%m%d")}.csv'
+        )
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/analytics', methods=['GET'])
+def get_grade_analytics():
+    """
+    Get grade analytics and statistics
+    
+    User Flow: Coordinator views grade analytics dashboard
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['coordinator', 'admin']:
+                return jsonify({'success': False, 'error': 'Access denied. Coordinators only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get all grades
+        grades = FinalGrade.query.all()
+        
+        if not grades:
+            return jsonify({
+                'success': True,
+                'analytics': {
+                    'total_students': 0,
+                    'completed': 0,
+                    'finalized': 0,
+                    'average_score': 0,
+                    'pass_rate': 0,
+                    'grade_distribution': {},
+                    'component_averages': {}
+                }
+            }), 200
+        
+        total = len(grades)
+        completed = sum(1 for g in grades if g.is_complete())
+        finalized = sum(1 for g in grades if g.is_finalized)
+        
+        # Grade distribution
+        grade_dist = {'A': 0, 'B+': 0, 'B': 0, 'C+': 0, 'C': 0, 'F': 0}
+        for g in grades:
+            if g.letter_grade:
+                grade_dist[g.letter_grade] = grade_dist.get(g.letter_grade, 0) + 1
+        
+        # Average scores
+        total_scores = [g.total_score for g in grades if g.total_score is not None]
+        avg_total = round(sum(total_scores) / len(total_scores), 2) if total_scores else 0
+        
+        # Component averages
+        component_averages = {}
+        components = [
+            ('proposal_defense_score', 'Proposal Defense'),
+            ('srs_score', 'SRS'),
+            ('supervisor_evaluation_score', 'Supervisor Evaluation'),
+            ('initial_defense_score', 'Initial Defense'),
+            ('midterm_defense_score', 'Midterm Defense'),
+            ('final_defense_score', 'Final Defense'),
+            ('final_thesis_score', 'Final Thesis')
+        ]
+        
+        for field, label in components:
+            scores = [getattr(g, field) for g in grades if getattr(g, field) is not None]
+            component_averages[label] = round(sum(scores) / len(scores), 2) if scores else 0
+        
+        # Pass rate
+        passed = sum(1 for g in grades if g.letter_grade and g.letter_grade != 'F')
+        pass_rate = round((passed / total) * 100, 2) if total > 0 else 0
+        
+        # Top performers
+        top_performers = []
+        sorted_grades = sorted(
+            [g for g in grades if g.total_score is not None],
+            key=lambda x: x.total_score,
+            reverse=True
+        )[:5]
+        
+        for grade in sorted_grades:
+            student = Student.query.get(grade.student_id)
+            if student:
+                top_performers.append({
+                    'name': f"{student.user.first_name} {student.user.last_name}",
+                    'registration_number': student.registration_number,
+                    'total_score': grade.total_score,
+                    'letter_grade': grade.letter_grade
+                })
+        
+        return jsonify({
+            'success': True,
+            'analytics': {
+                'total_students': total,
+                'completed': completed,
+                'finalized': finalized,
+                'incomplete': total - completed,
+                'average_score': avg_total,
+                'pass_rate': pass_rate,
+                'grade_distribution': grade_dist,
+                'component_averages': component_averages,
+                'top_performers': top_performers
+            }
+        }), 200
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@bp.route('/my-grade', methods=['GET'])
+def get_my_grade():
+    """
+    Get current user's grade (Student only)
+    
+    User Flow: Student views their own final grade
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role != 'student':
+                return jsonify({'success': False, 'error': 'Access denied. Students only.'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        # Get student
+        student = Student.query.filter_by(user_id=user_id).first()
+        if not student:
+            return jsonify({'success': False, 'error': 'Student record not found'}), 404
+        
+        # Get grade
+        grade = FinalGrade.query.filter_by(student_id=student.student_id).first()
+        
+        if not grade:
+            return jsonify({
+                'success': False,
+                'error': 'Grade not available yet'
+            }), 404
+        
+        grade_dict = grade.to_dict()
+        
+        # Add student info
+        grade_dict['student'] = {
+            'name': f"{student.user.first_name} {student.user.last_name}",
+            'registration_number': student.registration_number,
+            'program': student.program
+        }
+        
+        # Add proposal info
+        if student.group_id:
+            proposal = Proposal.query.filter_by(group_id=student.group_id).first()
+            if proposal:
+                grade_dict['project'] = {
+                    'title': proposal.title,
+                    'domain': proposal.domain
+                }
+        
+        return jsonify({
+            'success': True,
+            'grade': grade_dict
+        }), 200
+    
+    except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
