@@ -4,6 +4,7 @@ import {
   BarChart,
   Book,
   CheckCircle,
+  Close,
   Dashboard,
   Description,
   Email,
@@ -26,6 +27,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
 import NotificationBell from '../../components/NotificationBell';
+import meetingService from '../../services/meetingService';
+import supervisionService from '../../services/supervisionService';
 import './SupervisorStudents.css';
 
 const SupervisorStudents = () => {
@@ -70,185 +73,57 @@ const SupervisorStudents = () => {
 
   const fetchStudentsData = async () => {
     try {
-      setTimeout(() => {
+      const response = await supervisionService.getSupervisorStudents();
+
+      if (response.success) {
+        // Calculate statistics from the groups data
+        const groups = response.groups || [];
+        const totalStudents = groups.reduce((sum, g) => sum + (g.students?.length || 0), 0);
+        const activeProjects = groups.filter(g => g.supervision?.status === 'active').length;
+        const completedMilestones = groups.reduce((sum, g) => sum + (g.progress?.completed_milestones || 0), 0);
+
         setStudentsData({
-          totalGroups: 5,
-          totalStudents: 15,
-          activeProjects: 5,
-          completedMilestones: 35,
-          groups: [
-            {
-              supervision_id: 1,
-              group_id: 1,
-              assigned_date: '2025-10-15T10:00:00',
-              status: 'active',
-              proposal: {
-                proposal_id: 1,
-                title: 'AI-Powered Disease Diagnosis System',
-                domain: 'Artificial Intelligence',
-                status: 'approved'
-              },
-              students: [
-                {
-                  student_id: 1,
-                  name: 'Ahmed Khan',
-                  email: '01-131-192-036@student.bahria.edu.pk',
-                  registration: '01-131-192-036',
-                  program: 'BS Software Engineering',
-                  semester: 8,
-                  cgpa: 3.45
-                },
-                {
-                  student_id: 2,
-                  name: 'Sara Ali',
-                  email: '01-131-192-037@student.bahria.edu.pk',
-                  registration: '01-131-192-037',
-                  program: 'BS Software Engineering',
-                  semester: 8,
-                  cgpa: 3.67
-                },
-                {
-                  student_id: 3,
-                  name: 'Hassan Raza',
-                  email: '01-131-192-038@student.bahria.edu.pk',
-                  registration: '01-131-192-038',
-                  program: 'BS Software Engineering',
-                  semester: 8,
-                  cgpa: 3.52
-                }
-              ],
-              progress: {
-                total_milestones: 10,
-                completed_milestones: 7,
-                progress_percentage: 70,
-                overdue_milestones: 0
-              },
-              meetings: {
-                total: 12,
-                last_meeting: '2025-12-01T10:00:00',
-                next_meeting: '2025-12-15T10:00:00',
-                pending_logbook: 1
-              },
-              reports: {
-                total: 8,
-                average_rating: 4.2,
-                total_hours: 245.5
-              },
-              health_status: 'good'
+          totalGroups: groups.length,
+          totalStudents,
+          activeProjects,
+          completedMilestones,
+          groups: groups.map(group => ({
+            // Map backend response to frontend structure
+            group_id: group.supervision?.group_id,
+            supervision_id: group.supervision?.supervision_id,
+            assigned_date: group.supervision?.assigned_date,
+            status: group.supervision?.status || 'active',
+            proposal: group.proposal,
+            students: group.students || [],
+            // Use progress from backend or defaults
+            progress: {
+              total_milestones: group.progress?.total_milestones || 10,
+              completed_milestones: group.progress?.completed_milestones || 0,
+              progress_percentage: group.progress?.progress_percentage || 0,
+              overdue_milestones: 0
             },
-            {
-              supervision_id: 2,
-              group_id: 2,
-              assigned_date: '2025-10-20T10:00:00',
-              status: 'active',
-              proposal: {
-                proposal_id: 2,
-                title: 'Smart Traffic Management System',
-                domain: 'Internet of Things',
-                status: 'approved'
-              },
-              students: [
-                {
-                  student_id: 4,
-                  name: 'Ali Hassan',
-                  email: '01-131-192-040@student.bahria.edu.pk',
-                  registration: '01-131-192-040',
-                  program: 'BS Computer Science',
-                  semester: 8,
-                  cgpa: 3.78
-                },
-                {
-                  student_id: 5,
-                  name: 'Fatima Khan',
-                  email: '01-131-192-041@student.bahria.edu.pk',
-                  registration: '01-131-192-041',
-                  program: 'BS Computer Science',
-                  semester: 8,
-                  cgpa: 3.89
-                }
-              ],
-              progress: {
-                total_milestones: 10,
-                completed_milestones: 8,
-                progress_percentage: 80,
-                overdue_milestones: 0
-              },
-              meetings: {
-                total: 14,
-                last_meeting: '2025-12-05T14:00:00',
-                next_meeting: '2025-12-18T14:00:00',
-                pending_logbook: 0
-              },
-              reports: {
-                total: 10,
-                average_rating: 4.8,
-                total_hours: 312.0
-              },
-              health_status: 'excellent'
+            // Default meeting data (backend doesn't provide this yet)
+            meetings: {
+              total: 0,
+              last_meeting: null,
+              next_meeting: null,
+              pending_logbook: 0
             },
-            {
-              supervision_id: 3,
-              group_id: 3,
-              assigned_date: '2025-10-18T10:00:00',
-              status: 'active',
-              proposal: {
-                proposal_id: 3,
-                title: 'E-Learning Platform with Adaptive Learning',
-                domain: 'Web Development',
-                status: 'approved'
-              },
-              students: [
-                {
-                  student_id: 6,
-                  name: 'Usman Ahmed',
-                  email: '01-131-192-045@student.bahria.edu.pk',
-                  registration: '01-131-192-045',
-                  program: 'BS Information Technology',
-                  semester: 8,
-                  cgpa: 3.25
-                },
-                {
-                  student_id: 7,
-                  name: 'Ayesha Malik',
-                  email: '01-131-192-046@student.bahria.edu.pk',
-                  registration: '01-131-192-046',
-                  program: 'BS Information Technology',
-                  semester: 8,
-                  cgpa: 3.34
-                },
-                {
-                  student_id: 8,
-                  name: 'Bilal Khan',
-                  email: '01-131-192-047@student.bahria.edu.pk',
-                  registration: '01-131-192-047',
-                  program: 'BS Information Technology',
-                  semester: 8,
-                  cgpa: 3.12
-                }
-              ],
-              progress: {
-                total_milestones: 10,
-                completed_milestones: 6,
-                progress_percentage: 60,
-                overdue_milestones: 2
-              },
-              meetings: {
-                total: 9,
-                last_meeting: '2025-11-28T11:00:00',
-                next_meeting: '2025-12-12T11:00:00',
-                pending_logbook: 2
-              },
-              reports: {
-                total: 6,
-                average_rating: 3.5,
-                total_hours: 178.0
-              },
-              health_status: 'at_risk'
-            }
-          ]
+            // Default reports data (backend doesn't provide this yet)
+            reports: {
+              total: 0,
+              average_rating: 0,
+              total_hours: 0
+            },
+            // Calculate health status based on progress
+            health_status: group.progress?.progress_percentage >= 75 ? 'excellent' :
+              group.progress?.progress_percentage >= 50 ? 'good' : 'at_risk'
+          }))
         });
-        setIsLoading(false);
-      }, 1000);
+      } else {
+        console.error('Failed to fetch students data:', response.error);
+      }
+      setIsLoading(false);
     } catch (error) {
       console.error('Error fetching students data:', error);
       setIsLoading(false);
@@ -688,8 +563,8 @@ const SupervisorStudents = () => {
             >
               <div className="group-card-header">
                 <div className="group-title-section">
-                  <h3>{group.proposal.title}</h3>
-                  <span className="group-domain">{group.proposal.domain}</span>
+                  <h3>{group.proposal?.title || 'Untitled Project'}</h3>
+                  <span className="group-domain">{group.proposal?.domain || 'N/A'}</span>
                 </div>
                 <span className="health-badge" style={{ background: getHealthStatusColor(group.health_status) }}>
                   {getHealthStatusLabel(group.health_status)}
@@ -713,16 +588,16 @@ const SupervisorStudents = () => {
               </div>
 
               <div className="students-section">
-                <h4><PersonOutline /> Group Members ({group.students.length})</h4>
+                <h4><PersonOutline /> Group Members ({group.students?.length || 0})</h4>
                 <div className="students-list">
-                  {group.students.map((student) => (
+                  {(group.students || []).map((student) => (
                     <div key={student.student_id} className="student-item">
                       <div className="student-avatar"><PersonOutline /></div>
                       <div className="student-info">
                         <span className="student-name">{student.name}</span>
                         <span className="student-reg">{student.registration}</span>
                         <span className="student-program">{student.program}</span>
-                        <span className="student-cgpa">CGPA: {student.cgpa}</span>
+                        <span className="student-cgpa">CGPA: {student.cgpa || 'N/A'}</span>
                       </div>
                       <div className="student-contact">
                         <button className="btn-icon" title="Email"><Email /></button>

@@ -11,6 +11,7 @@ from models.proposal import Proposal
 from models.supervision import Supervision, Milestone, ProgressReport, Meeting
 from models.group import Group
 from models.notification import Notification
+from models.logbook import LogbookEntry
 from services.email_service import send_supervisor_assignment_email
 from datetime import datetime
 
@@ -347,21 +348,38 @@ def get_my_groups():
             milestones = Milestone.query.filter_by(group_id=supervision.group_id).all()
             completed_milestones = len([m for m in milestones if m.status == 'completed'])
             total_milestones = len(milestones)
+            overdue_milestones = len([m for m in milestones if m.status != 'completed' and m.deadline and m.deadline < datetime.now()])
             
             group_data = {
                 'supervision': supervision.to_dict(),
                 'proposal': proposal.to_dict() if proposal else None,
                 'students': [
                     {
+                        'student_id': s.student_id,
                         'name': f"{s.user.first_name} {s.user.last_name}",
                         'email': s.user.email,
-                        'registration': s.registration_number
+                        'registration': s.registration_number,
+                        'program': s.program,
+                        'semester': s.semester,
+                        'cgpa': s.cgpa
                     } for s in students if s.user
                 ],
                 'progress': {
                     'total_milestones': total_milestones,
                     'completed_milestones': completed_milestones,
-                    'progress_percentage': round((completed_milestones / total_milestones * 100), 2) if total_milestones > 0 else 0
+                    'progress_percentage': round((completed_milestones / total_milestones * 100), 2) if total_milestones > 0 else 0,
+                    'overdue_milestones': overdue_milestones
+                },
+                'meetings': {
+                    'total': 0,
+                    'last_meeting': None,
+                    'next_meeting': None,
+                    'pending_logbook': 0
+                },
+                'reports': {
+                    'total': 0,
+                    'average_rating': 0,
+                    'total_hours': 0
                 }
             }
             
