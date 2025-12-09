@@ -8,6 +8,7 @@ import {
     Dashboard,
     Edit,
     Event,
+    Folder,
     Group,
     LocationOn,
     Logout,
@@ -399,6 +400,9 @@ const Meetings = () => {
                     </button>
                     <button className="nav-item active" onClick={() => navigate('/supervisor/meetings')}>
                         <Event /> <span>Meetings</span>
+                    </button>
+                    <button className="nav-item" onClick={() => navigate('/supervisor/documents')}>
+                        <Folder /> <span>Documents</span>
                     </button>
                 </nav>
             </aside>

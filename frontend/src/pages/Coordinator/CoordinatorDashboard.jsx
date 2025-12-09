@@ -5,6 +5,7 @@ import {
     Dashboard,
     Description,
     Event,
+    Folder,
     Group,
     Logout,
     Menu,
@@ -49,33 +50,103 @@ const CoordinatorDashboard = () => {
 
     const fetchDashboardData = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/coordinator/statistics
-            setTimeout(() => {
-                setDashboardData({
-                    totalStudents: 150,
-                    totalGroups: 50,
-                    totalProposals: 48,
-                    submittedProposals: 45,
-                    underReviewProposals: 12,
-                    approvedProposals: 28,
-                    rejectedProposals: 5,
-                    totalDefenses: 120,
-                    scheduledDefenses: 15,
-                    completedDefenses: 105,
-                    totalSupervisors: 25,
-                    activeSupervisors: 22,
-                    averageGroupsPerSupervisor: 2.3,
-                    recentActivities: [
-                        { message: 'New proposal submitted by Group 48', time: '10 minutes ago', type: 'info' },
-                        { message: 'Defense scheduled for Group 15', time: '1 hour ago', type: 'success' },
-                        { message: 'Proposal approved for Group 42', time: '2 hours ago', type: 'success' },
-                        { message: 'Panel assigned to Group 47', time: '3 hours ago', type: 'info' },
-                        { message: 'Supervisor assigned to Group 50', time: '5 hours ago', type: 'success' }
-                    ]
-                });
+            const token = localStorage.getItem('token');
+
+            if (!token) {
                 setIsLoading(false);
-            }, 1000);
+                return;
+            }
+
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+
+            // Fetch all proposals
+            const proposalsRes = await fetch('http://localhost:5000/api/coordinator/proposals', { headers });
+            const proposalsData = proposalsRes.ok ? await proposalsRes.json() : null;
+
+            // Fetch available faculty
+            const facultyRes = await fetch('http://localhost:5000/api/supervisor/available-faculty', { headers });
+            const facultyData = facultyRes.ok ? await facultyRes.json() : null;
+
+            // Fetch unassigned groups
+            const unassignedRes = await fetch('http://localhost:5000/api/supervisor/unassigned-groups', { headers });
+            const unassignedData = unassignedRes.ok ? await unassignedRes.json() : null;
+
+            const proposals = proposalsData?.proposals || [];
+            const faculty = facultyData?.faculty || [];
+            const unassignedGroups = unassignedData?.groups || [];
+
+            // Calculate statistics
+            const totalProposals = proposals.length;
+            const submittedProposals = proposals.filter(p => p.status === 'submitted').length;
+            const underReviewProposals = proposals.filter(p => p.status === 'under_review').length;
+            const approvedProposals = proposals.filter(p => p.status === 'approved').length;
+            const rejectedProposals = proposals.filter(p => p.status === 'rejected').length;
+
+            // Calculate total students from proposals
+            const totalStudents = proposals.reduce((sum, p) => sum + (p.students?.length || 0), 0);
+
+            // Calculate total groups (proposals + unassigned)
+            const totalGroups = proposals.length + unassignedGroups.length;
+
+            // Faculty statistics
+            const totalSupervisors = faculty.length;
+            const activeSupervisors = faculty.filter(f => f.current_load > 0).length;
+            const totalLoad = faculty.reduce((sum, f) => sum + f.current_load, 0);
+            const averageGroupsPerSupervisor = activeSupervisors > 0
+                ? (totalLoad / activeSupervisors).toFixed(1)
+                : 0;
+
+            // Defense statistics (placeholder - would need defense API)
+            const totalDefenses = 0;
+            const scheduledDefenses = 0;
+            const completedDefenses = 0;
+
+            // Recent activities from proposals
+            const recentActivities = proposals
+                .slice(0, 5)
+                .map(p => {
+                    let message = '';
+                    let type = 'info';
+
+                    if (p.status === 'submitted') {
+                        message = `New proposal submitted by Group ${p.group_id}`;
+                        type = 'info';
+                    } else if (p.status === 'approved') {
+                        message = `Proposal approved for Group ${p.group_id}`;
+                        type = 'success';
+                    } else if (p.status === 'under_review') {
+                        message = `Panel assigned to Group ${p.group_id}`;
+                        type = 'info';
+                    }
+
+                    return {
+                        message,
+                        time: new Date(p.submission_date).toLocaleDateString(),
+                        type
+                    };
+                })
+                .filter(a => a.message);
+
+            setDashboardData({
+                totalStudents,
+                totalGroups,
+                totalProposals,
+                submittedProposals,
+                underReviewProposals,
+                approvedProposals,
+                rejectedProposals,
+                totalDefenses,
+                scheduledDefenses,
+                completedDefenses,
+                totalSupervisors,
+                activeSupervisors,
+                averageGroupsPerSupervisor,
+                recentActivities
+            });
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching dashboard data:', error);
             setIsLoading(false);
@@ -187,6 +258,9 @@ const CoordinatorDashboard = () => {
                     </button>
                     <button className="nav-item" onClick={() => navigate('/coordinator/grades')}>
                         <BarChart /> <span>Grades</span>
+                    </button>
+                    <button className="nav-item" onClick={() => navigate('/coordinator/documents')}>
+                        <Folder /> <span>Documents</span>
                     </button>
                 </nav>
             </aside>

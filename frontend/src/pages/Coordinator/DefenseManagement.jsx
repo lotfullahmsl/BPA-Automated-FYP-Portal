@@ -6,6 +6,7 @@ import {
     Dashboard,
     Description,
     Event,
+    Folder,
     Group,
     Logout,
     Menu,
@@ -332,6 +333,9 @@ const DefenseManagement = () => {
                     </button>
                     <button className="nav-item" onClick={() => navigate('/coordinator/grades')}>
                         <Assignment /> <span>Grades</span>
+                    </button>
+                    <button className="nav-item" onClick={() => navigate('/coordinator/documents')}>
+                        <Folder /> <span>Documents</span>
                     </button>
                 </nav>
             </aside>

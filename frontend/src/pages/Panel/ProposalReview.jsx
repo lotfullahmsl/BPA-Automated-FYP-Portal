@@ -71,13 +71,58 @@ const ProposalReview = () => {
 
     const fetchProposals = async () => {
         try {
-            // TODO: Replace with actual API call
-            // GET /api/panel/proposals/assigned
+            setIsLoading(true);
             const token = localStorage.getItem('token');
 
+            // Call backend API to get assigned proposals
+            const response = await fetch('http://localhost:5000/api/evaluations/my-assignments', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Transform backend data to match frontend structure
+                const transformedProposals = data.assignments.map(assignment => ({
+                    evaluation_id: assignment.evaluation_id,
+                    proposal_id: assignment.proposal.proposal_id,
+                    group_id: assignment.proposal.group_id,
+                    title: assignment.proposal.title,
+                    problem_statement: assignment.proposal.problem_statement,
+                    objectives: assignment.proposal.objectives,
+                    methodology: assignment.proposal.methodology,
+                    expected_outcomes: assignment.proposal.expected_outcomes,
+                    domain: assignment.proposal.domain,
+                    status: assignment.proposal.status,
+                    submission_date: assignment.proposal.submission_date,
+                    students: assignment.students,
+                    document: assignment.document,
+                    evaluation_status: assignment.evaluation_status
+                }));
+
+                setProposals(transformedProposals);
+            } else {
+                console.error('Failed to fetch proposals:', data.error);
+                setProposals([]);
+            }
+
+            setIsLoading(false);
+        } catch (error) {
+            console.error('Error fetching proposals:', error);
+            setProposals([]);
+            setIsLoading(false);
+        }
+    };
+
+    // MOCK DATA FALLBACK (for development only - remove in production)
+    const fetchProposalsMock = async () => {
+        try {
             setTimeout(() => {
                 setProposals([
                     {
+                        evaluation_id: 1,
                         proposal_id: 1,
                         group_id: 1,
                         title: 'AI-Based Healthcare Diagnosis System',
@@ -256,11 +301,41 @@ const ProposalReview = () => {
         }
     };
 
-    const downloadDocument = (documentPath, title) => {
-        // TODO: Implement actual download
-        // GET /api/documents/download?path=...
-        console.log('Downloading:', documentPath);
-        alert(`Download functionality for: ${title}`);
+    const downloadDocument = async (document, title) => {
+        try {
+            if (!document || !document.document_id) {
+                alert('No document available for download');
+                return;
+            }
+
+            const token = localStorage.getItem('token');
+
+            // Download document using document_id
+            const response = await fetch(`http://localhost:5000/api/documents/${document.document_id}/download`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                // Create blob and download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = document.file_name || `${title}_proposal.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } else {
+                const error = await response.json();
+                alert(`Failed to download: ${error.error || 'Unknown error'}`);
+            }
+        } catch (error) {
+            console.error('Error downloading document:', error);
+            alert('Failed to download document');
+        }
     };
 
     const formatDate = (dateString) => {
@@ -512,9 +587,10 @@ const ProposalReview = () => {
                             <div className="proposal-card-actions">
                                 <button
                                     className="btn-download"
-                                    onClick={() => downloadDocument(proposal.document_path, proposal.title)}
+                                    onClick={() => downloadDocument(proposal.document, proposal.title)}
+                                    disabled={!proposal.document}
                                 >
-                                    <GetApp /> Download Proposal
+                                    <GetApp /> {proposal.document ? 'Download Proposal' : 'No Document'}
                                 </button>
                                 {!proposal.evaluation_status.evaluated && (
                                     <button

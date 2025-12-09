@@ -59,63 +59,112 @@ const StudentDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const token = localStorage.getItem('token');
-      // TODO: Replace with actual API calls
-      // For now, using mock data
-      setTimeout(() => {
-        setDashboardData({
-          fypRegistered: true,
-          groupId: 'GRP-2025-001',
-          proposalStatus: 'approved',
-          proposalTitle: 'AI-Powered Disease Diagnosis System',
-          plagiarismScore: 18,
-          overallProgress: 65,
-          defenseDate: 'Jan 20, 2026',
-          nextMeeting: { date: 'Dec 12, 2025', time: '10:00 AM', venue: 'Room A-205' },
-          supervisor: {
-            name: 'Dr. Amna Tariq',
-            email: 'amna.tariq@bahria.edu.pk',
-            office: 'Building A, Room 205'
-          },
-          groupMembers: ['Ahmed Khan', 'Sara Ali', 'Hassan Raza'],
-          todayTasks: [
-            { title: 'Complete Chapter 3 documentation', completed: false },
-            { title: 'Push code to GitHub', completed: true },
-            { title: 'Prepare meeting agenda', completed: false },
-            { title: 'Update logbook entry', completed: false }
-          ],
-          upcomingDeadlines: [
-            { title: 'Logbook Entry Due', date: 'Dec 15, 2025', priority: 'high' },
-            { title: 'Progress Report', date: 'Dec 20, 2025', priority: 'medium' },
-            { title: 'Code Review Meeting', date: 'Dec 22, 2025', priority: 'low' },
-            { title: 'Midterm Defense', date: 'Jan 10, 2026', priority: 'high' },
-            { title: 'Final Documentation', date: 'Jan 15, 2026', priority: 'medium' }
-          ],
-          recentActivities: [
-            { message: 'Supervisor approved logbook entry', time: '2 hours ago', type: 'success' },
-            { message: 'New feedback on proposal', time: '1 day ago', type: 'info' },
-            { message: 'Defense date confirmed', time: '3 days ago', type: 'success' }
-          ],
-          stats: {
-            totalMeetings: 12,
-            completedMilestones: 8,
-            totalMilestones: 12,
-            githubCommits: 145,
-            logbookEntries: 15,
-            studyHoursThisWeek: 18.5,
-            studyHoursTarget: 20
-          },
-          weeklyStudyHours: [
-            { day: 'Mon', hours: 3.2 },
-            { day: 'Tue', hours: 4.1 },
-            { day: 'Wed', hours: 2.8 },
-            { day: 'Thu', hours: 3.5 },
-            { day: 'Fri', hours: 2.9 },
-            { day: 'Sat', hours: 1.0 },
-            { day: 'Sun', hours: 1.0 }
-          ]
-        });
+      const groupId = localStorage.getItem('group_id');
+
+      if (!token || !groupId) {
         setIsLoading(false);
-      }, 1000);
+        return;
+      }
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+
+      // Fetch multiple data sources in parallel
+      const [proposalRes, supervisorRes, milestonesRes, meetingsRes, logbookRes, defensesRes] = await Promise.all([
+        fetch(`http://localhost:5000/api/proposals/group/${groupId}`, { headers }).catch(() => null),
+        fetch(`http://localhost:5000/api/supervisor/group/${groupId}`, { headers }).catch(() => null),
+        fetch(`http://localhost:5000/api/milestones/group/${groupId}`, { headers }).catch(() => null),
+        fetch(`http://localhost:5000/api/meetings/group/${groupId}`, { headers }).catch(() => null),
+        fetch(`http://localhost:5000/api/logbook/group/${groupId}`, { headers }).catch(() => null),
+        fetch(`http://localhost:5000/api/defenses/group/${groupId}`, { headers }).catch(() => null)
+      ]);
+
+      // Parse responses
+      const proposalData = proposalRes && proposalRes.ok ? await proposalRes.json() : null;
+      const supervisorData = supervisorRes && supervisorRes.ok ? await supervisorRes.json() : null;
+      const milestonesData = milestonesRes && milestonesRes.ok ? await milestonesRes.json() : null;
+      const meetingsData = meetingsRes && meetingsRes.ok ? await meetingsRes.json() : null;
+      const logbookData = logbookRes && logbookRes.ok ? await logbookRes.json() : null;
+      const defensesData = defensesRes && defensesRes.ok ? await defensesRes.json() : null;
+
+      // Get group members
+      const groupRes = await fetch(`http://localhost:5000/api/students/groups/${groupId}`, { headers });
+      const groupData = groupRes.ok ? await groupRes.json() : null;
+
+      // Process data
+      const proposal = proposalData?.proposal;
+      const supervision = supervisorData?.supervision;
+      const milestones = milestonesData?.milestones || [];
+      const meetings = meetingsData?.meetings || [];
+      const logbookEntries = logbookData?.entries || [];
+      const defenses = defensesData?.defenses || [];
+
+      // Calculate stats
+      const completedMilestones = milestones.filter(m => m.status === 'completed').length;
+      const totalMilestones = milestones.length;
+      const progressPercentage = totalMilestones > 0 ? Math.round((completedMilestones / totalMilestones) * 100) : 0;
+
+      // Find next meeting
+      const upcomingMeetings = meetings.filter(m => new Date(m.meeting_date) > new Date()).sort((a, b) => new Date(a.meeting_date) - new Date(b.meeting_date));
+      const nextMeeting = upcomingMeetings[0];
+
+      // Find defense date
+      const upcomingDefenses = defenses.filter(d => new Date(d.defense_date) > new Date()).sort((a, b) => new Date(a.defense_date) - new Date(b.defense_date));
+      const nextDefense = upcomingDefenses[0];
+
+      // Recent activities from logbook
+      const recentActivities = logbookEntries.slice(0, 3).map(entry => ({
+        message: entry.status === 'approved' ? `Supervisor approved logbook entry` : `Logbook entry ${entry.status}`,
+        time: new Date(entry.created_at).toLocaleDateString(),
+        type: entry.status === 'approved' ? 'success' : 'info'
+      }));
+
+      // Upcoming deadlines from milestones
+      const upcomingDeadlines = milestones
+        .filter(m => m.status !== 'completed' && m.deadline)
+        .map(m => ({
+          title: m.title,
+          date: new Date(m.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          priority: new Date(m.deadline) - new Date() < 7 * 24 * 60 * 60 * 1000 ? 'high' : 'medium'
+        }))
+        .slice(0, 5);
+
+      setDashboardData({
+        fypRegistered: true,
+        groupId: groupId,
+        proposalStatus: proposal?.status || 'not_submitted',
+        proposalTitle: proposal?.title || 'No proposal submitted',
+        plagiarismScore: proposal?.plagiarism_score || 0,
+        overallProgress: progressPercentage,
+        defenseDate: nextDefense ? new Date(nextDefense.defense_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not scheduled',
+        nextMeeting: nextMeeting ? {
+          date: new Date(nextMeeting.meeting_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          time: new Date(nextMeeting.meeting_date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+          venue: nextMeeting.location || 'TBD'
+        } : null,
+        supervisor: supervision?.supervisor ? {
+          name: supervision.supervisor.name,
+          email: supervision.supervisor.email,
+          office: supervision.supervisor.department || 'N/A'
+        } : null,
+        groupMembers: groupData?.members?.map(m => `${m.first_name} ${m.last_name}`) || [],
+        todayTasks: [],
+        upcomingDeadlines: upcomingDeadlines,
+        recentActivities: recentActivities,
+        stats: {
+          totalMeetings: meetings.length,
+          completedMilestones: completedMilestones,
+          totalMilestones: totalMilestones,
+          githubCommits: 0,
+          logbookEntries: logbookEntries.length,
+          studyHoursThisWeek: 0,
+          studyHoursTarget: 20
+        },
+        weeklyStudyHours: []
+      });
+      setIsLoading(false);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
       setIsLoading(false);

@@ -12,7 +12,6 @@ import {
   InsertDriveFile,
   Logout,
   Menu,
-  Notifications,
   PersonOutline,
   PictureAsPdf,
   Search,
@@ -25,6 +24,8 @@ import {
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import NotificationBell from '../../components/NotificationBell';
+import documentService from '../../services/documentService';
 import './DocumentsPage.css';
 
 const DocumentsPage = () => {
@@ -36,118 +37,19 @@ const DocumentsPage = () => {
   const [filterType, setFilterType] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showUploadModal, setShowUploadModal] = useState(false);
-
-  // Mock documents data - will be replaced with API call
-  // All fields from Document, DocumentVersion, and PlagiarismReport models
-  const [documents] = useState([
-    {
-      document_id: 1,
-      uploaded_by: 1,
-      group_id: 1,
-      document_type: 'proposal',
-      file_name: 'proposal_1_1701432000.pdf',
-      file_path: '/uploads/documents/1/proposal_1_1701432000.pdf',
-      file_size: 2457600, // 2.4 MB in bytes
-      file_checksum: 'a1b2c3d4e5f6g7h8i9j0',
-      version: 1,
-      upload_date: '2024-12-01T10:00:00',
-      uploader_name: 'Ahmed Khan',
-      plagiarism_report: {
-        report_id: 1,
-        document_id: 1,
-        turnitin_id: 'TII-2024-001',
-        similarity_score: 8.5,
-        report_url: 'https://turnitin.com/report/001',
-        status: 'completed',
-        checked_at: '2024-12-01T10:05:00',
-        completed_at: '2024-12-01T10:15:00'
-      }
-    },
-    {
-      document_id: 2,
-      uploaded_by: 1,
-      group_id: 1,
-      document_type: 'srs',
-      file_name: 'srs_1_1702036800.pdf',
-      file_path: '/uploads/documents/1/srs_1_1702036800.pdf',
-      file_size: 3145728, // 3 MB in bytes
-      file_checksum: 'b2c3d4e5f6g7h8i9j0k1',
-      version: 2,
-      upload_date: '2024-12-08T14:30:00',
-      uploader_name: 'Sara Ali',
-      plagiarism_report: {
-        report_id: 2,
-        document_id: 2,
-        turnitin_id: 'TII-2024-002',
-        similarity_score: 12.3,
-        report_url: 'https://turnitin.com/report/002',
-        status: 'completed',
-        checked_at: '2024-12-08T14:35:00',
-        completed_at: '2024-12-08T14:45:00'
-      },
-      versions: [
-        {
-          version_id: 1,
-          document_id: 2,
-          version_number: 1,
-          file_path: '/uploads/documents/1/srs_1_1701950400.pdf',
-          uploaded_at: '2024-12-07T14:00:00',
-          changes_description: 'Initial SRS document'
-        },
-        {
-          version_id: 2,
-          document_id: 2,
-          version_number: 2,
-          file_path: '/uploads/documents/1/srs_1_1702036800.pdf',
-          uploaded_at: '2024-12-08T14:30:00',
-          changes_description: 'Updated requirements section based on supervisor feedback'
-        }
-      ]
-    },
-    {
-      document_id: 3,
-      uploaded_by: 1,
-      group_id: 1,
-      document_type: 'presentation',
-      file_name: 'presentation_1_1702641600.pdf',
-      file_path: '/uploads/documents/1/presentation_1_1702641600.pdf',
-      file_size: 1048576, // 1 MB in bytes
-      file_checksum: 'c3d4e5f6g7h8i9j0k1l2',
-      version: 1,
-      upload_date: '2024-12-15T09:00:00',
-      uploader_name: 'Hassan Raza',
-      plagiarism_report: null
-    },
-    {
-      document_id: 4,
-      uploaded_by: 1,
-      group_id: 1,
-      document_type: 'thesis',
-      file_name: 'thesis_1_1703246400.pdf',
-      file_path: '/uploads/documents/1/thesis_1_1703246400.pdf',
-      file_size: 5242880, // 5 MB in bytes
-      file_checksum: 'd4e5f6g7h8i9j0k1l2m3',
-      version: 1,
-      upload_date: '2024-12-22T16:00:00',
-      uploader_name: 'Ahmed Khan',
-      plagiarism_report: {
-        report_id: 3,
-        document_id: 4,
-        turnitin_id: null,
-        similarity_score: null,
-        report_url: null,
-        status: 'processing',
-        checked_at: '2024-12-22T16:05:00',
-        completed_at: null
-      }
-    }
-  ]);
+  const [documents, setDocuments] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [uploadFile, setUploadFile] = useState(null);
+  const [uploadType, setUploadType] = useState('proposal');
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
     }
+
+    fetchDocuments();
 
     const updateTime = () => {
       const now = new Date();
@@ -158,6 +60,125 @@ const DocumentsPage = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  const fetchDocuments = async () => {
+    try {
+      setIsLoading(true);
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+
+      if (!storedUser || !storedUser.group_id) {
+        console.error('No group_id found');
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await documentService.getGroupDocuments(storedUser.group_id);
+
+      if (response.success) {
+        // Map backend data to match UI expectations
+        const mappedDocuments = response.documents.map(doc => ({
+          ...doc,
+          uploader_name: 'Group Member', // Will be enhanced later with user lookup
+          versions: [] // Will be enhanced later with version history
+        }));
+        setDocuments(mappedDocuments);
+      } else {
+        setDocuments([]);
+      }
+
+      setIsLoading(false);
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      setDocuments([]);
+      setIsLoading(false);
+    }
+  };
+
+  const handleUploadDocument = async () => {
+    if (!uploadFile) {
+      alert('Please select a file');
+      return;
+    }
+
+    if (!uploadType) {
+      alert('Please select document type');
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+
+      const response = await documentService.uploadDocument(
+        uploadFile,
+        uploadType,
+        storedUser.group_id
+      );
+
+      if (response.success) {
+        if (response.is_new_version) {
+          alert(`Document updated to version ${response.version}!\n\nPrevious version has been saved in version history.`);
+        } else {
+          alert('Document uploaded successfully!');
+        }
+        setShowUploadModal(false);
+        setUploadFile(null);
+        setUploadType('proposal');
+        fetchDocuments(); // Refresh list
+      } else {
+        alert(response.error || 'Upload failed');
+      }
+    } catch (error) {
+      console.error('Error uploading document:', error);
+      alert(error.response?.data?.error || 'Upload failed');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDownloadDocument = async (documentId, fileName) => {
+    try {
+      await documentService.downloadDocument(documentId, fileName);
+    } catch (error) {
+      console.error('Error downloading document:', error);
+      alert('Failed to download document');
+    }
+  };
+
+  const handleDeleteDocument = async (documentId, fileName) => {
+    // Confirmation dialog
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${fileName}"?\n\nThis will delete all versions. This action cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      const response = await documentService.deleteDocument(documentId);
+
+      if (response.success) {
+        alert('Document and all versions deleted successfully!');
+        fetchDocuments(); // Refresh list
+      } else {
+        alert(response.error || 'Delete failed');
+      }
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      alert(error.response?.data?.error || 'Failed to delete document');
+    }
+  };
+
+  const handleDownloadVersion = async (versionId, versionNumber, fileName) => {
+    try {
+      const versionFileName = `v${versionNumber}_${fileName}`;
+      await documentService.downloadDocumentVersion(versionId, versionFileName);
+    } catch (error) {
+      console.error('Error downloading version:', error);
+      alert('Failed to download version');
+    }
+  };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -238,10 +259,7 @@ const DocumentsPage = () => {
             <span>{currentTime}</span>
           </div>
 
-          <motion.button className="notification-btn" whileHover={{ scale: 1.05 }}>
-            <Notifications />
-            <span className="notification-badge">3</span>
-          </motion.button>
+          <NotificationBell />
 
           <div className="account-section">
             <motion.button
@@ -322,6 +340,13 @@ const DocumentsPage = () => {
           <h2>Document Management</h2>
           <p>Upload and manage all your project documents</p>
         </div>
+
+        {isLoading && (
+          <div className="loading-spinner">
+            <div className="spinner"></div>
+            <p>Loading documents...</p>
+          </div>
+        )}
 
         {/* Stats Cards */}
         <div className="documents-stats">
@@ -491,43 +516,54 @@ const DocumentsPage = () => {
                 )}
 
                 <div className="versions-section">
-                  <h5>Version History ({doc.versions ? doc.versions.length : 1})</h5>
+                  <h5>Version History ({doc.versions ? doc.versions.length + 1 : 1})</h5>
                   <div className="versions-list">
+                    {/* Current Version */}
+                    <div className="version-item current-version">
+                      <div className="version-header">
+                        <span className="version-number">v{doc.version} (Current)</span>
+                        <span className="version-date">{new Date(doc.upload_date).toLocaleDateString()}</span>
+                        <button
+                          className="btn-download-version"
+                          onClick={() => handleDownloadDocument(doc.document_id, doc.file_name)}
+                          title="Download current version"
+                        >
+                          <CloudDownload style={{ fontSize: 16 }} />
+                        </button>
+                      </div>
+                      <p className="version-description">Latest version</p>
+                    </div>
+
+                    {/* Previous Versions */}
                     {doc.versions && doc.versions.length > 0 ? (
-                      doc.versions.slice(-3).reverse().map((version) => (
+                      doc.versions.slice().reverse().map((version) => (
                         <div key={version.version_id} className="version-item">
                           <div className="version-header">
                             <span className="version-number">v{version.version_number}</span>
                             <span className="version-date">{new Date(version.uploaded_at).toLocaleDateString()}</span>
+                            <button
+                              className="btn-download-version"
+                              onClick={() => handleDownloadVersion(version.version_id, version.version_number, doc.file_name)}
+                              title="Download this version"
+                            >
+                              <CloudDownload style={{ fontSize: 16 }} />
+                            </button>
                           </div>
                           {version.changes_description && (
                             <p className="version-description">{version.changes_description}</p>
                           )}
                         </div>
                       ))
-                    ) : (
-                      <div className="version-item">
-                        <div className="version-header">
-                          <span className="version-number">v{doc.version}</span>
-                          <span className="version-date">{new Date(doc.upload_date).toLocaleDateString()}</span>
-                        </div>
-                        <p className="version-description">Initial version</p>
-                      </div>
-                    )}
+                    ) : null}
                   </div>
-                  {doc.versions && doc.versions.length > 3 && (
-                    <button className="btn-view-all-versions" onClick={() => alert('View all versions')}>
-                      View All {doc.versions.length} Versions
-                    </button>
-                  )}
                 </div>
               </div>
 
               <div className="document-actions">
-                <button className="btn-action" onClick={() => alert('Download document')}>
+                <button className="btn-action" onClick={() => handleDownloadDocument(doc.document_id, doc.file_name)}>
                   <CloudDownload /> Download
                 </button>
-                <button className="btn-action danger" onClick={() => alert('Delete document')}>
+                <button className="btn-action danger" onClick={() => handleDeleteDocument(doc.document_id, doc.file_name)}>
                   <Delete /> Delete
                 </button>
               </div>
@@ -553,6 +589,94 @@ const DocumentsPage = () => {
       >
         <Add />
       </motion.button>
+
+      {/* Upload Modal */}
+      {showUploadModal && (
+        <div className="modal-overlay" onClick={() => !isUploading && setShowUploadModal(false)}>
+          <motion.div
+            className="modal-content"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Upload Document</h3>
+              <button className="modal-close" onClick={() => !isUploading && setShowUploadModal(false)} disabled={isUploading}>
+                ×
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <div className="form-group">
+                <label>Document Type *</label>
+                <select
+                  value={uploadType}
+                  onChange={(e) => setUploadType(e.target.value)}
+                  disabled={isUploading}
+                >
+                  <option value="proposal">Proposal</option>
+                  <option value="srs">SRS Document</option>
+                  <option value="thesis">Thesis</option>
+                  <option value="presentation">Presentation</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Select File * (PDF only, max 10MB)</label>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => setUploadFile(e.target.files[0])}
+                  disabled={isUploading}
+                />
+                {uploadFile && (
+                  <div className="file-info">
+                    <PictureAsPdf style={{ color: '#EF4444' }} />
+                    <span>{uploadFile.name}</span>
+                    <span>({(uploadFile.size / 1048576).toFixed(2)} MB)</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="upload-info">
+                <Warning style={{ color: '#F59E0B' }} />
+                <p>
+                  {uploadType === 'proposal' || uploadType === 'thesis'
+                    ? 'This document will be automatically checked for plagiarism using Turnitin.'
+                    : 'This document will be uploaded without plagiarism check.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button
+                className="btn-cancel"
+                onClick={() => setShowUploadModal(false)}
+                disabled={isUploading}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-submit"
+                onClick={handleUploadDocument}
+                disabled={!uploadFile || isUploading}
+              >
+                {isUploading ? (
+                  <>
+                    <div className="spinner-small"></div>
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Upload /> Upload Document
+                  </>
+                )}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

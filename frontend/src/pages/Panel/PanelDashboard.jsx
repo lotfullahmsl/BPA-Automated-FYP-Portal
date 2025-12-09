@@ -60,73 +60,86 @@ const PanelDashboard = () => {
 
     const fetchDashboardData = async () => {
         try {
-            // TODO: Replace with actual API calls
-            // GET /api/panel/dashboard
-            // GET /api/panel/defenses/upcoming
-            // GET /api/panel/evaluations/pending
+            const token = localStorage.getItem('token');
 
-            setTimeout(() => {
-                setStatistics({
-                    total_defenses: 12,
-                    completed_evaluations: 8,
-                    pending_evaluations: 4,
-                    upcoming_defenses: 3
-                });
-
-                setUpcomingDefenses([
-                    {
-                        defense_id: 1,
-                        proposal_id: 1,
-                        title: 'AI-Based Healthcare System',
-                        defense_type: 'proposal',
-                        defense_date: '2025-12-20',
-                        defense_time: '10:00',
-                        location: 'Room D-201',
-                        group_id: 1,
-                        role: 'chair'
-                    },
-                    {
-                        defense_id: 2,
-                        proposal_id: 2,
-                        title: 'E-Commerce Platform',
-                        defense_type: 'initial',
-                        defense_date: '2025-12-22',
-                        defense_time: '14:00',
-                        location: 'Lab A-101',
-                        group_id: 2,
-                        role: 'member'
-                    }
-                ]);
-
-                setPendingEvaluations([
-                    {
-                        defense_id: 3,
-                        proposal_id: 3,
-                        title: 'Smart Home Automation',
-                        defense_type: 'midterm',
-                        defense_date: '2025-12-15',
-                        group_id: 3,
-                        role: 'member'
-                    }
-                ]);
-
-                setRecentActivity([
-                    {
-                        type: 'evaluation_submitted',
-                        message: 'Evaluation submitted for "Blockchain Voting System"',
-                        time: '2 hours ago',
-                        icon: 'success'
-                    },
-                    {
-                        type: 'defense_assigned',
-                        message: 'Assigned to defense panel for "Mobile Learning App"',
-                        time: '1 day ago',
-                        icon: 'info'
-                    }
-                ]);
-
+            if (!token) {
                 setIsLoading(false);
-            }, 1000);
+                return;
+            }
+
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+
+            // Fetch evaluations assigned to this panel member
+            const evaluationsRes = await fetch('http://localhost:5000/api/evaluations/my-assignments', { headers });
+            const evaluationsData = evaluationsRes.ok ? await evaluationsRes.json() : null;
+
+            // Fetch defenses assigned to this panel member
+            const defensesRes = await fetch('http://localhost:5000/api/defenses/my-defenses', { headers });
+            const defensesData = defensesRes.ok ? await defensesRes.json() : null;
+
+            const evaluations = evaluationsData?.assignments || [];
+            const defenses = defensesData?.defenses || [];
+
+            // Calculate statistics
+            const completedEvaluations = evaluations.filter(e => e.evaluation_status?.completed).length;
+            const pendingEvaluationsCount = evaluations.filter(e => !e.evaluation_status?.completed).length;
+
+            // Filter upcoming defenses
+            const now = new Date();
+            const upcomingDefensesList = defenses
+                .filter(d => new Date(d.defense_date) > now)
+                .sort((a, b) => new Date(a.defense_date) - new Date(b.defense_date))
+                .slice(0, 5);
+
+            // Pending evaluations (proposals not yet evaluated)
+            const pendingEvaluationsList = evaluations
+                .filter(e => !e.evaluation_status?.completed)
+                .map(e => ({
+                    defense_id: null,
+                    proposal_id: e.proposal?.proposal_id,
+                    title: e.proposal?.title,
+                    defense_type: 'proposal',
+                    defense_date: null,
+                    group_id: e.proposal?.group_id,
+                    role: 'member'
+                }));
+
+            // Recent activity
+            const recentActivityList = [
+                ...evaluations
+                    .filter(e => e.evaluation_status?.completed)
+                    .slice(0, 3)
+                    .map(e => ({
+                        type: 'evaluation_submitted',
+                        message: `Evaluation submitted for "${e.proposal?.title}"`,
+                        time: new Date(e.evaluation_status?.evaluated_at).toLocaleDateString(),
+                        icon: 'success'
+                    })),
+                ...evaluations
+                    .filter(e => !e.evaluation_status?.completed)
+                    .slice(0, 2)
+                    .map(e => ({
+                        type: 'defense_assigned',
+                        message: `Assigned to evaluate "${e.proposal?.title}"`,
+                        time: 'Recently',
+                        icon: 'info'
+                    }))
+            ];
+
+            setStatistics({
+                total_defenses: defenses.length,
+                completed_evaluations: completedEvaluations,
+                pending_evaluations: pendingEvaluationsCount,
+                upcoming_defenses: upcomingDefensesList.length
+            });
+
+            setUpcomingDefenses(upcomingDefensesList);
+            setPendingEvaluations(pendingEvaluationsList);
+            setRecentActivity(recentActivityList);
+            setIsLoading(false);
         } catch (error) {
             console.error('Error fetching dashboard data:', error);
             setIsLoading(false);

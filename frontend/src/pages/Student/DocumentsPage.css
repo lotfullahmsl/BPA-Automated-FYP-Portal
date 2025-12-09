@@ -346,11 +346,17 @@
     box-shadow: 0 2px 8px rgba(139, 92, 246, 0.15);
 }
 
+.version-item.current-version {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), rgba(139, 92, 246, 0.05));
+    border: 2px solid rgba(59, 130, 246, 0.3);
+}
+
 .version-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
+    gap: 8px;
 }
 
 .version-number {
@@ -366,6 +372,26 @@
     font-size: 12px;
     color: var(--gray-medium);
     font-weight: 500;
+    flex: 1;
+}
+
+.btn-download-version {
+    background: transparent;
+    border: none;
+    color: var(--primary-blue);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+.btn-download-version:hover {
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--secondary-blue);
+    transform: scale(1.1);
 }
 
 .version-description {

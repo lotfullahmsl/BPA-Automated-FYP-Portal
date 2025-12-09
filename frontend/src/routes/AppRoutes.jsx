@@ -28,10 +28,12 @@ import LogbookReview from '../pages/Supervisor/LogbookReview.jsx';
 import Meetings from '../pages/Supervisor/Meetings.jsx';
 import SupervisorStudentProgress from '../pages/Supervisor/StudentProgress.jsx';
 import SupervisorDashboard from '../pages/Supervisor/SupervisorDashboard.jsx';
+import SupervisorDocuments from '../pages/Supervisor/SupervisorDocuments.jsx';
 import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/Coordinator/CoordinatorDashboard.jsx';
+import CoordinatorDocuments from '../pages/Coordinator/CoordinatorDocuments.jsx';
 import DefenseManagement from '../pages/Coordinator/DefenseManagement.jsx';
 import GradeManagement from '../pages/Coordinator/GradeManagement.jsx';
 import ProposalManagement from '../pages/Coordinator/ProposalManagement.jsx';
@@ -232,6 +234,14 @@ const AppRoutes = () => {
         path="/supervisor/student/:id"
         element={<ProtectedRoute><SupervisorStudentProgress /></ProtectedRoute>}
       />
+      <Route
+        path="/supervisor/documents"
+        element={<ProtectedRoute><SupervisorDocuments /></ProtectedRoute>}
+      />
+      <Route
+        path="/supervisor/logbook-review"
+        element={<ProtectedRoute><LogbookReview /></ProtectedRoute>}
+      />
 
       {/* Coordinator Routes */}
       <Route
@@ -253,6 +263,14 @@ const AppRoutes = () => {
       <Route
         path="/coordinator/grades"
         element={<ProtectedRoute><GradeManagement /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/documents"
+        element={<ProtectedRoute><CoordinatorDocuments /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/supervisor-allocation"
+        element={<ProtectedRoute><SupervisorAllocation /></ProtectedRoute>}
       />
 
       {/* Panel Routes */}

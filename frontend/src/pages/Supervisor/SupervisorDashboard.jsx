@@ -7,6 +7,7 @@ import {
   CheckCircle,
   Dashboard,
   Event,
+  Folder,
   Group,
   Logout,
   Menu,
@@ -58,173 +59,123 @@ const SupervisorDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const token = localStorage.getItem('token');
-      // TODO: Replace with actual API calls
-      // GET /api/supervisor/my-groups
-      // GET /api/evaluations/my-assignments
-      // GET /api/meetings/supervisor/:id
+      const userId = user?.user_id;
 
-      setTimeout(() => {
-        setDashboardData({
-          totalStudents: 15,
-          activeGroups: 5,
-          pendingReviews: 8,
-          pendingEvaluations: 3,
-          completedEvaluations: 12,
-          upcomingMeetings: 3,
-          totalMeetings: 45,
-          averageProgress: 72,
-          groups: [
-            {
-              supervision_id: 1,
-              group_id: 1,
-              assigned_date: '2025-10-15T10:00:00',
-              status: 'active',
-              proposal: {
-                proposal_id: 1,
-                title: 'AI-Powered Disease Diagnosis System',
-                domain: 'Artificial Intelligence',
-                status: 'approved'
-              },
-              students: [
-                { name: 'Ahmed Khan', email: '01-131-192-036@student.bahria.edu.pk', registration: '01-131-192-036' },
-                { name: 'Sara Ali', email: '01-131-192-037@student.bahria.edu.pk', registration: '01-131-192-037' },
-                { name: 'Hassan Raza', email: '01-131-192-038@student.bahria.edu.pk', registration: '01-131-192-038' }
-              ],
-              progress: {
-                total_milestones: 10,
-                completed_milestones: 7,
-                progress_percentage: 70
-              },
-              lastMeeting: '2025-12-01T10:00:00',
-              nextMeeting: '2025-12-15T10:00:00'
-            },
-            {
-              supervision_id: 2,
-              group_id: 2,
-              assigned_date: '2025-10-20T10:00:00',
-              status: 'active',
-              proposal: {
-                proposal_id: 2,
-                title: 'Smart Traffic Management System',
-                domain: 'Internet of Things',
-                status: 'approved'
-              },
-              students: [
-                { name: 'Ali Hassan', email: '01-131-192-040@student.bahria.edu.pk', registration: '01-131-192-040' },
-                { name: 'Fatima Khan', email: '01-131-192-041@student.bahria.edu.pk', registration: '01-131-192-041' }
-              ],
-              progress: {
-                total_milestones: 10,
-                completed_milestones: 8,
-                progress_percentage: 80
-              },
-              lastMeeting: '2025-12-05T14:00:00',
-              nextMeeting: '2025-12-18T14:00:00'
-            },
-            {
-              supervision_id: 3,
-              group_id: 3,
-              assigned_date: '2025-10-18T10:00:00',
-              status: 'active',
-              proposal: {
-                proposal_id: 3,
-                title: 'E-Learning Platform with Adaptive Learning',
-                domain: 'Web Development',
-                status: 'approved'
-              },
-              students: [
-                { name: 'Usman Ahmed', email: '01-131-192-045@student.bahria.edu.pk', registration: '01-131-192-045' },
-                { name: 'Ayesha Malik', email: '01-131-192-046@student.bahria.edu.pk', registration: '01-131-192-046' },
-                { name: 'Bilal Khan', email: '01-131-192-047@student.bahria.edu.pk', registration: '01-131-192-047' }
-              ],
-              progress: {
-                total_milestones: 10,
-                completed_milestones: 6,
-                progress_percentage: 60
-              },
-              lastMeeting: '2025-11-28T11:00:00',
-              nextMeeting: '2025-12-12T11:00:00'
-            }
-          ],
-          pendingLogbookEntries: [
-            {
-              meeting_id: 1,
-              group_id: 1,
-              group_name: 'AI-Powered Disease Diagnosis System',
-              student_name: 'Ahmed Khan',
-              meeting_date: '2025-12-01T10:00:00',
-              agenda: 'Discuss implementation progress and database design',
-              status: 'pending'
-            },
-            {
-              meeting_id: 2,
-              group_id: 2,
-              group_name: 'Smart Traffic Management System',
-              student_name: 'Ali Hassan',
-              meeting_date: '2025-12-05T14:00:00',
-              agenda: 'Review sensor integration and data collection',
-              status: 'pending'
-            }
-          ],
-          upcomingMeetingsList: [
-            {
-              meeting_id: 3,
-              group_id: 1,
-              group_name: 'AI-Powered Disease Diagnosis System',
-              meeting_date: '2025-12-15T10:00:00',
-              duration_minutes: 60,
-              location: 'Room A-205',
-              agenda: 'Midterm defense preparation and documentation review'
-            },
-            {
-              meeting_id: 4,
-              group_id: 3,
-              group_name: 'E-Learning Platform with Adaptive Learning',
-              meeting_date: '2025-12-12T11:00:00',
-              duration_minutes: 45,
-              location: 'Online - Zoom',
-              agenda: 'Discuss UI/UX improvements and testing strategy'
-            },
-            {
-              meeting_id: 5,
-              group_id: 2,
-              group_name: 'Smart Traffic Management System',
-              meeting_date: '2025-12-18T14:00:00',
-              duration_minutes: 60,
-              location: 'Room B-301',
-              agenda: 'Final implementation review and deployment planning'
-            }
-          ],
-          pendingEvaluations: [
-            {
-              evaluation_id: 1,
-              proposal_id: 4,
-              proposal_title: 'Blockchain-Based Voting System',
-              group_id: 4,
-              students: ['Zain Ali', 'Hira Ahmed'],
-              deadline: '2025-12-20T23:59:59',
-              status: 'pending'
-            },
-            {
-              evaluation_id: 2,
-              proposal_id: 5,
-              proposal_title: 'Mobile Health Monitoring App',
-              group_id: 5,
-              students: ['Kamran Shah', 'Nida Khan', 'Asad Malik'],
-              deadline: '2025-12-22T23:59:59',
-              status: 'pending'
-            }
-          ],
-          recentActivities: [
-            { message: 'Ahmed Khan submitted logbook entry', time: '2 hours ago', type: 'info', group: 'Group 1' },
-            { message: 'Progress report approved for Group 2', time: '5 hours ago', type: 'success', group: 'Group 2' },
-            { message: 'Milestone completed by Group 3', time: '1 day ago', type: 'success', group: 'Group 3' },
-            { message: 'New evaluation assigned', time: '2 days ago', type: 'warning', group: 'Panel' },
-            { message: 'Meeting scheduled with Group 1', time: '3 days ago', type: 'info', group: 'Group 1' }
-          ]
-        });
+      if (!token) {
         setIsLoading(false);
-      }, 1000);
+        return;
+      }
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+
+      // Fetch supervised groups
+      const groupsRes = await fetch('http://localhost:5000/api/supervisor/my-groups', { headers });
+      const groupsData = groupsRes.ok ? await groupsRes.json() : null;
+
+      // Fetch evaluations
+      const evaluationsRes = await fetch('http://localhost:5000/api/evaluations/my-assignments', { headers });
+      const evaluationsData = evaluationsRes.ok ? await evaluationsRes.json() : null;
+
+      const groups = groupsData?.groups || [];
+      const evaluations = evaluationsData?.assignments || [];
+
+      // Calculate statistics
+      const totalStudents = groups.reduce((sum, g) => sum + (g.students?.length || 0), 0);
+      const activeGroups = groups.filter(g => g.supervision?.status === 'active').length;
+
+      // Get all meetings from all groups
+      let allMeetings = [];
+      let allLogbookEntries = [];
+
+      for (const group of groups) {
+        try {
+          const meetingsRes = await fetch(`http://localhost:5000/api/meetings/group/${group.supervision.group_id}`, { headers });
+          if (meetingsRes.ok) {
+            const meetingsData = await meetingsRes.json();
+            allMeetings = [...allMeetings, ...(meetingsData.meetings || []).map(m => ({
+              ...m,
+              group_name: group.proposal?.title || `Group ${group.supervision.group_id}`
+            }))];
+          }
+
+          const logbookRes = await fetch(`http://localhost:5000/api/logbook/group/${group.supervision.group_id}`, { headers });
+          if (logbookRes.ok) {
+            const logbookData = await logbookRes.json();
+            allLogbookEntries = [...allLogbookEntries, ...(logbookData.entries || []).map(e => ({
+              ...e,
+              group_name: group.proposal?.title || `Group ${group.supervision.group_id}`,
+              group_id: group.supervision.group_id
+            }))];
+          }
+        } catch (err) {
+          console.error(`Error fetching data for group ${group.supervision.group_id}:`, err);
+        }
+      }
+
+      // Filter pending logbook entries
+      const pendingLogbookEntries = allLogbookEntries
+        .filter(e => e.status === 'pending')
+        .slice(0, 5);
+
+      // Filter upcoming meetings
+      const now = new Date();
+      const upcomingMeetingsList = allMeetings
+        .filter(m => new Date(m.meeting_date) > now)
+        .sort((a, b) => new Date(a.meeting_date) - new Date(b.meeting_date))
+        .slice(0, 5);
+
+      // Filter pending evaluations
+      const pendingEvaluations = evaluations
+        .filter(e => !e.evaluation_status?.completed)
+        .map(e => ({
+          evaluation_id: e.evaluation_id,
+          proposal_id: e.proposal?.proposal_id,
+          proposal_title: e.proposal?.title,
+          group_id: e.proposal?.group_id,
+          students: e.students?.map(s => s.name) || [],
+          deadline: null,
+          status: 'pending'
+        }));
+
+      const completedEvaluations = evaluations.filter(e => e.evaluation_status?.completed).length;
+
+      // Calculate average progress
+      const progressValues = groups.map(g => g.progress?.progress_percentage || 0);
+      const averageProgress = progressValues.length > 0
+        ? Math.round(progressValues.reduce((sum, val) => sum + val, 0) / progressValues.length)
+        : 0;
+
+      // Recent activities
+      const recentActivities = allLogbookEntries
+        .slice(0, 5)
+        .map(entry => ({
+          message: entry.status === 'approved'
+            ? `Logbook entry approved for ${entry.group_name}`
+            : `New logbook entry from ${entry.group_name}`,
+          time: new Date(entry.created_at).toLocaleDateString(),
+          type: entry.status === 'approved' ? 'success' : 'info',
+          group: `Group ${entry.group_id}`
+        }));
+
+      setDashboardData({
+        totalStudents,
+        activeGroups,
+        pendingReviews: pendingLogbookEntries.length,
+        pendingEvaluations: pendingEvaluations.length,
+        completedEvaluations,
+        upcomingMeetings: upcomingMeetingsList.length,
+        totalMeetings: allMeetings.length,
+        averageProgress,
+        groups,
+        pendingLogbookEntries,
+        upcomingMeetingsList,
+        pendingEvaluations,
+        recentActivities
+      });
+      setIsLoading(false);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
       setIsLoading(false);
@@ -360,6 +311,9 @@ const SupervisorDashboard = () => {
           </button>
           <button className="nav-item" onClick={() => navigate('/supervisor/meetings')}>
             <Event /> <span>Meetings</span>
+          </button>
+          <button className="nav-item" onClick={() => navigate('/supervisor/documents')}>
+            <Folder /> <span>Documents</span>
           </button>
         </nav>
       </aside>

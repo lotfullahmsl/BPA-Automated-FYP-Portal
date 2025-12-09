@@ -33,8 +33,9 @@ class Document(db.Model):
     version = db.Column(db.Integer, default=1, nullable=False)
     upload_date = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     
-    # Relationship
+    # Relationships
     plagiarism_report = db.relationship('PlagiarismReport', backref='document', uselist=False, cascade='all, delete-orphan')
+    versions = db.relationship('DocumentVersion', backref='document', cascade='all, delete-orphan')
     
     __table_args__ = (
         db.Index('idx_group_type', 'group_id', 'document_type'),
