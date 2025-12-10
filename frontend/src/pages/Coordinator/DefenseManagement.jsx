@@ -58,8 +58,8 @@ const DefenseManagement = () => {
     ];
 
     const rooms = [
-        'Room D-201', 'Room D-202', 'Room D-205', 'Room D-230',
-        'Lab A-101', 'Lab A-102', 'Conference Room', 'Auditorium'
+        'JB-4-17', 'JB-4-18', 'JB-4-19', 'JB-4-03',
+        'JB-4-01', 'JB-4-02', 'Auditorium', 'Software FYP Lab'
     ];
 
     useEffect(() => {
@@ -131,7 +131,14 @@ const DefenseManagement = () => {
                     }
                 }
 
-                setDefenses(defensesData);
+                // Sort defenses by defense date and time (most recent first)
+                const sortedDefenses = defensesData.sort((a, b) => {
+                    const dateTimeA = new Date(`${a.defense_date} ${a.defense_time}`);
+                    const dateTimeB = new Date(`${b.defense_date} ${b.defense_time}`);
+                    return dateTimeB - dateTimeA; // Most recent first
+                });
+
+                setDefenses(sortedDefenses);
             }
 
             setIsLoading(false);
@@ -419,124 +426,135 @@ const DefenseManagement = () => {
                     </button>
                 </div>
 
-                <div className="defenses-section" style={{ width: '100%', maxWidth: '100%' }}>
-                    <div className="defenses-list" style={{ width: '100%', maxWidth: '100%' }}>
-                        {defenses.map((defense) => (
-                            <motion.div
-                                key={defense.defense_id}
-                                className="defense-card"
-                                style={{
-                                    borderLeftColor: getDefenseTypeColor(defense.defense_type),
-                                    width: '100%',
-                                    maxWidth: '100%',
-                                    margin: '0',
-                                    flex: 'none'
-                                }}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                            >
-                                <div className="defense-card-header">
-                                    <div>
-                                        <h4>{defense.title}</h4>
-                                        <p className="group-info">
-                                            <Group /> Group {defense.group_id}
-                                        </p>
-                                    </div>
+                <div className="defenses-grid">
+                    {defenses.map((defense) => (
+                        <motion.div
+                            key={defense.defense_id}
+                            className="defense-card"
+                            style={{ borderLeftColor: getDefenseTypeColor(defense.defense_type) }}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                        >
+                            <div className="defense-card-header">
+                                <div className="header-badges">
                                     <span
                                         className="defense-type-badge"
                                         style={{ background: getDefenseTypeColor(defense.defense_type) }}
                                     >
                                         {defenseTypes.find(t => t.value === defense.defense_type)?.label}
                                     </span>
+                                    {defense.status === 'completed' && (
+                                        <span className="status-badge completed">
+                                            <CheckCircle /> Completed
+                                        </span>
+                                    )}
+                                    {defense.status === 'scheduled' && (
+                                        <span className="status-badge scheduled">
+                                            <Event /> Scheduled
+                                        </span>
+                                    )}
                                 </div>
+                                {defense.result && (
+                                    <div className="defense-result-header">
+                                        <span className={`result-badge ${defense.result}`}>
+                                            {defense.result === 'pass' ? '✓ PASS' : '✗ FAIL'}
+                                        </span>
+                                        <span className="result-score">{defense.average_score}/100</span>
+                                    </div>
+                                )}
+                            </div>
 
-                                <div className="defense-card-body">
-                                    <div className="defense-info">
-                                        <div className="info-item">
-                                            <Event />
-                                            <span>{new Date(defense.defense_date).toLocaleDateString()} at {defense.defense_time}</span>
-                                        </div>
-                                        <div className="info-item">
-                                            <Room />
-                                            <span>{defense.location}</span>
-                                        </div>
-                                        <div className="info-item">
-                                            <AccessTime />
-                                            <span>{defense.duration_minutes} minutes</span>
-                                        </div>
-                                        <div className="info-item">
-                                            <SupervisorAccount />
-                                            <span>{defense.panel_count || 0} panel members</span>
-                                        </div>
+                            <div className="defense-card-body">
+                                <h3>{defense.title}</h3>
+                                <p className="group-info">
+                                    <Group /> Group {defense.group_id}
+                                </p>
+
+                                <div className="defense-info-grid">
+                                    <div className="info-item">
+                                        <Event />
+                                        <span>{new Date(defense.defense_date).toLocaleDateString()} at {defense.defense_time}</span>
+                                    </div>
+                                    <div className="info-item">
+                                        <Room />
+                                        <span>{defense.location}</span>
+                                    </div>
+                                    <div className="info-item">
+                                        <AccessTime />
+                                        <span>{defense.duration_minutes} minutes</span>
+                                    </div>
+                                    <div className="info-item">
+                                        <SupervisorAccount />
+                                        <span>{defense.panel_count || 0} panel members</span>
                                     </div>
                                 </div>
 
-                                <div className="defense-card-actions">
-                                    {(!defense.panel_count || defense.panel_count === 0) && defense.defense_type !== 'srs' && (
-                                        <button
-                                            className="btn-primary"
-                                            onClick={() => {
-                                                setSelectedDefense(defense);
-                                                setShowPanelModal(true);
-                                            }}
-                                        >
-                                            <SupervisorAccount /> Assign Panel
-                                        </button>
-                                    )}
-                                    {defense.defense_type === 'srs' && defense.panel_count >= 1 && (
-                                        <div className="info-badge" style={{ background: '#EC4899', color: 'white', padding: '8px 16px', borderRadius: '6px', fontSize: '13px' }}>
+                                {defense.defense_type === 'srs' && defense.panel_count >= 1 && (
+                                    <div className="status-info">
+                                        <div className="info-badge supervisor-assigned">
                                             ✓ Supervisor Auto-Assigned
                                         </div>
-                                    )}
-                                    {defense.defense_type === 'srs' && defense.status === 'scheduled' && defense.evaluations_count === 0 && (
-                                        <div className="info-badge" style={{ background: '#F59E0B', color: 'white', padding: '8px 16px', borderRadius: '6px', fontSize: '13px' }}>
+                                    </div>
+                                )}
+
+                                {defense.defense_type === 'srs' && defense.status === 'scheduled' && defense.evaluations_count === 0 && (
+                                    <div className="status-info">
+                                        <div className="info-badge awaiting-evaluation">
                                             ⏳ Awaiting Supervisor Evaluation
                                         </div>
-                                    )}
-                                    {defense.status === 'scheduled' && defense.presentation_file_id && (
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="defense-card-actions">
+                                {(!defense.panel_count || defense.panel_count === 0) && defense.defense_type !== 'srs' && (
+                                    <button
+                                        className="btn-assign-panel"
+                                        onClick={() => {
+                                            setSelectedDefense(defense);
+                                            setShowPanelModal(true);
+                                        }}
+                                    >
+                                        <SupervisorAccount /> Assign Panel
+                                    </button>
+                                )}
+
+                                {defense.status === 'scheduled' && defense.presentation_file_id && (
+                                    <button
+                                        className="btn-mark-completed"
+                                        onClick={() => handleMarkCompleted(defense)}
+                                    >
+                                        <CheckCircle /> Mark as Completed
+                                    </button>
+                                )}
+
+                                {defense.status === 'completed' && !defense.result && (
+                                    defense.evaluations_count >= defense.panel_count ||
+                                    (defense.defense_type === 'srs' && defense.evaluations_count >= 1)
+                                ) && (
                                         <button
-                                            className="btn-success"
-                                            onClick={() => handleMarkCompleted(defense)}
+                                            className="btn-finalize"
+                                            onClick={() => handleFinalizeDefense(defense)}
                                         >
-                                            <CheckCircle /> Mark as Completed
+                                            <Assignment /> Finalize Defense
                                         </button>
                                     )}
-                                    {defense.status === 'completed' && !defense.result && (
-                                        defense.evaluations_count >= defense.panel_count ||
-                                        (defense.defense_type === 'srs' && defense.evaluations_count >= 1)
-                                    ) && (
-                                            <button
-                                                className="btn-warning"
-                                                onClick={() => handleFinalizeDefense(defense)}
-                                                style={{ background: '#F59E0B' }}
-                                            >
-                                                <Assignment /> Finalize Defense
-                                            </button>
-                                        )}
-                                    {defense.result && (
-                                        <div className="defense-result">
-                                            <span className={`result-badge ${defense.result}`}>
-                                                {defense.result === 'pass' ? '✓ PASS' : '✗ FAIL'}
-                                            </span>
-                                            <span className="result-score">{defense.average_score}/100</span>
-                                        </div>
-                                    )}
-                                    <button className="btn-secondary">
-                                        <Visibility /> View Details
-                                    </button>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
 
-                    {defenses.length === 0 && (
-                        <div className="empty-state">
-                            <Event style={{ fontSize: 64, color: '#CBD5E1' }} />
-                            <h3>No defenses scheduled</h3>
-                            <p>Click "Schedule Defense" to add a new defense session</p>
-                        </div>
-                    )}
+                                <button className="btn-view-details">
+                                    <Visibility /> View Details
+                                </button>
+                            </div>
+                        </motion.div>
+                    ))}
                 </div>
+
+                {defenses.length === 0 && (
+                    <div className="empty-state">
+                        <Event style={{ fontSize: 64, color: '#10B981' }} />
+                        <h3>No Defenses Scheduled</h3>
+                        <p>Click "Schedule Defense" to add a new defense session</p>
+                    </div>
+                )}
             </main>
 
             {/* Schedule Defense Modal */}
@@ -557,6 +575,23 @@ const DefenseManagement = () => {
 
                         <div className="modal-body">
                             <div className="form-group">
+                                <label>Defense Type</label>
+                                <div className="defense-type-selector">
+                                    {defenseTypes.map((type) => (
+                                        <button
+                                            key={type.value}
+                                            className={formData.defense_type === type.value ? 'active' : ''}
+                                            style={{ borderColor: type.color }}
+                                            onClick={() => setFormData({ ...formData, defense_type: type.value })}
+                                        >
+                                            {type.label}
+                                            {type.weight && <span className="weight">({type.weight}%)</span>}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="form-group">
                                 <label>Group</label>
                                 <select
                                     value={formData.proposal_id}
@@ -572,23 +607,6 @@ const DefenseManagement = () => {
                                 {eligibleGroups.length === 0 && formData.defense_type && (
                                     <p className="helper-text">No groups eligible for {formData.defense_type} defense yet</p>
                                 )}
-                            </div>
-
-                            <div className="form-group">
-                                <label>Defense Type</label>
-                                <div className="defense-type-selector">
-                                    {defenseTypes.map((type) => (
-                                        <button
-                                            key={type.value}
-                                            className={formData.defense_type === type.value ? 'active' : ''}
-                                            style={{ borderColor: type.color }}
-                                            onClick={() => setFormData({ ...formData, defense_type: type.value })}
-                                        >
-                                            {type.label}
-                                            {type.weight && <span className="weight">({type.weight}%)</span>}
-                                        </button>
-                                    ))}
-                                </div>
                             </div>
 
                             <div className="form-row">

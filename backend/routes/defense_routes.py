@@ -604,6 +604,13 @@ def get_my_defenses():
             defense_dict['invitation_status'] = assignment.invitation_status
             defense_dict['panel_member_id'] = assignment.panel_member_id
             
+            # Check if this faculty member has evaluated this defense
+            existing_evaluation = DefenseEvaluation.query.filter_by(
+                defense_id=defense.defense_id,
+                evaluator_id=faculty.faculty_id
+            ).first()
+            defense_dict['has_evaluated'] = existing_evaluation is not None
+            
             # Get students
             students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
             defense_dict['students'] = [

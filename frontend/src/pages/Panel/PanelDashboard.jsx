@@ -73,70 +73,123 @@ const PanelDashboard = () => {
                 'Content-Type': 'application/json'
             };
 
-            // Fetch evaluations assigned to this panel member
-            const evaluationsRes = await fetch('http://localhost:5000/api/evaluations/my-assignments', { headers });
-            const evaluationsData = evaluationsRes.ok ? await evaluationsRes.json() : null;
+            console.log('Fetching panel dashboard data...');
 
             // Fetch defenses assigned to this panel member
             const defensesRes = await fetch('http://localhost:5000/api/defenses/my-defenses', { headers });
+
+            if (!defensesRes.ok) {
+                console.error('Defenses API Error:', defensesRes.status, defensesRes.statusText);
+                const errorText = await defensesRes.text();
+                console.error('Error response:', errorText);
+            }
+
             const defensesData = defensesRes.ok ? await defensesRes.json() : null;
 
-            const evaluations = evaluationsData?.assignments || [];
+            console.log('Defenses API Response:', defensesData);
+
+            if (!defensesData || !defensesData.success) {
+                console.error('Failed to fetch defenses:', defensesData?.error || 'Unknown error');
+            }
+
             const defenses = (defensesData?.defenses || []).map(d => ({
                 ...d,
                 role: d.my_role || 'member' // Map my_role to role for UI
             }));
 
-            // Calculate statistics
-            const completedEvaluations = evaluations.filter(e => e.evaluation_status?.completed).length;
-            const pendingEvaluationsCount = evaluations.filter(e => !e.evaluation_status?.completed).length;
+            console.log('Processed defenses:', defenses);
 
-            // Filter upcoming defenses
+            // Calculate statistics
             const now = new Date();
+
+            // Filter upcoming defenses (all scheduled defenses, regardless of invitation status for now)
             const upcomingDefensesList = defenses
-                .filter(d => new Date(d.defense_date) > now)
-                .sort((a, b) => new Date(a.defense_date) - new Date(b.defense_date))
+                .filter(d => {
+                    if (!d.defense_date) return false;
+
+                    const defenseDateTime = new Date(`${d.defense_date} ${d.defense_time || '00:00'}`);
+                    const isUpcoming = defenseDateTime > now;
+                    const isScheduled = d.status === 'scheduled';
+
+                    console.log('Defense Filter:', {
+                        title: d.proposal?.title,
+                        date: d.defense_date,
+                        time: d.defense_time,
+                        status: d.status,
+                        invitation_status: d.invitation_status,
+                        isUpcoming,
+                        isScheduled
+                    });
+
+                    return isUpcoming && isScheduled;
+                })
+                .sort((a, b) => {
+                    const dateA = new Date(`${a.defense_date} ${a.defense_time || '00:00'}`);
+                    const dateB = new Date(`${b.defense_date} ${b.defense_time || '00:00'}`);
+                    return dateA - dateB;
+                })
                 .slice(0, 5);
 
-            // Pending evaluations (proposals not yet evaluated)
-            const pendingEvaluationsList = evaluations
-                .filter(e => !e.evaluation_status?.completed)
-                .map(e => ({
-                    defense_id: null,
-                    proposal_id: e.proposal?.proposal_id,
-                    title: e.proposal?.title,
-                    defense_type: 'proposal',
-                    defense_date: null,
-                    group_id: e.proposal?.group_id,
-                    role: 'member'
-                }));
+            // Pending evaluations (completed defenses that haven't been evaluated yet)
+            const pendingEvaluationsList = defenses
+                .filter(d => {
+                    const isCompleted = d.status === 'completed';
+                    const needsEvaluation = !d.has_evaluated; // This should come from backend
 
-            // Recent activity
-            const recentActivityList = [
-                ...evaluations
-                    .filter(e => e.evaluation_status?.completed)
-                    .slice(0, 3)
-                    .map(e => ({
+                    console.log('Evaluation Filter:', {
+                        title: d.proposal?.title,
+                        status: d.status,
+                        has_evaluated: d.has_evaluated,
+                        isCompleted,
+                        needsEvaluation
+                    });
+
+                    return isCompleted && needsEvaluation;
+                })
+                .slice(0, 5);
+
+            // Recent activity based on defenses
+            const recentActivityList = [];
+
+            // Add completed evaluations to activity
+            defenses
+                .filter(d => d.has_evaluated)
+                .slice(0, 3)
+                .forEach(d => {
+                    const title = d.proposal?.title || 'Unknown Project';
+                    recentActivityList.push({
                         type: 'evaluation_submitted',
-                        message: `Evaluation submitted for "${e.proposal?.title}"`,
-                        time: new Date(e.evaluation_status?.evaluated_at).toLocaleDateString(),
+                        message: `Evaluation submitted for "${title}"`,
+                        time: 'Recently',
                         icon: 'success'
-                    })),
-                ...evaluations
-                    .filter(e => !e.evaluation_status?.completed)
-                    .slice(0, 2)
-                    .map(e => ({
+                    });
+                });
+
+            // Add new assignments to activity
+            defenses
+                .filter(d => d.invitation_status === 'pending')
+                .slice(0, 2)
+                .forEach(d => {
+                    const title = d.proposal?.title || 'Unknown Project';
+                    recentActivityList.push({
                         type: 'defense_assigned',
-                        message: `Assigned to evaluate "${e.proposal?.title}"`,
+                        message: `Assigned to defense panel for "${title}"`,
                         time: 'Recently',
                         icon: 'info'
-                    }))
-            ];
+                    });
+                });
+
+            console.log('Final Results:', {
+                totalDefenses: defenses.length,
+                upcomingDefenses: upcomingDefensesList.length,
+                pendingEvaluations: pendingEvaluationsList.length,
+                recentActivity: recentActivityList.length
+            });
 
             setStatistics({
                 total_defenses: defenses.length,
-                completed_evaluations: completedEvaluations,
-                pending_evaluations: pendingEvaluationsCount,
+                completed_evaluations: defenses.filter(d => d.has_evaluated).length,
+                pending_evaluations: pendingEvaluationsList.length,
                 upcoming_defenses: upcomingDefensesList.length
             });
 
@@ -362,16 +415,16 @@ const PanelDashboard = () => {
                                                 </span>
                                                 <span className="defense-role">{defense.role === 'chair' ? 'Chair' : 'Member'}</span>
                                             </div>
-                                            <h4>{defense.title}</h4>
+                                            <h4>{defense.proposal?.title || 'Unknown Project'}</h4>
                                             <div className="defense-details">
                                                 <span><Event /> {formatDate(defense.defense_date)} at {defense.defense_time}</span>
                                                 <span>📍 {defense.location}</span>
                                             </div>
                                             <button
                                                 className="btn-view"
-                                                onClick={() => navigate(`/panel/defenses/${defense.defense_id}`)}
+                                                onClick={() => navigate('/panel/defenses')}
                                             >
-                                                <Visibility /> View Details
+                                                <Visibility /> View All Defenses
                                             </button>
                                         </motion.div>
                                     ))}
@@ -384,50 +437,8 @@ const PanelDashboard = () => {
                         </div>
                     </div>
 
-                    {/* Pending Evaluations */}
+                    {/* Recent Activity (moved to smaller section) */}
                     <div className="dashboard-card">
-                        <div className="card-header">
-                            <h3><Assignment /> Pending Evaluations</h3>
-                        </div>
-                        <div className="card-body">
-                            {pendingEvaluations.length > 0 ? (
-                                <div className="evaluations-list">
-                                    {pendingEvaluations.map((evaluation) => (
-                                        <motion.div
-                                            key={evaluation.defense_id}
-                                            className="evaluation-item"
-                                            initial={{ opacity: 0, x: -20 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                        >
-                                            <div className="evaluation-header">
-                                                <span
-                                                    className="defense-type-badge"
-                                                    style={{ background: getDefenseTypeColor(evaluation.defense_type) }}
-                                                >
-                                                    {defenseTypes[evaluation.defense_type]?.label}
-                                                </span>
-                                            </div>
-                                            <h4>{evaluation.title}</h4>
-                                            <p className="evaluation-date">Defense Date: {formatDate(evaluation.defense_date)}</p>
-                                            <button
-                                                className="btn-evaluate"
-                                                onClick={() => navigate(`/panel/evaluations/${evaluation.defense_id}`)}
-                                            >
-                                                <RateReview /> Submit Evaluation
-                                            </button>
-                                        </motion.div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="empty-state-small">
-                                    <p>No pending evaluations</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Recent Activity */}
-                    <div className="dashboard-card full-width">
                         <div className="card-header">
                             <h3><Notifications /> Recent Activity</h3>
                         </div>
@@ -455,6 +466,48 @@ const PanelDashboard = () => {
                             ) : (
                                 <div className="empty-state-small">
                                     <p>No recent activity</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Pending Evaluations (moved to full-width section) */}
+                    <div className="dashboard-card full-width">
+                        <div className="card-header">
+                            <h3><Assignment /> Pending Evaluations</h3>
+                        </div>
+                        <div className="card-body">
+                            {pendingEvaluations.length > 0 ? (
+                                <div className="evaluations-list">
+                                    {pendingEvaluations.map((evaluation) => (
+                                        <motion.div
+                                            key={evaluation.defense_id}
+                                            className="evaluation-item"
+                                            initial={{ opacity: 0, x: -20 }}
+                                            animate={{ opacity: 1, x: 0 }}
+                                        >
+                                            <div className="evaluation-header">
+                                                <span
+                                                    className="defense-type-badge"
+                                                    style={{ background: getDefenseTypeColor(evaluation.defense_type) }}
+                                                >
+                                                    {defenseTypes[evaluation.defense_type]?.label}
+                                                </span>
+                                            </div>
+                                            <h4>{evaluation.proposal?.title || 'Unknown Project'}</h4>
+                                            <p className="evaluation-date">Defense Date: {formatDate(evaluation.defense_date)}</p>
+                                            <button
+                                                className="btn-evaluate"
+                                                onClick={() => navigate(`/panel/evaluations/${evaluation.defense_id}`)}
+                                            >
+                                                <RateReview /> Submit Evaluation
+                                            </button>
+                                        </motion.div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="empty-state-small">
+                                    <p>No pending evaluations</p>
                                 </div>
                             )}
                         </div>
