@@ -20,6 +20,7 @@ import {
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import universityLogo from '../../assets/university-logo.png';
 import NotificationBell from '../../components/NotificationBell';
 import defenseEvaluationService from '../../services/defenseEvaluationService';
 import defenseService from '../../services/defenseService';
@@ -320,6 +321,7 @@ const StudentDefense = () => {
             <Menu />
           </motion.button>
           <div className="header-branding">
+            <img src={universityLogo} alt="Bahria University" className="header-logo" />
             <span className="university-name">Bahria University</span>
           </div>
         </div>

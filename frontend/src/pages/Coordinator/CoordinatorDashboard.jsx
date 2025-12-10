@@ -306,33 +306,37 @@ const CoordinatorDashboard = () => {
                         </div>
                         <div className="card-body">
                             <div className="status-breakdown">
-                                <div className="status-item">
-                                    <div className="status-bar" style={{ width: `${(dashboardData?.submittedProposals / dashboardData?.totalProposals) * 100}%`, background: '#3B82F6' }}></div>
+                                <div className="status-item" style={{ '--bar-width': `${(dashboardData?.submittedProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
                                         <span className="status-label">Submitted</span>
                                         <span className="status-count">{dashboardData?.submittedProposals}</span>
                                     </div>
+                                    <div className="status-bar"></div>
+                                    <div className="status-percentage">{Math.round((dashboardData?.submittedProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
                                 </div>
-                                <div className="status-item">
-                                    <div className="status-bar" style={{ width: `${(dashboardData?.underReviewProposals / dashboardData?.totalProposals) * 100}%`, background: '#F59E0B' }}></div>
+                                <div className="status-item" style={{ '--bar-width': `${(dashboardData?.underReviewProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
                                         <span className="status-label">Under Review</span>
                                         <span className="status-count">{dashboardData?.underReviewProposals}</span>
                                     </div>
+                                    <div className="status-bar"></div>
+                                    <div className="status-percentage">{Math.round((dashboardData?.underReviewProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
                                 </div>
-                                <div className="status-item">
-                                    <div className="status-bar" style={{ width: `${(dashboardData?.approvedProposals / dashboardData?.totalProposals) * 100}%`, background: '#10B981' }}></div>
+                                <div className="status-item" style={{ '--bar-width': `${(dashboardData?.approvedProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
                                         <span className="status-label">Approved</span>
                                         <span className="status-count">{dashboardData?.approvedProposals}</span>
                                     </div>
+                                    <div className="status-bar"></div>
+                                    <div className="status-percentage">{Math.round((dashboardData?.approvedProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
                                 </div>
-                                <div className="status-item">
-                                    <div className="status-bar" style={{ width: `${(dashboardData?.rejectedProposals / dashboardData?.totalProposals) * 100}%`, background: '#EF4444' }}></div>
+                                <div className="status-item" style={{ '--bar-width': `${(dashboardData?.rejectedProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
                                         <span className="status-label">Rejected</span>
                                         <span className="status-count">{dashboardData?.rejectedProposals}</span>
                                     </div>
+                                    <div className="status-bar"></div>
+                                    <div className="status-percentage">{Math.round((dashboardData?.rejectedProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
                                 </div>
                             </div>
                         </div>

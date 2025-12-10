@@ -63,26 +63,60 @@ const EvaluationsList = () => {
             const response = await defenseEvaluationService.getAssignedDefenses();
 
             if (response.success) {
-                // Filter for completed defenses
-                // Backend will handle duplicate evaluation prevention
-                const completedDefenses = response.defenses
-                    .filter(defense => defense.status === 'completed')
-                    .map(defense => ({
-                        defense_id: defense.defense_id,
-                        proposal_id: defense.proposal?.proposal_id,
-                        group_id: defense.group_id,
-                        title: defense.proposal?.title || 'Untitled Project',
-                        defense_type: defense.defense_type,
-                        defense_date: defense.defense_date,
-                        defense_time: defense.defense_time,
-                        location: defense.location,
-                        duration_minutes: defense.duration_minutes,
-                        status: defense.status,
-                        role: defense.my_role || 'member',
-                        students: defense.students || []
-                    }));
+                // Filter for completed defenses and check evaluation status
+                const completedDefenses = response.defenses.filter(defense => defense.status === 'completed');
 
-                setEvaluations(completedDefenses);
+                // Check evaluation status for each completed defense
+                const pendingEvaluations = await Promise.all(
+                    completedDefenses.map(async (defense) => {
+                        try {
+                            const evalResponse = await defenseEvaluationService.getMyEvaluation(
+                                defense.defense_id
+                            );
+
+                            // Only include if not yet evaluated
+                            if (!evalResponse.evaluation) {
+                                return {
+                                    defense_id: defense.defense_id,
+                                    proposal_id: defense.proposal?.proposal_id,
+                                    group_id: defense.group_id,
+                                    title: defense.proposal?.title || 'Untitled Project',
+                                    defense_type: defense.defense_type,
+                                    defense_date: defense.defense_date,
+                                    defense_time: defense.defense_time,
+                                    location: defense.location,
+                                    duration_minutes: defense.duration_minutes,
+                                    status: defense.status,
+                                    role: defense.my_role || 'member',
+                                    students: defense.students || [],
+                                    has_evaluated: false
+                                };
+                            }
+                            return null;
+                        } catch (error) {
+                            // If error checking evaluation, assume not evaluated yet
+                            return {
+                                defense_id: defense.defense_id,
+                                proposal_id: defense.proposal?.proposal_id,
+                                group_id: defense.group_id,
+                                title: defense.proposal?.title || 'Untitled Project',
+                                defense_type: defense.defense_type,
+                                defense_date: defense.defense_date,
+                                defense_time: defense.defense_time,
+                                location: defense.location,
+                                duration_minutes: defense.duration_minutes,
+                                status: defense.status,
+                                role: defense.my_role || 'member',
+                                students: defense.students || [],
+                                has_evaluated: false
+                            };
+                        }
+                    })
+                );
+
+                // Filter out null values (already evaluated defenses)
+                const actualPendingEvaluations = pendingEvaluations.filter(evaluation => evaluation !== null);
+                setEvaluations(actualPendingEvaluations);
             }
             setIsLoading(false);
         } catch (error) {
@@ -288,7 +322,7 @@ const EvaluationsList = () => {
                     <div className="empty-state">
                         <CheckCircle style={{ fontSize: 64, color: '#10B981' }} />
                         <h3>All Caught Up!</h3>
-                        <p>You have no pending evaluations at the moment</p>
+                        <p>You have completed all your defense evaluations</p>
                     </div>
                 )}
             </main>

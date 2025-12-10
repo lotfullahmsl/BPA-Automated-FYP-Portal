@@ -68,7 +68,7 @@
 /* Info Grid */
 .info-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
     gap: 24px;
     margin-bottom: 32px;
 }
@@ -200,6 +200,79 @@
     box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
+/* Quick Actions Card */
+.quick-actions-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.quick-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 12px;
+    background: var(--off-white);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-dark);
+    text-decoration: none;
+}
+
+.quick-action-btn:hover {
+    background: #e3f2fd;
+    border-color: var(--secondary-blue);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+}
+
+.quick-action-btn svg {
+    font-size: 24px;
+    color: var(--secondary-blue);
+    transition: var(--transition);
+}
+
+.quick-action-btn:hover svg {
+    color: var(--primary-blue);
+    transform: scale(1.1);
+}
+
+.next-steps {
+    padding-top: 20px;
+    border-top: 2px solid var(--off-white);
+    margin-top: auto;
+}
+
+.next-steps h4 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-blue);
+    margin-bottom: 12px;
+}
+
+.step-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--off-white);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--gray-dark);
+    line-height: 1.5;
+}
+
 /* Timeline Card */
 .timeline-card {
     background: var(--white);
@@ -301,6 +374,12 @@
     border-radius: var(--border-radius);
     padding: 24px;
     box-shadow: var(--shadow-soft);
+}
+
+/* Full Width Scores Card */
+.scores-card.full-width {
+    width: 100%;
+    margin-bottom: 32px;
 }
 
 .panel-list {
@@ -536,6 +615,12 @@
 }
 
 /* Responsive */
+@media (max-width: 1200px) {
+    .info-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 @media (max-width: 1024px) {
 
     .info-grid,
@@ -582,6 +667,20 @@
     .evaluation-grid {
         grid-template-columns: 1fr;
         gap: 16px;
+    }
+
+    .quick-actions-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    .quick-action-btn {
+        padding: 12px 8px;
+        font-size: 12px;
+    }
+
+    .quick-action-btn svg {
+        font-size: 20px;
     }
 
     .score-circle {

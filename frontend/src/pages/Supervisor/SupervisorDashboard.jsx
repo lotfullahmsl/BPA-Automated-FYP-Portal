@@ -147,17 +147,93 @@ const SupervisorDashboard = () => {
         ? Math.round(progressValues.reduce((sum, val) => sum + val, 0) / progressValues.length) || 0
         : 0;
 
-      // Recent activities
-      const recentActivities = allLogbookEntries
-        .slice(0, 5)
-        .map(entry => ({
-          message: entry.status === 'approved'
-            ? `Logbook entry approved for ${entry.group_name}`
-            : `New logbook entry from ${entry.group_name}`,
-          time: new Date(entry.created_at).toLocaleDateString(),
-          type: entry.status === 'approved' ? 'success' : 'info',
-          group: `Group ${entry.group_id}`
-        }));
+      // Recent activities - combine multiple sources
+      const recentActivities = [];
+
+      // Add logbook activities
+      allLogbookEntries.slice(0, 3).forEach(entry => {
+        const entryDate = entry.created_at || entry.meeting_date;
+        if (entryDate && entryDate !== '1970-01-01T00:00:00.000Z') {
+          recentActivities.push({
+            message: entry.status === 'approved'
+              ? `Logbook entry approved for ${entry.group_name}`
+              : `New logbook entry from ${entry.group_name}`,
+            time: new Date(entryDate).toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            }),
+            type: entry.status === 'approved' ? 'success' : 'info',
+            group: `Group ${entry.group_id}`
+          });
+        }
+      });
+
+      // Add meeting activities
+      allMeetings.slice(0, 2).forEach(meeting => {
+        const meetingDate = meeting.meeting_date || meeting.created_at;
+        if (meetingDate && meetingDate !== '1970-01-01T00:00:00.000Z') {
+          recentActivities.push({
+            message: `Meeting scheduled with ${meeting.group_name}`,
+            time: new Date(meetingDate).toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            }),
+            type: 'info',
+            group: meeting.group_name
+          });
+        }
+      });
+
+      // Add evaluation activities
+      evaluations.slice(0, 2).forEach(evaluation => {
+        if (evaluation.evaluation_status?.completed) {
+          const evalDate = evaluation.evaluation_status.completed_at || evaluation.created_at;
+          if (evalDate && evalDate !== '1970-01-01T00:00:00.000Z') {
+            recentActivities.push({
+              message: `Proposal evaluation completed for ${evaluation.proposal?.title}`,
+              time: new Date(evalDate).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+              }),
+              type: 'success',
+              group: `Group ${evaluation.proposal?.group_id}`
+            });
+          }
+        }
+      });
+
+      // Sort by most recent and limit to 5
+      recentActivities.sort((a, b) => new Date(b.time) - new Date(a.time));
+      const limitedActivities = recentActivities.slice(0, 5);
+
+      // If no real activities, add some default ones
+      if (limitedActivities.length === 0) {
+        limitedActivities.push(
+          {
+            message: 'Welcome to your supervision dashboard',
+            time: new Date().toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            }),
+            type: 'info',
+            group: 'System'
+          },
+          {
+            message: 'Start supervising groups to see activities here',
+            time: new Date().toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            }),
+            type: 'info',
+            group: 'System'
+          }
+        );
+      }
 
       setDashboardData({
         totalStudents,
@@ -172,7 +248,7 @@ const SupervisorDashboard = () => {
         pendingLogbookEntries,
         upcomingMeetingsList,
         pendingEvaluations,
-        recentActivities
+        recentActivities: limitedActivities
       });
       setIsLoading(false);
     } catch (error) {
@@ -473,46 +549,56 @@ const SupervisorDashboard = () => {
               </button>
             </div>
             <div className="card-body">
-              <div className="groups-list">
-                {dashboardData?.groups.slice(0, 3).map((group, index) => (
-                  <motion.div
-                    key={group.group_id}
-                    className="group-item"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 1.0 + index * 0.1 }}
-                    onClick={() => navigate(`/supervisor/progress/${group.group_id}`)}
-                  >
-                    <div className="group-header">
-                      <h4>{group.proposal?.title || 'Untitled Project'}</h4>
-                      <span className="group-domain">{group.proposal?.domain || 'N/A'}</span>
-                    </div>
-                    <div className="group-students">
-                      <PersonOutline />
-                      <span>{group.students?.length || 0} members: {group.students?.map(s => s.name.split(' ')[0]).join(', ') || 'N/A'}</span>
-                    </div>
-                    <div className="group-progress">
-                      <div className="progress-bar-small">
-                        <div
-                          className="progress-fill-small"
-                          style={{
-                            width: `${group.progress?.progress_percentage || 0}%`,
-                            background: getProgressColor(group.progress?.progress_percentage || 0)
-                          }}
-                        />
+              {dashboardData?.groups?.length > 0 ? (
+                <div className="groups-list">
+                  {dashboardData.groups.slice(0, 3).map((group, index) => (
+                    <motion.div
+                      key={group.group_id}
+                      className="group-item"
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 1.0 + index * 0.1 }}
+                      onClick={() => navigate(`/supervisor/progress/${group.group_id}`)}
+                    >
+                      <div className="group-header">
+                        <h4>{group.proposal?.title || 'Untitled Project'}</h4>
+                        <span className="group-domain">{group.proposal?.domain || 'N/A'}</span>
                       </div>
-                    </div>
-                    <div className="group-footer">
-                      <span className="last-meeting">
-                        <Schedule /> Last: {formatDate(group.lastMeeting)}
-                      </span>
-                      <span className="next-meeting">
-                        <Event /> Next: {formatDate(group.nextMeeting)}
-                      </span>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+                      <div className="group-students">
+                        <PersonOutline />
+                        <span>{group.students?.length || 0} members: {group.students?.map(s => s.name.split(' ')[0]).join(', ') || 'N/A'}</span>
+                      </div>
+                      <div className="group-progress">
+                        <div className="progress-bar-small">
+                          <div
+                            className="progress-fill-small"
+                            style={{
+                              width: `${group.progress?.progress_percentage || 0}%`,
+                              background: getProgressColor(group.progress?.progress_percentage || 0)
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="group-footer">
+                        <span className="last-meeting">
+                          <Schedule /> Last: {formatDate(group.lastMeeting)}
+                        </span>
+                        <span className="next-meeting">
+                          <Event /> Next: {formatDate(group.nextMeeting)}
+                        </span>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty-state">
+                  <div className="empty-icon">
+                    <Group />
+                  </div>
+                  <h4>No Supervised Groups</h4>
+                  <p>You haven't been assigned any groups to supervise yet. Contact the coordinator for group assignments.</p>
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -530,22 +616,32 @@ const SupervisorDashboard = () => {
               </button>
             </div>
             <div className="card-body">
-              <ul className="logbook-list">
-                {dashboardData?.pendingLogbookEntries.map((entry, index) => (
-                  <li key={entry.meeting_id} className="logbook-item">
-                    <div className="logbook-icon">
-                      <Book />
-                    </div>
-                    <div className="logbook-content">
-                      <h4>{entry.group_name}</h4>
-                      <p className="logbook-student">{entry.student_name}</p>
-                      <p className="logbook-agenda">{entry.agenda}</p>
-                      <span className="logbook-date">{formatDateTime(entry.meeting_date)}</span>
-                    </div>
-                    <button className="btn-review">Review</button>
-                  </li>
-                ))}
-              </ul>
+              {dashboardData?.pendingLogbookEntries?.length > 0 ? (
+                <ul className="logbook-list">
+                  {dashboardData.pendingLogbookEntries.map((entry, index) => (
+                    <li key={entry.meeting_id} className="logbook-item">
+                      <div className="logbook-icon">
+                        <Book />
+                      </div>
+                      <div className="logbook-content">
+                        <h4>{entry.group_name}</h4>
+                        <p className="logbook-student">{entry.student_name}</p>
+                        <p className="logbook-agenda">{entry.agenda}</p>
+                        <span className="logbook-date">{formatDateTime(entry.meeting_date)}</span>
+                      </div>
+                      <button className="btn-review">Review</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty-state">
+                  <div className="empty-icon">
+                    <Book />
+                  </div>
+                  <h4>No Pending Reviews</h4>
+                  <p>All logbook entries have been reviewed. New entries will appear here when students submit them.</p>
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -563,24 +659,37 @@ const SupervisorDashboard = () => {
               </button>
             </div>
             <div className="card-body">
-              <ul className="meetings-list">
-                {dashboardData?.upcomingMeetingsList.map((meeting, index) => (
-                  <li key={meeting.meeting_id} className="meeting-item">
-                    <div className="meeting-date">
-                      <span className="meeting-day">{new Date(meeting.meeting_date).getDate()}</span>
-                      <span className="meeting-month">{new Date(meeting.meeting_date).toLocaleDateString('en-US', { month: 'short' })}</span>
-                    </div>
-                    <div className="meeting-details">
-                      <h4>{meeting.group_name}</h4>
-                      <p className="meeting-time">
-                        <AccessTime /> {new Date(meeting.meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({meeting.duration_minutes} min)
-                      </p>
-                      <p className="meeting-location">{meeting.location}</p>
-                      <p className="meeting-agenda">{meeting.agenda}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              {dashboardData?.upcomingMeetingsList?.length > 0 ? (
+                <ul className="meetings-list">
+                  {dashboardData.upcomingMeetingsList.map((meeting, index) => (
+                    <li key={meeting.meeting_id} className="meeting-item">
+                      <div className="meeting-date">
+                        <span className="meeting-day">{new Date(meeting.meeting_date).getDate()}</span>
+                        <span className="meeting-month">{new Date(meeting.meeting_date).toLocaleDateString('en-US', { month: 'short' })}</span>
+                      </div>
+                      <div className="meeting-details">
+                        <h4>{meeting.group_name}</h4>
+                        <p className="meeting-time">
+                          <AccessTime /> {new Date(meeting.meeting_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({meeting.duration_minutes} min)
+                        </p>
+                        <p className="meeting-location">{meeting.location}</p>
+                        <p className="meeting-agenda">{meeting.agenda}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty-state">
+                  <div className="empty-icon">
+                    <Event />
+                  </div>
+                  <h4>No Upcoming Meetings</h4>
+                  <p>Schedule meetings with your supervised groups to track their progress and provide guidance.</p>
+                  <button className="btn-empty-action" onClick={() => navigate('/supervisor/meetings')}>
+                    <Add /> Schedule Meeting
+                  </button>
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -598,24 +707,34 @@ const SupervisorDashboard = () => {
               </button>
             </div>
             <div className="card-body">
-              <ul className="evaluations-list">
-                {dashboardData?.pendingEvaluations.map((evaluation, index) => (
-                  <li key={evaluation.evaluation_id} className="evaluation-item">
-                    <div className="evaluation-content">
-                      <h4>{evaluation.proposal_title}</h4>
-                      <p className="evaluation-students">
-                        <PersonOutline /> {evaluation.students.join(', ')}
-                      </p>
-                      <span className="evaluation-deadline">
-                        <Schedule /> Deadline: {formatDate(evaluation.deadline)}
-                      </span>
-                    </div>
-                    <button className="btn-evaluate" onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}`)}>
-                      Evaluate
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {dashboardData?.pendingEvaluations?.length > 0 ? (
+                <ul className="evaluations-list">
+                  {dashboardData.pendingEvaluations.map((evaluation, index) => (
+                    <li key={evaluation.evaluation_id} className="evaluation-item">
+                      <div className="evaluation-content">
+                        <h4>{evaluation.proposal_title}</h4>
+                        <p className="evaluation-students">
+                          <PersonOutline /> {evaluation.students.join(', ')}
+                        </p>
+                        <span className="evaluation-deadline">
+                          <Schedule /> Deadline: {formatDate(evaluation.deadline)}
+                        </span>
+                      </div>
+                      <button className="btn-evaluate" onClick={() => navigate(`/supervisor/evaluate/${evaluation.proposal_id}`)}>
+                        Evaluate
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty-state">
+                  <div className="empty-icon">
+                    <Assignment />
+                  </div>
+                  <h4>No Pending Evaluations</h4>
+                  <p>All assigned proposal evaluations have been completed. New evaluation assignments will appear here.</p>
+                </div>
+              )}
             </div>
           </motion.div>
 

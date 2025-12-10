@@ -1,9 +1,11 @@
 import {
   AccessTime,
   BarChart, Book,
-  CheckCircle, Close, CloudDownload, Dashboard, Description,
+  CheckCircle, Close, CloudDownload,
+  Dashboard, Description,
   Edit, Event, Logout, Menu,
-  PersonOutline, Settings,
+  PersonOutline,
+  Settings,
   Timeline as TimelineIcon, Visibility, Warning
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
@@ -408,7 +410,7 @@ const ProposalStatus = () => {
           </div>
         </motion.div>
 
-        {/* Proposal Details & Plagiarism */}
+        {/* Proposal Details & Plagiarism & Panel Members */}
         <div className="info-grid">
           <motion.div
             className="info-card"
@@ -457,8 +459,8 @@ const ProposalStatus = () => {
 
           <motion.div
             className="info-card plagiarism-card"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
           >
             <div className="card-header">
               <Warning className="card-icon" />
@@ -478,6 +480,36 @@ const ProposalStatus = () => {
             <button className="btn-view-report" onClick={() => alert('View full plagiarism report')}>
               <Visibility /> View Full Report
             </button>
+          </motion.div>
+
+          <motion.div
+            className="info-card panel-card"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
+            <div className="card-header">
+              <PersonOutline className="card-icon" />
+              <h3>Panel Members</h3>
+            </div>
+            <div className="panel-list">
+              {transformedEvaluations.length > 0 ? (
+                transformedEvaluations.map((evaluator, index) => (
+                  <div key={index} className="panel-member">
+                    <div className="member-info">
+                      <h4>{evaluator.evaluator_name}</h4>
+                      <span className="member-role">{evaluator.evaluator_role}</span>
+                    </div>
+                    <span className={`member-status ${evaluator.status}`}>
+                      {evaluator.status === 'completed' ? 'Completed' : 'Pending'}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ textAlign: 'center', padding: '20px', color: '#6c757d' }}>
+                  <p>Panel members will be assigned soon</p>
+                </div>
+              )}
+            </div>
           </motion.div>
         </div>
 
@@ -507,91 +539,59 @@ const ProposalStatus = () => {
           </div>
         </motion.div>
 
-        {/* Panel Members & Evaluations */}
-        <div className="evaluation-grid">
+        {/* Evaluation Scores - Full Width */}
+        {completedEvaluations.length > 0 && (
           <motion.div
-            className="panel-card"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
+            className="scores-card full-width"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
           >
             <div className="card-header">
-              <PersonOutline className="card-icon" />
-              <h3>Panel Members</h3>
+              <BarChart className="card-icon" />
+              <h3>Evaluation Scores</h3>
             </div>
-            <div className="panel-list">
-              {transformedEvaluations.length > 0 ? (
-                transformedEvaluations.map((evaluator, index) => (
-                  <div key={index} className="panel-member">
-                    <div className="member-info">
-                      <h4>{evaluator.evaluator_name}</h4>
-                      <span className="member-role">{evaluator.evaluator_role}</span>
-                    </div>
-                    <span className={`member-status ${evaluator.status}`}>
-                      {evaluator.status === 'completed' ? 'Completed' : 'Pending'}
-                    </span>
+            {completedEvaluations.map((evaluation, index) => (
+              <div key={index} className="evaluation-section">
+                <h4 className="evaluator-name">{evaluation.evaluator_name}</h4>
+                <div className="score-breakdown">
+                  <div className="score-item">
+                    <span>Problem Clarity</span>
+                    <span>{evaluation.problem_clarity_score}/20</span>
                   </div>
-                ))
-              ) : (
-                <div style={{ textAlign: 'center', padding: '20px', color: '#6c757d' }}>
-                  <p>Panel members will be assigned soon</p>
+                  <div className="score-item">
+                    <span>Objectives Clarity</span>
+                    <span>{evaluation.objectives_clarity_score}/15</span>
+                  </div>
+                  <div className="score-item">
+                    <span>Methodology</span>
+                    <span>{evaluation.methodology_soundness_score}/25</span>
+                  </div>
+                  <div className="score-item">
+                    <span>Innovation</span>
+                    <span>{evaluation.innovation_feasibility_score}/20</span>
+                  </div>
+                  <div className="score-item">
+                    <span>Literature Review</span>
+                    <span>{evaluation.literature_review_score}/10</span>
+                  </div>
+                  <div className="score-item">
+                    <span>Presentation</span>
+                    <span>{evaluation.presentation_quality_score}/10</span>
+                  </div>
                 </div>
-              )}
+                <div className="total-score">
+                  <strong>Total Score: {evaluation.total_score}/100</strong>
+                  <span className={`recommendation ${evaluation.recommendation}`}>
+                    {evaluation.recommendation === 'approve' ? 'Approved' : evaluation.recommendation === 'reject' ? 'Rejected' : 'Revision Required'}
+                  </span>
+                </div>
+              </div>
+            ))}
+            <div className="average-score">
+              Average Score: <strong>{averageScore}/100</strong>
             </div>
           </motion.div>
-
-          {completedEvaluations.length > 0 && (
-            <motion.div
-              className="scores-card"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-            >
-              <div className="card-header">
-                <BarChart className="card-icon" />
-                <h3>Evaluation Scores</h3>
-              </div>
-              {completedEvaluations.map((evaluation, index) => (
-                <div key={index} className="evaluation-section">
-                  <h4 className="evaluator-name">{evaluation.evaluator_name}</h4>
-                  <div className="score-breakdown">
-                    <div className="score-item">
-                      <span>Problem Clarity</span>
-                      <span>{evaluation.problem_clarity_score}/20</span>
-                    </div>
-                    <div className="score-item">
-                      <span>Objectives Clarity</span>
-                      <span>{evaluation.objectives_clarity_score}/15</span>
-                    </div>
-                    <div className="score-item">
-                      <span>Methodology</span>
-                      <span>{evaluation.methodology_soundness_score}/25</span>
-                    </div>
-                    <div className="score-item">
-                      <span>Innovation</span>
-                      <span>{evaluation.innovation_feasibility_score}/20</span>
-                    </div>
-                    <div className="score-item">
-                      <span>Literature Review</span>
-                      <span>{evaluation.literature_review_score}/10</span>
-                    </div>
-                    <div className="score-item">
-                      <span>Presentation</span>
-                      <span>{evaluation.presentation_quality_score}/10</span>
-                    </div>
-                  </div>
-                  <div className="total-score">
-                    <strong>Total Score: {evaluation.total_score}/100</strong>
-                    <span className={`recommendation ${evaluation.recommendation}`}>
-                      {evaluation.recommendation === 'approve' ? 'Approved' : evaluation.recommendation === 'reject' ? 'Rejected' : 'Revision Required'}
-                    </span>
-                  </div>
-                </div>
-              ))}
-              <div className="average-score">
-                Average Score: <strong>{averageScore}/100</strong>
-              </div>
-            </motion.div>
-          )}
-        </div>
+        )}
 
         {/* Comments Section */}
         <motion.div
@@ -633,8 +633,8 @@ const ProposalStatus = () => {
             </button>
           )}
         </div>
-      </main>
-    </div>
+      </main >
+    </div >
   );
 };
 

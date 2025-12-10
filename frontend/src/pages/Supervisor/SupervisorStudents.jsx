@@ -199,6 +199,7 @@ const SupervisorStudents = () => {
   };
 
   const handleScheduleMeeting = (group) => {
+    console.log('Schedule meeting clicked for group:', group);
     setSelectedGroup(group);
     setMeetingForm({
       meeting_date: '',
@@ -222,25 +223,35 @@ const SupervisorStudents = () => {
 
       const meetingData = {
         group_id: selectedGroup.group_id,
-        supervisor_id: user.faculty_id || user.supervisor_id,
+        supervisor_id: user.faculty_id || user.supervisor_id || user.user_id,
         meeting_date: meetingDateTime,
         duration_minutes: parseInt(meetingForm.duration_minutes),
         location: meetingForm.location,
         agenda: meetingForm.agenda
       };
 
+      console.log('Scheduling meeting with data:', meetingData);
+
       const response = await meetingService.scheduleMeeting(meetingData);
 
       if (response.success) {
         alert('Meeting scheduled successfully!');
         setShowScheduleModal(false);
+        setSelectedGroup(null);
+        setMeetingForm({
+          meeting_date: '',
+          meeting_time: '',
+          duration_minutes: 60,
+          location: '',
+          agenda: ''
+        });
         fetchStudentsData(); // Refresh data
       } else {
         alert(response.error || 'Failed to schedule meeting');
       }
     } catch (error) {
       console.error('Schedule meeting error:', error);
-      alert(error.response?.data?.error || 'Failed to schedule meeting');
+      alert(error.response?.data?.error || error.message || 'Failed to schedule meeting');
     }
   };
 
@@ -656,10 +667,16 @@ const SupervisorStudents = () => {
               </div>
 
               <div className="group-actions">
-                <button className="btn-action primary" onClick={() => navigate(`/supervisor/progress/${group.group_id}`)}>
+                <button className="btn-action primary" onClick={() => {
+                  console.log('View Progress clicked for group:', group.group_id);
+                  navigate(`/supervisor/progress?group=${group.group_id}`);
+                }}>
                   <BarChart /> View Progress
                 </button>
-                <button className="btn-action secondary" onClick={() => navigate(`/supervisor/logbook?group=${group.group_id}`)}>
+                <button className="btn-action secondary" onClick={() => {
+                  console.log('Logbook clicked');
+                  navigate('/supervisor/logbook');
+                }}>
                   <Book /> Logbook
                 </button>
                 <button className="btn-action secondary" onClick={() => handleScheduleMeeting(group)}>
