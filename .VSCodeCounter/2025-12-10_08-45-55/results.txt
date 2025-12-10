@@ -1,0 +1,145 @@
+Date : 2025-12-10 08:45:55
+Directory : f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend
+Total : 100 files,  43905 codes, 979 comments, 4981 blanks, all 49865 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| CSS            |         36 |     19,246 |        390 |      3,059 |     22,695 |
+| JavaScript JSX |         38 |     18,437 |        398 |      1,718 |     20,553 |
+| JSON           |          2 |      4,873 |          0 |          2 |      4,875 |
+| JavaScript     |         19 |      1,282 |        191 |        182 |      1,655 |
+| HTML           |          2 |         56 |          0 |         12 |         68 |
+| Markdown       |          1 |          9 |          0 |          8 |         17 |
+| XML            |          2 |          2 |          0 |          0 |          2 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++--------------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                                                     | files      | code       | comment    | blank      | total      |
++--------------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                                                        |        100 |     43,905 |        979 |      4,981 |     49,865 |
+| . (Files)                                                                                                                |          7 |      4,971 |          1 |         26 |      4,998 |
+| public                                                                                                                   |          1 |          1 |          0 |          0 |          1 |
+| src                                                                                                                      |         92 |     38,933 |        978 |      4,955 |     44,866 |
+| src (Files)                                                                                                              |          4 |        156 |         26 |         33 |        215 |
+| src\assets                                                                                                               |          1 |          1 |          0 |          0 |          1 |
+| src\components                                                                                                           |          3 |        513 |         17 |         77 |        607 |
+| src\pages                                                                                                                |         66 |     36,733 |        717 |      4,636 |     42,086 |
+| src\pages (Files)                                                                                                        |          4 |        875 |         14 |        124 |      1,013 |
+| src\pages\Coordinator                                                                                                    |         12 |      6,366 |         98 |        811 |      7,275 |
+| src\pages\Panel                                                                                                          |         10 |      5,181 |        102 |        674 |      5,957 |
+| src\pages\Student                                                                                                        |         20 |     11,268 |        277 |      1,379 |     12,924 |
+| src\pages\Supervisor                                                                                                     |         20 |     13,043 |        226 |      1,648 |     14,917 |
+| src\routes                                                                                                               |          1 |        281 |         28 |         31 |        340 |
+| src\services                                                                                                             |         16 |      1,222 |        190 |        173 |      1,585 |
+| src\utils                                                                                                                |          1 |         27 |          0 |          5 |         32 |
++--------------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++--------------------------------------------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                                                                                 | language       | code       | comment    | blank      | total      |
++--------------------------------------------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\README.md                                      | Markdown       |          9 |          0 |          8 |         17 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\eslint.config.js                               | JavaScript     |         28 |          0 |          2 |         30 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\index.html                                     | HTML           |         13 |          0 |          1 |         14 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\package-lock.json                              | JSON           |      4,827 |          0 |          1 |      4,828 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\package.json                                   | JSON           |         46 |          0 |          1 |         47 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\public\vite.svg                                | XML            |          1 |          0 |          0 |          1 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\App.css                                    | CSS            |         36 |          1 |          7 |         44 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\App.jsx                                    | JavaScript JSX |         10 |          0 |          2 |         12 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\assets\react.svg                           | XML            |          1 |          0 |          0 |          1 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\components\NotificationBell.jsx            | JavaScript JSX |         52 |          7 |         11 |         70 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\components\NotificationDropdown.css        | CSS            |        261 |          2 |         44 |        307 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\components\NotificationDropdown.jsx        | JavaScript JSX |        200 |          8 |         22 |        230 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\index.css                                  | CSS            |         98 |         25 |         23 |        146 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\main.jsx                                   | JavaScript JSX |         12 |          0 |          1 |         13 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\CoordinatorDashboard.css | CSS            |        637 |         14 |        101 |        752 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\CoordinatorDashboard.jsx | JavaScript JSX |        421 |          6 |         34 |        461 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\CoordinatorDocuments.css | CSS            |        453 |         11 |         70 |        534 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\CoordinatorDocuments.jsx | JavaScript JSX |        419 |          8 |         43 |        470 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\DefenseManagement.css    | CSS            |        672 |         11 |        104 |        787 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\DefenseManagement.jsx    | JavaScript JSX |        693 |         12 |         70 |        775 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\GradeManagement.css      | CSS            |        510 |         11 |         85 |        606 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\GradeManagement.jsx      | JavaScript JSX |        596 |          4 |         53 |        653 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\ProposalManagement.css   | CSS            |        347 |          6 |         60 |        413 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\ProposalManagement.jsx   | JavaScript JSX |        546 |          2 |         56 |        604 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\SupervisorAllocation.css | CSS            |        579 |          9 |         91 |        679 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Coordinator\SupervisorAllocation.jsx | JavaScript JSX |        493 |          4 |         44 |        541 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Login.css                            | CSS            |        282 |          4 |         48 |        334 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Login.jsx                            | JavaScript JSX |        151 |          5 |         22 |        178 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\AssignedDefenses.css           | CSS            |        491 |         11 |         83 |        585 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\AssignedDefenses.jsx           | JavaScript JSX |        538 |          6 |         49 |        593 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\DefenseEvaluation.css          | CSS            |        345 |         12 |         62 |        419 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\DefenseEvaluation.jsx          | JavaScript JSX |        432 |          7 |         50 |        489 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\EvaluationsList.css            | CSS            |        511 |          8 |         76 |        595 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\EvaluationsList.jsx            | JavaScript JSX |        264 |          5 |         31 |        300 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\PanelDashboard.css             | CSS            |        563 |         11 |         84 |        658 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\PanelDashboard.jsx             | JavaScript JSX |        417 |         11 |         41 |        469 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\ProposalReview.css             | CSS            |        880 |         10 |        132 |      1,022 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Panel\ProposalReview.jsx             | JavaScript JSX |        740 |         21 |         66 |        827 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Register.css                         | CSS            |         70 |          3 |         16 |         89 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Register.jsx                         | JavaScript JSX |        372 |          2 |         38 |        412 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\DocumentsPage.css            | CSS            |        445 |         11 |         68 |        524 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\DocumentsPage.jsx            | JavaScript JSX |        611 |         12 |         62 |        685 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\Logbook.css                  | CSS            |        443 |          9 |         70 |        522 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\LogbookPage.jsx              | JavaScript JSX |        516 |         10 |         56 |        582 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\MyGrade.css                  | CSS            |        305 |          7 |         52 |        364 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\MyGrade.jsx                  | JavaScript JSX |        268 |          3 |         32 |        303 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\PartnerMatching.css          | CSS            |        595 |          5 |        101 |        701 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\PartnerMatching.jsx          | JavaScript JSX |        701 |         11 |         44 |        756 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\ProposalStatus.css           | CSS            |        507 |         11 |         91 |        609 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\ProposalStatus.jsx           | JavaScript JSX |        578 |         20 |         44 |        642 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\ProposalSubmit.css           | CSS            |        384 |         10 |         67 |        461 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\ProposalSubmit.jsx           | JavaScript JSX |        601 |         20 |         68 |        689 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentDashboard.css         | CSS            |        775 |         18 |        125 |        918 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentDashboard.jsx         | JavaScript JSX |        614 |         19 |         44 |        677 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentDefense.css           | CSS            |        842 |         15 |        125 |        982 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentDefense.jsx           | JavaScript JSX |        633 |         19 |         52 |        704 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentProfile.css           | CSS            |        522 |         32 |         76 |        630 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentProfile.jsx           | JavaScript JSX |        447 |         19 |         24 |        490 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentProgress.css          | CSS            |        699 |         11 |        107 |        817 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Student\StudentProgress.jsx          | JavaScript JSX |        782 |         15 |         71 |        868 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\DefenseEvaluations.css    | CSS            |        223 |          2 |         35 |        260 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\DefenseEvaluations.jsx    | JavaScript JSX |        346 |          1 |         34 |        381 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\Evaluation.css            | CSS            |        791 |         14 |        121 |        926 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\Evaluation.jsx            | JavaScript JSX |        629 |         22 |         68 |        719 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\EvaluationsList.css       | CSS            |      1,017 |         16 |        162 |      1,195 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\EvaluationsList.jsx       | JavaScript JSX |        844 |         15 |         63 |        922 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\LogbookReview.css         | CSS            |        838 |         10 |        131 |        979 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\LogbookReview.jsx         | JavaScript JSX |        635 |          6 |         67 |        708 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\Meetings.css              | CSS            |        762 |         12 |        127 |        901 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\Meetings.jsx              | JavaScript JSX |        776 |          9 |         74 |        859 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\StudentProgress.css       | CSS            |        584 |         10 |         80 |        674 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\StudentProgress.jsx       | JavaScript JSX |        201 |         11 |         17 |        229 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorDashboard.css   | CSS            |        817 |         14 |        127 |        958 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorDashboard.jsx   | JavaScript JSX |        586 |         22 |         52 |        660 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorDocuments.css   | CSS            |        453 |         11 |         70 |        534 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorDocuments.jsx   | JavaScript JSX |        423 |          8 |         43 |        474 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorProgress.css    | CSS            |        547 |          6 |         80 |        633 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorProgress.jsx    | JavaScript JSX |        896 |         12 |         77 |        985 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorStudents.css    | CSS            |        962 |         17 |        158 |      1,137 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\pages\Supervisor\SupervisorStudents.jsx    | JavaScript JSX |        713 |          8 |         62 |        783 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\routes\AppRoutes.jsx                       | JavaScript JSX |        281 |         28 |         31 |        340 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\api.js                            | JavaScript     |         32 |          1 |          7 |         40 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\authService.js                    | JavaScript     |         36 |          1 |          9 |         46 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\dashboardService.js               | JavaScript     |         49 |          5 |          6 |         60 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\defenseEvaluationService.js       | JavaScript     |        119 |         10 |         14 |        143 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\defenseService.js                 | JavaScript     |        191 |          9 |         12 |        212 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\documentService.js                | JavaScript     |        158 |         11 |         20 |        189 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\evaluationService.js              | JavaScript     |         28 |         31 |         10 |         69 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\gradeService.js                   | JavaScript     |        101 |          9 |         14 |        124 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\logbookService.js                 | JavaScript     |        112 |          8 |         12 |        132 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\meetingService.js                 | JavaScript     |         86 |          6 |         10 |        102 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\milestoneService.js               | JavaScript     |         47 |          7 |         11 |         65 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\notificationService.js            | JavaScript     |         16 |         26 |          7 |         49 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\progressService.js                | JavaScript     |         39 |          6 |         10 |         55 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\proposalService.js                | JavaScript     |         56 |         51 |         15 |        122 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\supervisionService.js             | JavaScript     |         85 |          6 |         10 |        101 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\services\supervisorEvaluationService.js    | JavaScript     |         67 |          3 |          6 |         76 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\src\utils\validators.js                        | JavaScript     |         27 |          0 |          5 |         32 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\test-dashboard.html                            | HTML           |         43 |          0 |         11 |         54 |
+| f:\Bahria University On Campus\BSE-5A\BPA\Fyp Process automation\frontend\vite.config.js                                 | JavaScript     |          5 |          1 |          2 |          8 |
+| Total                                                                                                                    |                |     43,905 |        979 |      4,981 |     49,865 |
++--------------------------------------------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+

@@ -355,39 +355,59 @@
 }
 
 .modal-header {
-    padding: 28px;
-    border-bottom: 2px solid var(--gray-light);
+    padding: 24px 28px;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(135deg, rgba(30, 58, 138, 0.05), rgba(59, 130, 246, 0.05));
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.03), rgba(59, 130, 246, 0.03));
+    position: relative;
+    min-height: 60px;
 }
 
 .modal-header h3 {
     font-size: 22px;
     font-weight: 700;
     color: var(--primary-blue);
-}
-
-.close-btn {
-    background: white;
-    border: 2px solid var(--gray-light);
-    color: var(--gray-medium);
-    cursor: pointer;
-    padding: 8px;
+    margin: 0;
+    line-height: 28px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    transition: var(--transition);
-    border-radius: 8px;
-    width: 36px;
-    height: 36px;
 }
 
-.close-btn:hover {
-    color: var(--error-red);
-    border-color: var(--error-red);
-    background: rgba(239, 68, 68, 0.05);
+.supervisor-allocation .modal-content .modal-header .close-btn,
+.modal-overlay .modal-content .modal-header .close-btn {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    color: #64748b !important;
+    cursor: pointer !important;
+    padding: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.2s ease !important;
+    border-radius: 8px !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    font-size: 16px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    align-self: center !important;
+    margin: 0 !important;
+}
+
+.supervisor-allocation .modal-content .modal-header .close-btn:hover,
+.modal-overlay .modal-content .modal-header .close-btn:hover {
+    color: #ef4444 !important;
+    border-color: rgba(239, 68, 68, 0.3) !important;
+    background: rgba(239, 68, 68, 0.1) !important;
+    transform: scale(1.05) !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2) !important;
 }
 
 .modal-body {
@@ -676,4 +696,31 @@
     height: 100%;
     transition: width 0.5s ease;
     border-radius: 4px;
+}
+
+/* Additional specificity for close button - fallback */
+button.close-btn[class*="close"] {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 6px !important;
+    font-size: 16px !important;
+}
+
+/* Target the Close icon specifically */
+.close-btn svg,
+.close-btn .MuiSvgIcon-root {
+    width: 16px !important;
+    height: 16px !important;
+    font-size: 16px !important;
+}
+
+/* Force small size with inline style override */
+.modal-header button[class*="close"] {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 6px !important;
 }

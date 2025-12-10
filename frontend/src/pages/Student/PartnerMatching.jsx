@@ -1,4 +1,4 @@
-import { CheckCircle, Close, Group, PersonAdd, Send, Warning } from '@mui/icons-material';
+import { CheckCircle, Close, Group, Logout, PersonAdd, Send } from '@mui/icons-material';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -162,7 +162,7 @@ const PartnerMatching = () => {
             if (data.success) {
                 setSuccessMessage('Partner request sent successfully!');
                 setTimeout(() => setSuccessMessage(''), 3000);
-                await fetchData();
+                await fetchGroupData();
             } else {
                 setError(data.message || 'Failed to send request');
             }
@@ -360,6 +360,12 @@ const PartnerMatching = () => {
         }
     };
 
+    const handleLogout = () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        navigate('/login');
+    };
+
     if (isLoading) {
         return (
             <div className="partner-matching-loading">
@@ -381,34 +387,31 @@ const PartnerMatching = () => {
                 transition={{ duration: 0.3 }}
             >
                 <div className="dialog-header">
-                    <div className="header-content">
-                        <Group className="header-icon" />
-                        <div className="header-text">
-                            {currentStep === 'group' ? (
-                                <>
-                                    <h2>Find Your Project Partner</h2>
-                                    <p>Form a group to start your Final Year Project journey</p>
-                                    <div className="dialog-instruction">
-                                        <Warning className="icon" />
-                                        <span>
-                                            <strong>Step 1 of 2:</strong> You must have a partner (minimum 2 students) to access the FYP system.
-                                            Send requests to students from your <strong>same semester and program</strong>.
-                                        </span>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <h2>Select Your Supervisor</h2>
-                                    <p>Choose a faculty member to guide your project</p>
-                                    <div className="dialog-instruction">
-                                        <Warning className="icon" />
-                                        <span>
-                                            <strong>Step 2 of 2:</strong> Send a request to a supervisor. You can access the dashboard only after the supervisor accepts your request.
-                                        </span>
-                                    </div>
-                                </>
-                            )}
+                    <div className="header-top">
+                        <div className="header-main">
+                            <Group className="header-icon" />
+                            <div className="header-text">
+                                {currentStep === 'group' ? (
+                                    <>
+                                        <h2>Find Your Project Partner</h2>
+                                        <p>Form a group to start your Final Year Project journey</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <h2>Select Your Supervisor</h2>
+                                        <p>Choose a faculty member to guide your project</p>
+                                    </>
+                                )}
+                            </div>
                         </div>
+                        <button
+                            className="logout-btn"
+                            onClick={handleLogout}
+                            title="Logout"
+                        >
+                            <Logout />
+                            Logout
+                        </button>
                     </div>
                 </div>
 

@@ -3,6 +3,7 @@ import {
     Assignment,
     Book,
     CheckCircle,
+    Close,
     Dashboard,
     Event,
     Folder,
@@ -328,7 +329,7 @@ const DefenseEvaluations = () => {
                                             className="btn-danger"
                                             onClick={() => handleInvitationResponse(defense, 'declined')}
                                         >
-                                            <CloseIcon /> Decline
+                                            <Close /> Decline
                                         </button>
                                     </>
                                 )}
