@@ -38,9 +38,12 @@
     background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
     color: var(--white);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 100;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    height: 80px;
 }
 
 .header-left {
@@ -220,10 +223,9 @@
 .evaluation-sidebar {
     position: fixed;
     left: 0;
-    top: 0;
-    padding-top: 80px;
+    top: 80px;
     width: 260px;
-    height: 100vh;
+    height: calc(100vh - 80px);
     background: var(--white);
     box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
     transform: translateX(-100%);
@@ -353,7 +355,7 @@
 /* Main Content */
 .evaluation-main {
     padding: 32px;
-    padding-top: 100px;
+    padding-top: 112px;
     max-width: 100%;
     margin: 0 auto;
     width: 100%;
@@ -899,7 +901,7 @@
 
     .evaluation-main {
         padding: 16px;
-        padding-top: 100px;
+        padding-top: 96px;
         height: auto;
     }
 

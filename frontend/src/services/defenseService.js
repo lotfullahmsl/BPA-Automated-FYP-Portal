@@ -205,6 +205,28 @@ const defenseService = {
             console.error('Mark defense completed error:', error);
             throw error;
         }
+    },
+
+    // Get defense details with evaluations (Coordinator)
+    getDefenseDetails: async (defenseId) => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.get(
+                `${API_URL}/defenses/${defenseId}/details`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                }
+            );
+            return response.data;
+        } catch (error) {
+            console.error('Get defense details error:', error);
+            return {
+                success: false,
+                error: error.response?.data?.error || 'Failed to fetch defense details'
+            };
+        }
     }
 };
 

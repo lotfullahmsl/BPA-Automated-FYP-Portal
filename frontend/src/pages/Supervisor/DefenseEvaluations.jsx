@@ -15,7 +15,8 @@ import {
     Room,
     Settings,
     SupervisorAccount,
-    TrendingUp
+    TrendingUp,
+    Visibility
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
@@ -23,6 +24,7 @@ import { useNavigate } from 'react-router-dom';
 import universityLogo from '../../assets/university-logo.png';
 import NotificationBell from '../../components/NotificationBell';
 import defenseEvaluationService from '../../services/defenseEvaluationService';
+import defenseService from '../../services/defenseService';
 import './DefenseEvaluations.css';
 
 const DefenseEvaluations = () => {
@@ -33,6 +35,9 @@ const DefenseEvaluations = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [showAccountDropdown, setShowAccountDropdown] = useState(false);
     const [currentTime, setCurrentTime] = useState('');
+    const [showDetailsModal, setShowDetailsModal] = useState(false);
+    const [selectedDefense, setSelectedDefense] = useState(null);
+    const [defenseDetails, setDefenseDetails] = useState(null);
 
     const defenseTypes = {
         'proposal': { label: 'Proposal Defense', color: '#8B5CF6' },
@@ -139,6 +144,25 @@ const DefenseEvaluations = () => {
             return <span className="status-badge scheduled"><Event /> Scheduled</span>;
         }
         return <span className="status-badge">{defense.status}</span>;
+    };
+
+    const handleViewDetails = async (defense) => {
+        try {
+            setSelectedDefense(defense);
+            setShowDetailsModal(true);
+
+            // Fetch detailed defense information including panel members
+            const response = await defenseService.getDefenseDetails(defense.defense_id);
+
+            if (response.success) {
+                setDefenseDetails(response.defense);
+            } else {
+                setDefenseDetails(null);
+            }
+        } catch (error) {
+            console.error('Error fetching defense details:', error);
+            setDefenseDetails(null);
+        }
     };
 
     if (isLoading) {
@@ -337,9 +361,9 @@ const DefenseEvaluations = () => {
                                     <>
                                         <button
                                             className="btn-view"
-                                            onClick={() => navigate(`/supervisor/defense-details/${defense.defense_id}`)}
+                                            onClick={() => handleViewDetails(defense)}
                                         >
-                                            View Details
+                                            <Visibility /> View Details
                                         </button>
                                         {((defense.status === 'completed' || defense.defense_type === 'srs') && !defense.has_evaluated) && (
                                             <button
@@ -374,6 +398,138 @@ const DefenseEvaluations = () => {
                     </div>
                 )}
             </main>
+
+            {/* View Details Modal */}
+            {showDetailsModal && selectedDefense && (
+                <div className="modal-overlay" onClick={() => setShowDetailsModal(false)}>
+                    <motion.div
+                        className="modal-content details-modal"
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                    >
+                        <div className="modal-header">
+                            <h3>Defense Details</h3>
+                            <button className="close-btn" onClick={() => setShowDetailsModal(false)}>
+                                <Close />
+                            </button>
+                        </div>
+
+                        <div className="modal-body">
+                            {/* Defense Information */}
+                            <div className="details-section">
+                                <h4>Defense Information</h4>
+                                <div className="details-grid">
+                                    <div className="detail-item">
+                                        <span className="label">Project Title:</span>
+                                        <span className="value">{selectedDefense.proposal?.title || 'Untitled Project'}</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <span className="label">Group:</span>
+                                        <span className="value">Group {selectedDefense.proposal?.group_id}</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <span className="label">Defense Type:</span>
+                                        <span className="value">
+                                            <span
+                                                className="defense-type-badge small"
+                                                style={{ background: getDefenseTypeColor(selectedDefense.defense_type) }}
+                                            >
+                                                {defenseTypes[selectedDefense.defense_type]?.label || selectedDefense.defense_type?.toUpperCase()}
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <span className="label">Date & Time:</span>
+                                        <span className="value">
+                                            {formatDate(selectedDefense.defense_date)} at {selectedDefense.defense_time}
+                                        </span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <span className="label">Location:</span>
+                                        <span className="value">{selectedDefense.location}</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <span className="label">Duration:</span>
+                                        <span className="value">{selectedDefense.duration_minutes} minutes</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <span className="label">Status:</span>
+                                        <span className="value">
+                                            <span className={`status-badge ${selectedDefense.status}`}>
+                                                {selectedDefense.status === 'completed' ? 'Completed' : 'Scheduled'}
+                                            </span>
+                                        </span>
+                                    </div>
+                                    {selectedDefense.result && (
+                                        <div className="detail-item">
+                                            <span className="label">Result:</span>
+                                            <span className="value">
+                                                <span className={`result-badge ${selectedDefense.result}`}>
+                                                    {selectedDefense.result === 'pass' ? '✓ PASS' : '✗ FAIL'}
+                                                </span>
+                                                <span className="result-score">{selectedDefense.average_score}/100</span>
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Panel Members */}
+                            {defenseDetails && defenseDetails.panel_members && defenseDetails.panel_members.length > 0 && (
+                                <div className="details-section">
+                                    <h4>Panel Members</h4>
+                                    <div className="panel-members-list">
+                                        {defenseDetails.panel_members.map((member, index) => (
+                                            <div key={index} className="panel-member-card">
+                                                <div className="member-info">
+                                                    <h5>{member.name}</h5>
+                                                    <p className="member-designation">{member.designation}</p>
+                                                    <span className="member-role">{member.role || 'Panel Member'}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Students Information */}
+                            {selectedDefense.students && selectedDefense.students.length > 0 && (
+                                <div className="details-section">
+                                    <h4>Group Members</h4>
+                                    <div className="students-list">
+                                        {selectedDefense.students.map((student, index) => (
+                                            <div key={index} className="student-card">
+                                                <div className="student-info">
+                                                    <h5>{student.name}</h5>
+                                                    <p>{student.registration}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* No panel members message */}
+                            {(!defenseDetails || !defenseDetails.panel_members || defenseDetails.panel_members.length === 0) && (
+                                <div className="details-section">
+                                    <div className="no-evaluations">
+                                        <SupervisorAccount style={{ fontSize: 48, color: '#CBD5E1' }} />
+                                        <h4>No Panel Members Assigned</h4>
+                                        <p>Panel members haven't been assigned to this defense yet.</p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="modal-footer">
+                            <button className="btn-primary" onClick={() => setShowDetailsModal(false)}>
+                                Close
+                            </button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
         </div>
     );
 };

@@ -175,6 +175,43 @@ def get_document_info(document_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@bp.route('/<int:document_id>/view', methods=['GET'])
+def view_document(document_id):
+    """View document in browser with token authentication"""
+    try:
+        from flask_jwt_extended import decode_token
+        
+        # Get token from query parameter for iframe compatibility
+        token = request.args.get('token')
+        if not token:
+            return jsonify({'success': False, 'error': 'Token required'}), 401
+        
+        try:
+            # Verify token
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+        except Exception as e:
+            return jsonify({'success': False, 'error': 'Invalid token'}), 401
+        
+        document = Document.query.get(document_id)
+        
+        if not document:
+            return jsonify({'success': False, 'error': 'Document not found'}), 404
+        
+        if not file_exists(document.file_path):
+            return jsonify({'success': False, 'error': 'File not found on server'}), 404
+        
+        return send_file(
+            document.file_path,
+            as_attachment=False,  # View in browser, not download
+            download_name=document.file_name,
+            mimetype='application/pdf'
+        )
+    
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @bp.route('/<int:document_id>/download', methods=['GET'])
 @jwt_required()
 def download_document(document_id):

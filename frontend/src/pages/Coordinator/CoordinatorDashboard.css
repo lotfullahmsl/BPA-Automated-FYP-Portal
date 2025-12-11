@@ -393,6 +393,14 @@
     color: var(--gray-dark);
 }
 
+.stat-description {
+    font-size: 11px;
+    color: var(--gray-medium);
+    font-weight: 500;
+    margin-top: 2px;
+    opacity: 0.8;
+}
+
 /* Dashboard Grid */
 .dashboard-grid {
     display: grid;

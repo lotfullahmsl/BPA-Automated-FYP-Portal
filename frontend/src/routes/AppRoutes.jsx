@@ -38,6 +38,7 @@ import SupervisorStudents from '../pages/Supervisor/SupervisorStudents.jsx';
 import CoordinatorDashboard from '../pages/Coordinator/CoordinatorDashboard.jsx';
 import CoordinatorDocuments from '../pages/Coordinator/CoordinatorDocuments.jsx';
 import DefenseManagement from '../pages/Coordinator/DefenseManagement.jsx';
+import DocumentViewer from '../pages/Coordinator/DocumentViewer.jsx';
 import GradeManagement from '../pages/Coordinator/GradeManagement.jsx';
 import ProposalManagement from '../pages/Coordinator/ProposalManagement.jsx';
 import SupervisorAllocation from '../pages/Coordinator/SupervisorAllocation.jsx';
@@ -290,6 +291,10 @@ const AppRoutes = () => {
       <Route
         path="/coordinator/supervisor-allocation"
         element={<ProtectedRoute><SupervisorAllocation /></ProtectedRoute>}
+      />
+      <Route
+        path="/coordinator/document/:documentId"
+        element={<ProtectedRoute><DocumentViewer /></ProtectedRoute>}
       />
 
       {/* Panel Routes */}

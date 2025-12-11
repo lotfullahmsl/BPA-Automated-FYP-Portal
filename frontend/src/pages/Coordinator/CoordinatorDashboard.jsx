@@ -57,26 +57,40 @@ const CoordinatorDashboard = () => {
             if (response && response.success) {
                 const data = response.dashboard;
 
-                setDashboardData({
-                    totalStudents: data.stats.total_students,
-                    totalGroups: data.stats.total_groups,
-                    totalProposals: data.stats.total_proposals,
-                    submittedProposals: data.stats.submitted_proposals,
-                    underReviewProposals: data.stats.under_review_proposals,
-                    approvedProposals: data.stats.approved_proposals,
-                    rejectedProposals: data.stats.rejected_proposals,
-                    totalDefenses: data.stats.total_defenses,
-                    scheduledDefenses: data.stats.scheduled_defenses,
-                    completedDefenses: data.stats.completed_defenses,
-                    totalSupervisors: data.stats.total_supervisors,
-                    activeSupervisors: data.stats.active_supervisors,
-                    averageGroupsPerSupervisor: data.stats.avg_groups_per_supervisor,
-                    recentActivities: data.recent_activities.map(activity => ({
+                // Data validation and consistency checks
+                const stats = data.stats;
+                const totalStudents = Math.max(0, stats.total_students || 0);
+                const totalGroups = Math.max(0, stats.total_groups || 0);
+                const totalProposals = Math.max(0, stats.total_proposals || 0);
+
+                // Ensure logical relationships
+                const validatedData = {
+                    totalStudents,
+                    totalGroups,
+                    totalProposals: Math.min(totalProposals, totalGroups), // Can't have more proposals than groups
+                    submittedProposals: Math.max(0, stats.submitted_proposals || 0),
+                    underReviewProposals: Math.max(0, stats.under_review_proposals || 0),
+                    approvedProposals: Math.max(0, stats.approved_proposals || 0),
+                    rejectedProposals: Math.max(0, stats.rejected_proposals || 0),
+                    totalDefenses: Math.max(0, stats.total_defenses || 0),
+                    scheduledDefenses: Math.max(0, stats.scheduled_defenses || 0),
+                    completedDefenses: Math.max(0, stats.completed_defenses || 0),
+                    totalSupervisors: Math.max(0, stats.total_supervisors || 0),
+                    activeSupervisors: Math.max(0, stats.active_supervisors || 0),
+                    averageGroupsPerSupervisor: parseFloat((stats.avg_groups_per_supervisor || 0).toFixed(1)),
+                    recentActivities: (data.recent_activities || []).map(activity => ({
                         message: activity.message,
-                        time: new Date(activity.date).toLocaleDateString(),
+                        time: activity.date ? new Date(activity.date).toLocaleDateString() : 'Recently',
                         type: activity.type
-                    }))
-                });
+                    })),
+                    // Add data relationships for validation
+                    dataRelationships: data.data_relationships || {}
+                };
+
+                // Log data relationships for debugging
+                console.log('Dashboard Data Relationships:', validatedData.dataRelationships);
+
+                setDashboardData(validatedData);
             } else {
                 console.error('Dashboard fetch failed:', response?.error);
             }
@@ -208,23 +222,25 @@ const CoordinatorDashboard = () => {
 
                 {/* Stats Grid */}
                 <div className="stats-grid">
-                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} title="Students in active FYP groups">
                         <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #3B82F6, #60A5FA)' }}>
                             <Group />
                         </div>
                         <div className="stat-content">
-                            <h3>Total Students</h3>
-                            <p className="stat-value">{dashboardData?.totalStudents}</p>
+                            <h3>FYP Students</h3>
+                            <p className="stat-value">{dashboardData?.totalStudents || 0}</p>
+                            <small className="stat-description">In active groups</small>
                         </div>
                     </motion.div>
 
-                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} title="Groups that have submitted proposals">
                         <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #10B981, #34D399)' }}>
                             <Group />
                         </div>
                         <div className="stat-content">
-                            <h3>Total Groups</h3>
-                            <p className="stat-value">{dashboardData?.totalGroups}</p>
+                            <h3>Active Groups</h3>
+                            <p className="stat-value">{dashboardData?.totalGroups || 0}</p>
+                            <small className="stat-description">With proposals</small>
                         </div>
                     </motion.div>
 
@@ -258,13 +274,14 @@ const CoordinatorDashboard = () => {
                         </div>
                     </motion.div>
 
-                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+                    <motion.div className="stat-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} title="Defenses for FYP proposals">
                         <div className="stat-icon" style={{ background: 'linear-gradient(135deg, #EC4899, #F472B6)' }}>
                             <Event />
                         </div>
                         <div className="stat-content">
-                            <h3>Total Defenses</h3>
-                            <p className="stat-value">{dashboardData?.totalDefenses}</p>
+                            <h3>FYP Defenses</h3>
+                            <p className="stat-value">{dashboardData?.totalDefenses || 0}</p>
+                            <small className="stat-description">All phases</small>
                         </div>
                     </motion.div>
 
@@ -312,7 +329,7 @@ const CoordinatorDashboard = () => {
                                         <span className="status-count">{dashboardData?.submittedProposals}</span>
                                     </div>
                                     <div className="status-bar"></div>
-                                    <div className="status-percentage">{Math.round((dashboardData?.submittedProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
+                                    <div className="status-percentage">{dashboardData?.totalProposals > 0 ? Math.round((dashboardData?.submittedProposals / dashboardData?.totalProposals) * 100) : 0}% of total proposals</div>
                                 </div>
                                 <div className="status-item" style={{ '--bar-width': `${(dashboardData?.underReviewProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
@@ -320,7 +337,7 @@ const CoordinatorDashboard = () => {
                                         <span className="status-count">{dashboardData?.underReviewProposals}</span>
                                     </div>
                                     <div className="status-bar"></div>
-                                    <div className="status-percentage">{Math.round((dashboardData?.underReviewProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
+                                    <div className="status-percentage">{dashboardData?.totalProposals > 0 ? Math.round((dashboardData?.underReviewProposals / dashboardData?.totalProposals) * 100) : 0}% of total proposals</div>
                                 </div>
                                 <div className="status-item" style={{ '--bar-width': `${(dashboardData?.approvedProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
@@ -328,7 +345,7 @@ const CoordinatorDashboard = () => {
                                         <span className="status-count">{dashboardData?.approvedProposals}</span>
                                     </div>
                                     <div className="status-bar"></div>
-                                    <div className="status-percentage">{Math.round((dashboardData?.approvedProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
+                                    <div className="status-percentage">{dashboardData?.totalProposals > 0 ? Math.round((dashboardData?.approvedProposals / dashboardData?.totalProposals) * 100) : 0}% of total proposals</div>
                                 </div>
                                 <div className="status-item" style={{ '--bar-width': `${(dashboardData?.rejectedProposals / dashboardData?.totalProposals) * 100}%` }}>
                                     <div className="status-info">
@@ -336,7 +353,7 @@ const CoordinatorDashboard = () => {
                                         <span className="status-count">{dashboardData?.rejectedProposals}</span>
                                     </div>
                                     <div className="status-bar"></div>
-                                    <div className="status-percentage">{Math.round((dashboardData?.rejectedProposals / dashboardData?.totalProposals) * 100)}% of total proposals</div>
+                                    <div className="status-percentage">{dashboardData?.totalProposals > 0 ? Math.round((dashboardData?.rejectedProposals / dashboardData?.totalProposals) * 100) : 0}% of total proposals</div>
                                 </div>
                             </div>
                         </div>

@@ -1512,3 +1512,142 @@ def mark_defense_completed(defense_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@bp.route('/<int:defense_id>/details', methods=['GET'])
+def get_defense_details_with_evaluations(defense_id):
+    """
+    Get comprehensive defense details including all evaluations and panel member scores
+    
+    User Flow: Coordinator views complete defense information with panel scores
+    """
+    try:
+        # Manual token verification
+        auth_header = request.headers.get('Authorization')
+        if not auth_header or not auth_header.startswith('Bearer '):
+            return jsonify({'success': False, 'error': 'Authorization token required'}), 401
+        
+        token = auth_header.split(' ')[1]
+        
+        try:
+            decoded = decode_token(token)
+            user_id = int(decoded['sub'])
+            user_role = decoded.get('role')
+            
+            if user_role not in ['coordinator', 'admin', 'panel', 'supervisor']:
+                return jsonify({'success': False, 'error': 'Access denied'}), 403
+        except Exception as e:
+            return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
+        
+        defense = ProposalDefense.query.get(defense_id)
+        
+        if not defense:
+            return jsonify({'success': False, 'error': 'Defense not found'}), 404
+        
+        defense_dict = defense.to_dict()
+        
+        # Add basic proposal details
+        if defense.proposal:
+            defense_dict['title'] = defense.proposal.title
+            defense_dict['proposal_id'] = defense.proposal.proposal_id
+            defense_dict['group_id'] = defense.proposal.group_id
+            
+            # Get students in the group
+            try:
+                students = Student.query.filter_by(group_id=defense.proposal.group_id).all()
+                defense_dict['students'] = []
+                
+                for student in students:
+                    if student.user:
+                        defense_dict['students'].append({
+                            'student_id': student.student_id,
+                            'name': f"{student.user.first_name} {student.user.last_name}",
+                            'registration_number': student.registration_number,
+                            'email': student.user.email
+                        })
+            except Exception as e:
+                print(f"Error getting students: {e}")
+                defense_dict['students'] = []
+        
+        # Get panel members from defense_panels table
+        try:
+            panel_members = DefensePanel.query.filter_by(defense_id=defense_id).all()
+            defense_dict['panel_members'] = []
+            
+            for panel_member in panel_members:
+                try:
+                    faculty = Faculty.query.get(panel_member.faculty_id)
+                    if faculty and faculty.user:
+                        panel_data = {
+                            'faculty_id': faculty.faculty_id,
+                            'name': f"{faculty.user.first_name} {faculty.user.last_name}",
+                            'designation': faculty.designation,
+                            'role': panel_member.role.title() if panel_member.role else 'Panel Member',
+                            'invitation_status': panel_member.invitation_status
+                        }
+                        defense_dict['panel_members'].append(panel_data)
+                except Exception as e:
+                    print(f"Error processing panel member {panel_member.panel_member_id}: {e}")
+                    continue
+                    
+        except Exception as e:
+            print(f"Error getting panel members: {e}")
+            defense_dict['panel_members'] = []
+        
+        # Get evaluations with panel member details
+        try:
+            evaluations = DefenseEvaluation.query.filter_by(defense_id=defense_id).all()
+            defense_dict['evaluations'] = []
+            
+            for evaluation in evaluations:
+                try:
+                    faculty = Faculty.query.get(evaluation.evaluator_id)
+                    if faculty and faculty.user:
+                        eval_data = {
+                            'faculty_id': faculty.faculty_id,
+                            'evaluator_name': f"{faculty.user.first_name} {faculty.user.last_name}",
+                            'designation': faculty.designation,
+                            'role': 'Panel Member'  # Default role
+                        }
+                        
+                        if evaluation.evaluated_at:
+                            # Add evaluation scores
+                            eval_data.update({
+                                'technical_quality': evaluation.technical_quality,
+                                'presentation_quality': evaluation.presentation_quality,
+                                'qa_handling': evaluation.qa_handling,
+                                'innovation': evaluation.innovation,
+                                'total_score': evaluation.total_score,
+                                'comments': evaluation.comments,
+                                'submitted_at': evaluation.evaluated_at.isoformat()
+                            })
+                        else:
+                            # Evaluation not submitted yet
+                            eval_data.update({
+                                'technical_quality': None,
+                                'presentation_quality': None,
+                                'qa_handling': None,
+                                'innovation': None,
+                                'total_score': None,
+                                'comments': None,
+                                'submitted_at': None
+                            })
+                        
+                        defense_dict['evaluations'].append(eval_data)
+                except Exception as e:
+                    print(f"Error processing evaluation {evaluation.evaluation_id}: {e}")
+                    continue
+                    
+        except Exception as e:
+            print(f"Error getting evaluations: {e}")
+            defense_dict['evaluations'] = []
+        
+        return jsonify({
+            'success': True,
+            'defense': defense_dict
+        }), 200
+    
+    except Exception as e:
+        print(f"Defense details error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500

@@ -205,6 +205,17 @@ const ProposalManagement = () => {
         }
     };
 
+    const handleViewDocument = (proposal) => {
+        if (!proposal.document?.document_id) {
+            alert('No document available for this proposal');
+            return;
+        }
+
+        // Open document viewer in new tab
+        const viewerUrl = `/coordinator/document/${proposal.document.document_id}`;
+        window.open(viewerUrl, '_blank');
+    };
+
     const handleLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
@@ -463,8 +474,9 @@ const ProposalManagement = () => {
                                     </>
                                 )}
                                 <button
-                                    className="btn-secondary"
-                                    onClick={() => window.open(`http://localhost:5000/api/documents/${proposal.document?.document_id}/download`, '_blank')}
+                                    className="btn-secondary view-document-btn"
+                                    onClick={() => handleViewDocument(proposal)}
+                                    disabled={!proposal.document?.document_id}
                                 >
                                     <Visibility /> View Document
                                 </button>

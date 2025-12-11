@@ -239,7 +239,7 @@ const SupervisorDashboard = () => {
         totalStudents,
         activeGroups,
         pendingReviews: pendingLogbookEntries.length,
-        pendingEvaluations: pendingEvaluations.length,
+        pendingEvaluationsCount: pendingEvaluations.length,
         completedEvaluations,
         upcomingMeetings: upcomingMeetingsList.length,
         totalMeetings: allMeetings.length,
@@ -528,7 +528,7 @@ const SupervisorDashboard = () => {
             </div>
             <div className="stat-content">
               <h3>Pending Evaluations</h3>
-              <p className="stat-value">{dashboardData?.pendingEvaluations?.length || 0}</p>
+              <p className="stat-value">{dashboardData?.pendingEvaluationsCount || 0}</p>
             </div>
           </motion.div>
         </div>

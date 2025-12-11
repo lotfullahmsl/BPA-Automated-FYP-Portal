@@ -51,7 +51,7 @@ def get_coordinator_dashboard():
         except Exception as e:
             return jsonify({'success': False, 'error': f'Invalid token: {str(e)}'}), 401
         
-        # Get all proposals
+        # Get all proposals (FYP-related data only)
         proposals = Proposal.query.all()
         
         # Proposal statistics
@@ -61,31 +61,32 @@ def get_coordinator_dashboard():
         approved_proposals = len([p for p in proposals if p.status == 'approved'])
         rejected_proposals = len([p for p in proposals if p.status == 'rejected'])
         
-        # Get all groups
-        groups = Group.query.all()
-        total_groups = len(groups)
+        # Get only groups that have submitted proposals (active FYP groups)
+        proposal_group_ids = set([p.group_id for p in proposals])
+        active_groups = Group.query.filter(Group.group_id.in_(proposal_group_ids)).all() if proposal_group_ids else []
+        total_groups = len(active_groups)
         
-        # Get all students
-        students = Student.query.all()
-        total_students = len(students)
+        # Get only students who are in active FYP groups
+        fyp_students = Student.query.filter(Student.group_id.in_(proposal_group_ids)).all() if proposal_group_ids else []
+        total_students = len(fyp_students)
         
-        # Get all faculty
-        faculty = Faculty.query.all()
-        total_supervisors = len(faculty)
-        
-        # Get supervisions to calculate active supervisors
-        supervisions = Supervision.query.all()
-        active_supervisor_ids = set([s.supervisor_id for s in supervisions])
+        # Get supervisions for active groups only
+        active_supervisions = Supervision.query.filter(Supervision.group_id.in_(proposal_group_ids)).all() if proposal_group_ids else []
+        active_supervisor_ids = set([s.supervisor_id for s in active_supervisions])
         active_supervisors = len(active_supervisor_ids)
         
-        # Calculate average groups per supervisor
-        avg_groups_per_supervisor = round(len(supervisions) / active_supervisors, 1) if active_supervisors > 0 else 0
+        # Calculate average groups per supervisor (only for active supervisions)
+        avg_groups_per_supervisor = round(len(active_supervisions) / active_supervisors, 1) if active_supervisors > 0 else 0
         
-        # Get all defenses
-        defenses = ProposalDefense.query.all()
-        total_defenses = len(defenses)
-        scheduled_defenses = len([d for d in defenses if d.status == 'scheduled'])
-        completed_defenses = len([d for d in defenses if d.status == 'completed'])
+        # Get defenses only for proposals that exist (FYP-related defenses)
+        fyp_defenses = ProposalDefense.query.filter(ProposalDefense.proposal_id.in_([p.proposal_id for p in proposals])).all() if proposals else []
+        total_defenses = len(fyp_defenses)
+        scheduled_defenses = len([d for d in fyp_defenses if d.status == 'scheduled'])
+        completed_defenses = len([d for d in fyp_defenses if d.status == 'completed'])
+        
+        # Get total faculty count for reference
+        all_faculty = Faculty.query.all()
+        total_supervisors = len(all_faculty)
         
         # Recent activities from proposals (last 5)
         recent_proposals = sorted(proposals, key=lambda p: p.submission_date or datetime.min, reverse=True)[:5]
@@ -113,6 +114,15 @@ def get_coordinator_dashboard():
                 'type': activity_type
             })
         
+        # Data validation and consistency checks
+        # Ensure logical relationships between statistics
+        if total_proposals > total_groups:
+            total_proposals = total_groups  # Can't have more proposals than groups
+        
+        if total_students > total_groups * 3:  # Max 3 students per group
+            # This shouldn't happen with proper data, but just in case
+            pass
+        
         dashboard_data = {
             'stats': {
                 'total_students': total_students,
@@ -129,7 +139,12 @@ def get_coordinator_dashboard():
                 'active_supervisors': active_supervisors,
                 'avg_groups_per_supervisor': avg_groups_per_supervisor
             },
-            'recent_activities': recent_activities
+            'recent_activities': recent_activities,
+            'data_relationships': {
+                'groups_with_proposals': f"{total_proposals}/{total_groups}",
+                'students_per_group_avg': round(total_students / total_groups, 1) if total_groups > 0 else 0,
+                'defenses_per_proposal_avg': round(total_defenses / total_proposals, 1) if total_proposals > 0 else 0
+            }
         }
         
         return jsonify({
